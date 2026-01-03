@@ -3,12 +3,25 @@ from sqlalchemy import select, func, and_
 from pipeline.models import Skill, Attempt, DailyAggregate, IngestionAudit
 import logging
 from datetime import datetime
+import re
 
 logger = logging.getLogger(__name__)
 
 class Loader:
     def __init__(self, session_factory):
         self.Session = session_factory
+
+    def _normalize_key(self, name, category):
+        """
+        Normalize name and category for consistent matching.
+        Strips whitespace, collapses internal whitespace, and converts to lowercase.
+        """
+        def normalize(s):
+            if not s:
+                return ""
+            return re.sub(r'\s+', ' ', str(s).strip()).lower()
+
+        return (normalize(name), normalize(category))
 
     def load_data(self, df):
         if df.empty:
@@ -17,21 +30,37 @@ class Loader:
 
         session = self.Session()
         try:
+            skill_cache = {} # (norm_name, norm_cat) -> Skill object
+
+            # Pre-load all skills to enable efficient, robust local deduplication.
+            # This assumes the skills table fits in memory, which is standard for reference data.
+            all_skills = session.query(Skill).all()
+            for s in all_skills:
+                k = self._normalize_key(s.name, s.category)
+                if k not in skill_cache:
+                    skill_cache[k] = s
+
             for _, row in df.iterrows():
                 # 1. Upsert Skill
-                # Check if skill exists by name and category (simplified logic)
-                stmt = select(Skill).where(and_(Skill.name == row['name'], Skill.category == row['category']))
-                skill = session.execute(stmt).scalars().first()
+                key = self._normalize_key(row['name'], row['category'])
 
-                if not skill:
+                if key in skill_cache:
+                    skill = skill_cache[key]
+                else:
+                    # Create new skill
+                    # Handle potential None values safely
+                    name_val = row['name']
+                    cat_val = row['category']
+
                     skill = Skill(
-                        name=row['name'],
-                        category=row['category'],
+                        name=str(name_val).strip() if name_val else "",
+                        category=str(cat_val).strip() if cat_val else "",
                         difficulty=row['difficulty'],
                         level=row['level']
                     )
                     session.add(skill)
                     session.flush() # flush to get ID
+                    skill_cache[key] = skill
 
                 # 2. Upsert Attempt
                 # Check if attempt exists (idempotency)
