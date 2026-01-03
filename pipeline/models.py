@@ -51,3 +51,13 @@ class IngestionAudit(Base):
     status = Column(String, nullable=False) # "success", "failed", "partial"
     records_processed = Column(Integer, default=0)
     errors = Column(String) # JSON or text blob of errors
+
+class ReviewQueue(Base):
+    __tablename__ = 'review_queue'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    run_id = Column(String, nullable=True) # Optional link to run
+    timestamp = Column(DateTime(timezone=True), server_default=func.now())
+    row_data = Column(String, nullable=False) # JSON representation of the row
+    reason = Column(String, nullable=False) # Description of why it failed
+    status = Column(String, default='pending') # pending, resolved, ignored

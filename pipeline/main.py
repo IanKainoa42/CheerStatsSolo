@@ -2,6 +2,7 @@ import os
 import sys
 import logging
 import uuid
+import json
 from datetime import datetime, timedelta, timezone
 from apscheduler.schedulers.blocking import BlockingScheduler
 from sqlalchemy import create_engine
@@ -10,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 # Ensure the pipeline package is in path
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
-from pipeline.models import Base
+from pipeline.models import Base, ReviewQueue
 from pipeline.ingestor import Ingestor
 from pipeline.transformer import Transformer
 from pipeline.loader import Loader
@@ -61,7 +62,35 @@ def run_pipeline():
 
         if anomalies:
             logger.warning(f"Found {len(anomalies)} anomalies. Examples: {anomalies[:3]}")
-            # In real system, route these to a review queue table
+            # Route these to a review queue table
+            session = SessionLocal()
+            try:
+                for anomaly in anomalies:
+                    # 'row' contains timestamps which are not JSON serializable by default
+                    # We need to handle that. Pandas timestamps can be converted to isoformat string.
+                    row_data = anomaly.get('row', {})
+                    # Convert any timestamp objects to string
+                    clean_row = {}
+                    for k, v in row_data.items():
+                         if hasattr(v, 'isoformat'):
+                             clean_row[k] = v.isoformat()
+                         else:
+                             clean_row[k] = v
+
+                    queue_item = ReviewQueue(
+                        run_id=run_id,
+                        row_data=json.dumps(clean_row),
+                        reason=json.dumps(anomaly.get('issues', [])),
+                        status='pending'
+                    )
+                    session.add(queue_item)
+                session.commit()
+                logger.info(f"Inserted {len(anomalies)} anomalies into review queue.")
+            except Exception as e:
+                logger.error(f"Failed to insert anomalies into review queue: {e}")
+                session.rollback()
+            finally:
+                session.close()
 
         # 4. Load
         loader.load_data(df)
