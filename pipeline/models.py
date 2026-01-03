@@ -13,12 +13,14 @@ class Skill(Base):
     difficulty = Column(String)
     category = Column(String)
     level = Column(Integer)
-    # The Swift model has currentStreak and bestStreak, but these seem like calculated fields.
-    # I'll include them for now as they are in the target schema.
-    current_streak = Column(Integer, default=0)
-    best_streak = Column(Integer, default=0)
-
     attempts = relationship("Attempt", back_populates="skill")
+
+    def get_streak(self, session, user_id):
+        """
+        Calculates current and best streak for a user on this skill.
+        Returns a tuple (current_streak, best_streak).
+        """
+        return calculate_user_streak(session, user_id, self.id)
 
 class Attempt(Base):
     __tablename__ = 'cheer_attempts'
@@ -51,3 +53,26 @@ class IngestionAudit(Base):
     status = Column(String, nullable=False) # "success", "failed", "partial"
     records_processed = Column(Integer, default=0)
     errors = Column(String) # JSON or text blob of errors
+
+def calculate_user_streak(session, user_id, skill_id):
+    """
+    Calculates current and best streak for a user on a skill.
+    Returns a tuple (current_streak, best_streak).
+    """
+    attempts = session.query(Attempt).filter_by(
+        user_id=user_id,
+        skill_id=skill_id
+    ).order_by(Attempt.timestamp.asc()).all()
+
+    current_streak = 0
+    best_streak = 0
+
+    for attempt in attempts:
+        if attempt.outcome == 'HIT':
+            current_streak += 1
+            if current_streak > best_streak:
+                best_streak = current_streak
+        else:
+            current_streak = 0
+
+    return current_streak, best_streak
