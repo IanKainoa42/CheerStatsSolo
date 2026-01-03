@@ -1,0 +1,71 @@
+import pytest
+import pandas as pd
+from datetime import datetime, timezone
+from pipeline.transformer import Transformer
+
+class TestTransformer:
+    def setup_method(self):
+        self.transformer = Transformer()
+
+    def test_normalize_empty(self):
+        df = self.transformer.normalize([])
+        assert df.empty
+
+    def test_normalize_basic(self):
+        raw_data = [{
+            "user": "u1",
+            "skill_name": "Tuck",
+            "category": "Tumbling",
+            "difficulty_level": 3,
+            "timestamp": "2023-10-27T10:00:00Z",
+            "result": "HIT",
+            "notes": "Good"
+        }]
+        df = self.transformer.normalize(raw_data)
+
+        assert df.iloc[0]['user_id'] == "u1"
+        assert df.iloc[0]['name'] == "Tuck"
+        assert df.iloc[0]['level'] == 3
+        assert df.iloc[0]['outcome'] == "HIT"
+        assert df.iloc[0]['score'] == 10.0
+        assert df.iloc[0]['difficulty'] == "Advanced"
+
+    def test_deduplicate(self):
+        raw_data = [
+            {
+                "user": "u1", "skill_name": "Tuck", "category": "Tumbling", "difficulty_level": 3,
+                "timestamp": "2023-10-27T10:00:00Z", "result": "HIT"
+            },
+            {
+                "user": "u1", "skill_name": "Tuck", "category": "Tumbling", "difficulty_level": 3,
+                "timestamp": "2023-10-27T10:00:00Z", "result": "HIT"
+            }
+        ]
+        df = self.transformer.normalize(raw_data)
+        assert len(df) == 2
+
+        df = self.transformer.deduplicate(df)
+        assert len(df) == 1
+
+    def test_validate(self):
+        # Create a future date
+        future_date = (datetime.now(timezone.utc) + pd.Timedelta(days=365)).isoformat()
+
+        raw_data = [
+            {
+                "user": "u1", "skill_name": "Tuck", "difficulty_level": 3, "timestamp": "2023-10-27T10:00:00Z", "result": "HIT", "category": "Tumbling"
+            },
+            {
+                "user": "u2", "skill_name": "Tuck", "difficulty_level": 11, "timestamp": "2023-10-27T10:00:00Z", "result": "HIT", "category": "Tumbling" # Invalid Level
+            },
+            {
+                "user": "u3", "skill_name": "Tuck", "difficulty_level": 3, "timestamp": future_date, "result": "HIT", "category": "Tumbling" # Future date
+            }
+        ]
+
+        df = self.transformer.normalize(raw_data)
+        valid_df, anomalies = self.transformer.validate(df)
+
+        assert len(valid_df) == 1
+        assert len(anomalies) == 2
+        assert valid_df.iloc[0]['user_id'] == 'u1'
