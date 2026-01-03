@@ -1,104 +1,49 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct LogAttemptView: View {
     @Environment(\.managedObjectContext) private var viewContext
-    
+
     @State private var selectedSkill: Skill?
     @State private var notes: String = ""
     @State private var skillEntryText = ""
-    
+
     // Fetch user's existing skills
     @FetchRequest(
         sortDescriptors: [NSSortDescriptor(keyPath: \Skill.name, ascending: true)],
         animation: .default)
     private var existingSkills: FetchedResults<Skill>
-    
+
     var body: some View {
         NavigationView {
             VStack(spacing: 20) {
                 if let skill = selectedSkill {
                     // --- LOGGING INTERFACE (Skill Selected) ---
-                    ScrollView {
-                        VStack(spacing: 24) {
-                            // Header
-                            VStack(spacing: 8) {
-                                Text("Logging for")
-                                    .font(.subheadline)
-                                    .foregroundColor(.secondary)
-                                
-                                Text(skill.name ?? "Unknown Skill")
-                                    .font(.title)
-                                    .bold()
-                                    .multilineTextAlignment(.center)
-                                
-                                Button("Change Skill") {
-                                    withAnimation {
-                                        selectedSkill = nil
-                                        skillEntryText = ""
-                                    }
-                                }
-                                .font(.callout)
-                                .buttonStyle(.bordered)
-                                .tint(.blue)
+                    ActiveLoggingView(
+                        skill: skill,
+                        notes: $notes,
+                        onChangeSkill: {
+                            withAnimation {
+                                selectedSkill = nil
+                                skillEntryText = ""
                             }
-                            .padding(.top)
-                            
-                            // Outcome Buttons
-                            VStack(spacing: 12) {
-                                Button(action: { logOutcome("Hit") }) {
-                                    OutcomeButtonLabel(title: "HIT", color: .green, icon: "checkmark.circle.fill")
-                                }
-                                
-                                HStack(spacing: 12) {
-                                    Button(action: { logOutcome("Bobble") }) {
-                                        OutcomeButtonLabel(title: "Bobble", color: .yellow, icon: "exclamationmark.triangle.fill")
-                                    }
-                                    Button(action: { logOutcome("No-Throw") }) {
-                                        OutcomeButtonLabel(title: "No-Throw", color: .gray, icon: "nosign")
-                                    }
-                                }
-                                
-                                HStack(spacing: 12) {
-                                    Button(action: { logOutcome("Athlete Fall") }) {
-                                        OutcomeButtonLabel(title: "Athlete Fall", color: .orange, icon: "figure.fall")
-                                    }
-                                    Button(action: { logOutcome("Building Fall") }) {
-                                        OutcomeButtonLabel(title: "Building Fall", color: .red, icon: "house.fill")
-                                    }
-                                }
-                            }
-                            .padding(.horizontal)
-                            
-                            // Notes
-                            VStack(alignment: .leading) {
-                                Text("Notes")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                    .padding(.leading, 4)
-                                
-                                TextField("Add details (optional)...", text: $notes)
-                                    .textFieldStyle(RoundedBorderTextFieldStyle())
-                            }
-                            .padding(.horizontal)
                         }
-                    }
-                    
+                    )
                 } else {
                     // --- ENTRY INTERFACE (No Skill Selected) ---
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("What are you working on?")
+                        Text("What skill do you want to track?")
                             .font(.title2)
                             .bold()
                             .padding(.horizontal)
                             .padding(.top)
-                        
+
                         TextField("e.g. Standing Tuck", text: $skillEntryText)
                             .textFieldStyle(RoundedBorderTextFieldStyle())
                             .font(.title3)
                             .padding(.horizontal)
                             .submitLabel(.done)
-                        
+
                         List {
                             // 1. "Create New" Option (if text is not empty)
                             if !skillEntryText.isEmpty {
@@ -112,13 +57,14 @@ struct LogAttemptView: View {
                                     }
                                 }
                             }
-                            
+
                             // 2. Matching Existing/Official Skills
-                            // We filter the fetched results manually here for flexibility
                             let matches = existingSkills.filter { skill in
-                                skillEntryText.isEmpty || (skill.name?.localizedCaseInsensitiveContains(skillEntryText) ?? false)
+                                skillEntryText.isEmpty
+                                    || (skill.name?.localizedCaseInsensitiveContains(skillEntryText)
+                                        ?? false)
                             }
-                            
+
                             ForEach(matches) { skill in
                                 Button(action: {
                                     withAnimation {
@@ -158,18 +104,19 @@ struct LogAttemptView: View {
             .navigationTitle("Log Attempt")
             .navigationBarTitleDisplayMode(.inline)
         }
+        .navigationViewStyle(.stack)  // Force single column (removes sidebar on Mac/iPad)
     }
-    
+
     private func createAndSelectSkill(name: String) {
         let newSkill = Skill(context: viewContext)
         newSkill.id = UUID()
         newSkill.name = name
-        newSkill.category = "Custom" // Default category
+        newSkill.category = "Custom"  // Default category
         newSkill.difficulty = "User Defined"
         newSkill.level = 0
         newSkill.currentStreak = 0
         newSkill.bestStreak = 0
-        
+
         do {
             try viewContext.save()
             withAnimation {
@@ -180,17 +127,96 @@ struct LogAttemptView: View {
             print("Error creating skill: \(error)")
         }
     }
-    
+}
+
+// Subview to observe Skill changes properly
+struct ActiveLoggingView: View {
+    @ObservedObject var skill: Skill
+    @Binding var notes: String
+    @Environment(\.managedObjectContext) private var viewContext
+    var onChangeSkill: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                // Neon Scoreboard
+                NeonTallyView(
+                    skillName: skill.name ?? "Unknown Skill",
+                    attempts: calculateAttempts(),
+                    hits: calculateHits(),
+                    streak: Int(skill.currentStreak)
+                )
+                .padding(.horizontal)
+
+                // Change Skill Button
+                Button("Change Skill") {
+                    onChangeSkill()
+                }
+                .font(.callout)
+                .foregroundColor(.secondary)
+
+                // Outcome Buttons
+                VStack(spacing: 16) {
+                    TactileButton(title: "HIT", icon: "checkmark.circle.fill", color: .green) {
+                        logOutcome("Hit")
+                    }
+
+                    HStack(spacing: 16) {
+                        TactileButton(
+                            title: "Bobble", icon: "exclamationmark.triangle.fill", color: .yellow
+                        ) {
+                            logOutcome("Bobble")
+                        }
+
+                        TactileButton(title: "No-Throw", icon: "nosign", color: .gray) {
+                            logOutcome("No-Throw")
+                        }
+                    }
+
+                    HStack(spacing: 16) {
+                        TactileButton(title: "Athlete Fall", icon: "figure.fall", color: .orange) {
+                            logOutcome("Athlete Fall")
+                        }
+
+                        TactileButton(title: "Building Fall", icon: "house.fill", color: .red) {
+                            logOutcome("Building Fall")
+                        }
+                    }
+                }
+                .padding(.horizontal)
+
+                // Notes
+                VStack(alignment: .leading) {
+                    Text("Notes")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .padding(.leading, 4)
+
+                    TextField("Add details (optional)...", text: $notes)
+                        .textFieldStyle(RoundedBorderTextFieldStyle())
+                }
+                .padding(.horizontal)
+            }
+        }
+    }
+
+    private func calculateAttempts() -> Int {
+        return skill.attempts?.count ?? 0
+    }
+
+    private func calculateHits() -> Int {
+        guard let attempts = skill.attempts?.allObjects as? [Attempt] else { return 0 }
+        return attempts.filter { $0.outcome == "Hit" }.count
+    }
+
     private func logOutcome(_ outcome: String) {
-        guard let skill = selectedSkill else { return }
-        
         let attempt = Attempt(context: viewContext)
         attempt.id = UUID()
         attempt.date = Date()
         attempt.outcome = outcome
         attempt.notes = notes
         attempt.skill = skill
-        
+
         // Update Stats
         if outcome == "Hit" {
             skill.currentStreak += 1
@@ -201,39 +227,12 @@ struct LogAttemptView: View {
             // Falls and Bobbles break the streak
             skill.currentStreak = 0
         }
-        
+
         do {
             try viewContext.save()
-            // Reset for next log? Or keep selected? Keep selected for rapid logging.
             notes = ""
-            // Feedback haptic?
-            let generator = UINotificationFeedbackGenerator()
-            generator.notificationOccurred(outcome == "Hit" ? .success : .warning)
         } catch {
             print("Error logging attempt: \(error)")
         }
-    }
-}
-
-struct OutcomeButtonLabel: View {
-    let title: String
-    let color: Color
-    let icon: String
-    
-    var body: some View {
-        HStack {
-            Image(systemName: icon)
-            Text(title)
-                .fontWeight(.bold)
-        }
-        .frame(maxWidth: .infinity)
-        .padding()
-        .background(color.opacity(0.2))
-        .foregroundColor(color)
-        .cornerRadius(12)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(color, lineWidth: 2)
-        )
     }
 }
