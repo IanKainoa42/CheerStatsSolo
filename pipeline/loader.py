@@ -54,15 +54,6 @@ class Loader:
                     )
                     session.add(attempt)
 
-                    # Update skill stats
-                    # Determine if pass (HIT)
-                    is_pass = row['outcome'] == 'HIT'
-                    if is_pass:
-                        skill.current_streak += 1
-                        if skill.current_streak > skill.best_streak:
-                            skill.best_streak = skill.current_streak
-                    else:
-                        skill.current_streak = 0
 
             session.commit()
             logger.info(f"Loaded {len(df)} records.")
