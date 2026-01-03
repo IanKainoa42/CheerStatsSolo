@@ -1,4 +1,4 @@
-internal import CoreData
+import CoreData
 import Foundation
 
 struct PersistenceController {
@@ -54,13 +54,17 @@ struct PersistenceController {
         ]
         
         for (level, fileName) in fileNames {
-            guard let url = Bundle.main.url(forResource: fileName, withExtension: "md", subdirectory: "OfficialScoring") else {
-                print("Could not find \(fileName).md")
+            // Try to find file in subdirectory first, then fallback to root
+            let url = Bundle.main.url(forResource: fileName, withExtension: "md", subdirectory: "OfficialScoring") 
+                ?? Bundle.main.url(forResource: fileName, withExtension: "md")
+            
+            guard let fileUrl = url else {
+                print("Could not find \(fileName).md in bundle")
                 continue
             }
             
             do {
-                let content = try String(contentsOf: url, encoding: .utf8)
+                let content = try String(contentsOf: fileUrl, encoding: .utf8)
                 let parsedSkills = MarkdownParser.parseSkills(from: content, level: level)
                 
                 for parsed in parsedSkills {

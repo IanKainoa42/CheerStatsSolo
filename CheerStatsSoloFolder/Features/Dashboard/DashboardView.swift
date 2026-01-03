@@ -1,5 +1,5 @@
 import SwiftUI
-internal import CoreData
+import CoreData
 
 struct DashboardView: View {
     @FetchRequest(
@@ -8,81 +8,107 @@ struct DashboardView: View {
         animation: .default)
     private var topStreakSkills: FetchedResults<Skill>
     
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)],
-        fetchLimit: 5,
-        animation: .default)
+    @FetchRequest(fetchRequest: {
+        let request = NSFetchRequest<Attempt>(entityName: "Attempt")
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)]
+        request.fetchLimit = 5
+        return request
+    }())
     private var recentAttempts: FetchedResults<Attempt>
     
     var body: some View {
         NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    
-                    // Streaks Section
-                    if !topStreakSkills.isEmpty {
-                        Text("Top Streaks 🔥")
+                    if topStreakSkills.isEmpty && recentAttempts.isEmpty {
+                        VStack(spacing: 20) {
+                            Image(systemName: "figure.run.circle.fill")
+                                .font(.system(size: 60))
+                                .foregroundColor(.blue)
+                            
+                            Text("Welcome to CheerStats!")
+                                .font(.title2)
+                                .bold()
+                            
+                            Text("Start by tracking your first skill attempt.")
+                                .multilineTextAlignment(.center)
+                                .foregroundColor(.secondary)
+                            
+                            Text("Go to the 'Log' tab to begin.")
+                                .font(.callout)
+                                .foregroundColor(.blue)
+                                .padding()
+                                .background(Color.blue.opacity(0.1))
+                                .cornerRadius(8)
+                        }
+                        .padding(.top, 40)
+                        .frame(maxWidth: .infinity)
+                    } else {
+                        // Streaks Section
+                        if !topStreakSkills.isEmpty {
+                            Text("Top Streaks 🔥")
+                                .font(.headline)
+                                .padding(.horizontal)
+                            
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack {
+                                    ForEach(topStreakSkills.prefix(5)) { skill in
+                                        VStack {
+                                            Text("\(skill.currentStreak)")
+                                                .font(.largeTitle)
+                                                .bold()
+                                                .foregroundColor(.orange)
+                                            Text(skill.name ?? "")
+                                                .font(.caption)
+                                                .lineLimit(1)
+                                                .frame(width: 80)
+                                        }
+                                        .padding()
+                                        .background(Color.white)
+                                        .cornerRadius(12)
+                                        .shadow(radius: 2)
+                                    }
+                                }
+                                .padding(.horizontal)
+                            }
+                        }
+                        
+                        // Recent Activity
+                        Text("Recent Activity")
                             .font(.headline)
                             .padding(.horizontal)
                         
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack {
-                                ForEach(topStreakSkills.prefix(5)) { skill in
-                                    VStack {
-                                        Text("\(skill.currentStreak)")
-                                            .font(.largeTitle)
+                        LazyVStack {
+                            ForEach(recentAttempts) { attempt in
+                                HStack {
+                                    VStack(alignment: .leading) {
+                                        Text(attempt.skill?.name ?? "Unknown Skill")
+                                            .font(.subheadline)
                                             .bold()
-                                            .foregroundColor(.orange)
-                                        Text(skill.name ?? "")
+                                        Text(attempt.date ?? Date(), style: .relative)
                                             .font(.caption)
-                                            .lineLimit(1)
-                                            .frame(width: 80)
+                                            .foregroundColor(.secondary)
                                     }
-                                    .padding()
-                                    .background(Color.white)
-                                    .cornerRadius(12)
-                                    .shadow(radius: 2)
+                                    Spacer()
+                                    Text(attempt.outcome ?? "-")
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 4)
+                                        .background(outcomeColor(attempt.outcome).opacity(0.2))
+                                        .foregroundColor(outcomeColor(attempt.outcome))
+                                        .cornerRadius(8)
                                 }
+                                .padding()
+                                .background(Color.white)
+                                .cornerRadius(10)
+                                .padding(.horizontal)
                             }
-                            .padding(.horizontal)
                         }
-                    }
-                    
-                    // Recent Activity
-                    Text("Recent Activity")
-                        .font(.headline)
-                        .padding(.horizontal)
-                    
-                    LazyVStack {
-                        ForEach(recentAttempts) { attempt in
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text(attempt.skill?.name ?? "Unknown Skill")
-                                        .font(.subheadline)
-                                        .bold()
-                                    Text(attempt.date ?? Date(), style: .relative)
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                }
-                                Spacer()
-                                Text(attempt.outcome ?? "-")
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .background(outcomeColor(attempt.outcome).opacity(0.2))
-                                    .foregroundColor(outcomeColor(attempt.outcome))
-                                    .cornerRadius(8)
-                            }
-                            .padding()
-                            .background(Color.white)
-                            .cornerRadius(10)
-                            .padding(.horizontal)
+                        
+                        if recentAttempts.isEmpty {
+                            Text("No recent activity.")
+                                .foregroundColor(.secondary)
+                                .padding()
                         }
-                    }
-                    
-                    if recentAttempts.isEmpty {
-                        Text("No activity yet. Go log some skills!")
-                            .foregroundColor(.secondary)
-                            .padding()
                     }
                 }
                 .padding(.vertical)

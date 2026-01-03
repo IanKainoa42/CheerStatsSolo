@@ -1,84 +1,183 @@
 import SwiftUI
-internal import CoreData
+import CoreData
 
 struct LogAttemptView: View {
     @Environment(\.managedObjectContext) private var viewContext
     
     @State private var selectedSkill: Skill?
     @State private var notes: String = ""
-    @State private var searchText = ""
-    @State private var showingSkillSheet = false
+    @State private var skillEntryText = ""
+    
+    // Fetch user's existing skills
+    @FetchRequest(
+        sortDescriptors: [NSSortDescriptor(keyPath: \Skill.name, ascending: true)],
+        animation: .default)
+    private var existingSkills: FetchedResults<Skill>
     
     var body: some View {
         NavigationView {
             VStack(spacing: 20) {
                 if let skill = selectedSkill {
-                    // Selected Skill Header
-                    VStack {
-                        Text("Logging for:")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        Text(skill.name ?? "Unknown Skill")
-                            .font(.title2)
-                            .bold()
-                            .multilineTextAlignment(.center)
-                        
-                        Button("Change Skill") {
-                            showingSkillSheet = true
+                    // --- LOGGING INTERFACE (Skill Selected) ---
+                    ScrollView {
+                        VStack(spacing: 24) {
+                            // Header
+                            VStack(spacing: 8) {
+                                Text("Logging for")
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                                
+                                Text(skill.name ?? "Unknown Skill")
+                                    .font(.title)
+                                    .bold()
+                                    .multilineTextAlignment(.center)
+                                
+                                Button("Change Skill") {
+                                    withAnimation {
+                                        selectedSkill = nil
+                                        skillEntryText = ""
+                                    }
+                                }
+                                .font(.callout)
+                                .buttonStyle(.bordered)
+                                .tint(.blue)
+                            }
+                            .padding(.top)
+                            
+                            // Outcome Buttons
+                            VStack(spacing: 12) {
+                                Button(action: { logOutcome("Hit") }) {
+                                    OutcomeButtonLabel(title: "HIT", color: .green, icon: "checkmark.circle.fill")
+                                }
+                                
+                                HStack(spacing: 12) {
+                                    Button(action: { logOutcome("Bobble") }) {
+                                        OutcomeButtonLabel(title: "Bobble", color: .yellow, icon: "exclamationmark.triangle.fill")
+                                    }
+                                    Button(action: { logOutcome("No-Throw") }) {
+                                        OutcomeButtonLabel(title: "No-Throw", color: .gray, icon: "nosign")
+                                    }
+                                }
+                                
+                                HStack(spacing: 12) {
+                                    Button(action: { logOutcome("Athlete Fall") }) {
+                                        OutcomeButtonLabel(title: "Athlete Fall", color: .orange, icon: "figure.fall")
+                                    }
+                                    Button(action: { logOutcome("Building Fall") }) {
+                                        OutcomeButtonLabel(title: "Building Fall", color: .red, icon: "house.fill")
+                                    }
+                                }
+                            }
+                            .padding(.horizontal)
+                            
+                            // Notes
+                            VStack(alignment: .leading) {
+                                Text("Notes")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                    .padding(.leading, 4)
+                                
+                                TextField("Add details (optional)...", text: $notes)
+                                    .textFieldStyle(RoundedBorderTextFieldStyle())
+                            }
+                            .padding(.horizontal)
                         }
-                        .font(.caption)
                     }
-                    .padding()
-                    
-                    // Outcome Buttons
-                    VStack(spacing: 12) {
-                        Button(action: { logOutcome("Hit") }) {
-                            OutcomeButtonLabel(title: "HIT", color: .green, icon: "checkmark.circle.fill")
-                        }
-                        
-                        HStack(spacing: 12) {
-                            Button(action: { logOutcome("Bobble") }) {
-                                OutcomeButtonLabel(title: "Bobble", color: .yellow, icon: "exclamationmark.triangle.fill")
-                            }
-                            Button(action: { logOutcome("No-Throw") }) {
-                                OutcomeButtonLabel(title: "No-Throw", color: .gray, icon: "nosign")
-                            }
-                        }
-                        
-                        HStack(spacing: 12) {
-                            Button(action: { logOutcome("Athlete Fall") }) {
-                                OutcomeButtonLabel(title: "Athlete Fall", color: .orange, icon: "figure.fall")
-                            }
-                            Button(action: { logOutcome("Building Fall") }) {
-                                OutcomeButtonLabel(title: "Building Fall", color: .red, icon: "house.fill")
-                            }
-                        }
-                    }
-                    .padding()
-                    
-                    TextField("Notes (Optional)", text: $notes)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
-                        .padding()
                     
                 } else {
-                    // No skill selected
-                    VStack {
-                        Text("Select a skill to start logging")
-                            .font(.headline)
-                            .foregroundColor(.secondary)
+                    // --- ENTRY INTERFACE (No Skill Selected) ---
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text("What are you working on?")
+                            .font(.title2)
+                            .bold()
+                            .padding(.horizontal)
+                            .padding(.top)
                         
-                        Button("Select Skill") {
-                            showingSkillSheet = true
+                        TextField("e.g. Standing Tuck", text: $skillEntryText)
+                            .textFieldStyle(RoundedBorderTextFieldStyle())
+                            .font(.title3)
+                            .padding(.horizontal)
+                            .submitLabel(.done)
+                        
+                        List {
+                            // 1. "Create New" Option (if text is not empty)
+                            if !skillEntryText.isEmpty {
+                                Button(action: { createAndSelectSkill(name: skillEntryText) }) {
+                                    HStack {
+                                        Image(systemName: "plus.circle.fill")
+                                            .foregroundColor(.blue)
+                                        Text("Create \"\(skillEntryText)\"")
+                                            .foregroundColor(.blue)
+                                            .bold()
+                                    }
+                                }
+                            }
+                            
+                            // 2. Matching Existing/Official Skills
+                            // We filter the fetched results manually here for flexibility
+                            let matches = existingSkills.filter { skill in
+                                skillEntryText.isEmpty || (skill.name?.localizedCaseInsensitiveContains(skillEntryText) ?? false)
+                            }
+                            
+                            ForEach(matches) { skill in
+                                Button(action: {
+                                    withAnimation {
+                                        selectedSkill = skill
+                                    }
+                                }) {
+                                    HStack {
+                                        VStack(alignment: .leading) {
+                                            Text(skill.name ?? "Unknown")
+                                                .font(.body)
+                                                .foregroundColor(.primary)
+                                            if let cat = skill.category {
+                                                Text(cat)
+                                                    .font(.caption)
+                                                    .foregroundColor(.secondary)
+                                            }
+                                        }
+                                        Spacer()
+                                        if skill.currentStreak > 0 {
+                                            HStack(spacing: 4) {
+                                                Image(systemName: "flame.fill")
+                                                    .font(.caption)
+                                                    .foregroundColor(.orange)
+                                                Text("\(skill.currentStreak)")
+                                                    .font(.caption)
+                                                    .foregroundColor(.orange)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .listStyle(.plain)
                     }
-                    .frame(maxHeight: .infinity)
                 }
             }
             .navigationTitle("Log Attempt")
-            .sheet(isPresented: $showingSkillSheet) {
-                SkillSelectionSheet(selectedSkill: $selectedSkill)
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+    
+    private func createAndSelectSkill(name: String) {
+        let newSkill = Skill(context: viewContext)
+        newSkill.id = UUID()
+        newSkill.name = name
+        newSkill.category = "Custom" // Default category
+        newSkill.difficulty = "User Defined"
+        newSkill.level = 0
+        newSkill.currentStreak = 0
+        newSkill.bestStreak = 0
+        
+        do {
+            try viewContext.save()
+            withAnimation {
+                selectedSkill = newSkill
+                skillEntryText = ""
             }
+        } catch {
+            print("Error creating skill: \(error)")
         }
     }
     
@@ -136,35 +235,5 @@ struct OutcomeButtonLabel: View {
             RoundedRectangle(cornerRadius: 12)
                 .stroke(color, lineWidth: 2)
         )
-    }
-}
-
-struct SkillSelectionSheet: View {
-    @Binding var selectedSkill: Skill?
-    @Environment(\.dismiss) var dismiss
-    
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \Skill.name, ascending: true)],
-        animation: .default)
-    private var skills: FetchedResults<Skill>
-    
-    @State private var searchText = ""
-    
-    var body: some View {
-        NavigationView {
-            List(skills) { skill in
-                if searchText.isEmpty || (skill.name?.localizedCaseInsensitiveContains(searchText) ?? false) {
-                    Button(action: {
-                        selectedSkill = skill
-                        dismiss()
-                    }) {
-                        Text(skill.name ?? "Unknown")
-                            .foregroundColor(.primary)
-                    }
-                }
-            }
-            .searchable(text: $searchText)
-            .navigationTitle("Select Skill")
-        }
     }
 }
