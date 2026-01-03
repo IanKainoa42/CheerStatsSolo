@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreData
+import UIKit
 
 struct LogAttemptView: View {
     @Environment(\.managedObjectContext) private var viewContext
@@ -206,9 +207,15 @@ struct LogAttemptView: View {
             try viewContext.save()
             // Reset for next log? Or keep selected? Keep selected for rapid logging.
             notes = ""
-            // Feedback haptic?
+
             let generator = UINotificationFeedbackGenerator()
-            generator.notificationOccurred(outcome == "Hit" ? .success : .warning)
+            if outcome == "Hit" {
+                generator.notificationOccurred(.success)
+            } else if outcome.contains("Fall") {
+                generator.notificationOccurred(.error)
+            } else {
+                generator.notificationOccurred(.warning)
+            }
         } catch {
             print("Error logging attempt: \(error)")
         }
