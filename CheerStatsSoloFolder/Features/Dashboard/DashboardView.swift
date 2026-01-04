@@ -2,10 +2,13 @@ import SwiftUI
 import CoreData
 
 struct DashboardView: View {
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \Skill.currentStreak, ascending: false)],
-        predicate: NSPredicate(format: "currentStreak > 0"),
-        animation: .default)
+    @FetchRequest(fetchRequest: {
+        let request = NSFetchRequest<Skill>(entityName: "Skill")
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \Skill.currentStreak, ascending: false)]
+        request.predicate = NSPredicate(format: "currentStreak > 0")
+        request.fetchLimit = 5
+        return request
+    }())
     private var topStreakSkills: FetchedResults<Skill>
     
     @FetchRequest(fetchRequest: {
@@ -52,7 +55,7 @@ struct DashboardView: View {
                             
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack {
-                                    ForEach(topStreakSkills.prefix(5)) { skill in
+                                    ForEach(topStreakSkills) { skill in
                                         VStack {
                                             Text("\(skill.currentStreak)")
                                                 .font(.largeTitle)

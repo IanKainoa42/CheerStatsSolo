@@ -205,8 +205,15 @@ struct ActiveLoggingView: View {
     }
 
     private func calculateHits() -> Int {
-        guard let attempts = skill.attempts?.allObjects as? [Attempt] else { return 0 }
-        return attempts.filter { $0.outcome == "Hit" }.count
+        let request = NSFetchRequest<Attempt>(entityName: "Attempt")
+        request.predicate = NSPredicate(format: "skill == %@ AND outcome == %@", skill, "Hit")
+        request.resultType = .countResultType
+
+        do {
+            return try viewContext.count(for: request)
+        } catch {
+            return 0
+        }
     }
 
     private func logOutcome(_ outcome: String) {
