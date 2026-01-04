@@ -1,129 +1,116 @@
-import SwiftUI
 import CoreData
+import SwiftUI
 
 struct DashboardView: View {
     @FetchRequest(
         sortDescriptors: [NSSortDescriptor(keyPath: \Skill.currentStreak, ascending: false)],
-        predicate: NSPredicate(format: "currentStreak > 0"),
         animation: .default)
-    private var topStreakSkills: FetchedResults<Skill>
-    
-    @FetchRequest(fetchRequest: {
-        let request = NSFetchRequest<Attempt>(entityName: "Attempt")
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)]
-        request.fetchLimit = 5
-        return request
-    }())
-    private var recentAttempts: FetchedResults<Attempt>
-    
+    private var allSkills: FetchedResults<Skill>
+
+    @State private var searchText = ""
+
+    private var filteredSkills: [Skill] {
+        if searchText.isEmpty {
+            return Array(allSkills)
+        }
+        return allSkills.filter { skill in
+            skill.name?.localizedCaseInsensitiveContains(searchText) ?? false
+        }
+    }
+
     var body: some View {
         NavigationView {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    if topStreakSkills.isEmpty && recentAttempts.isEmpty {
-                        VStack(spacing: 20) {
-                            Image(systemName: "figure.run.circle.fill")
-                                .font(.system(size: 60))
-                                .foregroundColor(.blue)
-                            
-                            Text("Welcome to CheerStats!")
-                                .font(.title2)
-                                .bold()
-                            
-                            Text("Start by tracking your first skill attempt.")
-                                .multilineTextAlignment(.center)
-                                .foregroundColor(.secondary)
-                            
-                            Text("Go to the 'Log' tab to begin.")
-                                .font(.callout)
-                                .foregroundColor(.blue)
-                                .padding()
-                                .background(Color.blue.opacity(0.1))
-                                .cornerRadius(8)
-                        }
-                        .padding(.top, 40)
-                        .frame(maxWidth: .infinity)
-                    } else {
-                        // Streaks Section
-                        if !topStreakSkills.isEmpty {
-                            Text("Top Streaks 🔥")
-                                .font(.headline)
-                                .padding(.horizontal)
-                            
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack {
-                                    ForEach(topStreakSkills.prefix(5)) { skill in
-                                        VStack {
-                                            Text("\(skill.currentStreak)")
-                                                .font(.largeTitle)
-                                                .bold()
-                                                .foregroundColor(.orange)
-                                            Text(skill.name ?? "")
-                                                .font(.caption)
-                                                .lineLimit(1)
-                                                .frame(width: 80)
-                                        }
-                                        .padding()
-                                        .background(Color.white)
-                                        .cornerRadius(12)
-                                        .shadow(radius: 2)
-                                    }
-                                }
-                                .padding(.horizontal)
-                            }
-                        }
-                        
-                        // Recent Activity
-                        Text("Recent Activity")
-                            .font(.headline)
-                            .padding(.horizontal)
-                        
-                        LazyVStack {
-                            ForEach(recentAttempts) { attempt in
-                                HStack {
-                                    VStack(alignment: .leading) {
-                                        Text(attempt.skill?.name ?? "Unknown Skill")
-                                            .font(.subheadline)
-                                            .bold()
-                                        Text(attempt.date ?? Date(), style: .relative)
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
-                                    }
-                                    Spacer()
-                                    Text(attempt.outcome ?? "-")
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 4)
-                                        .background(outcomeColor(attempt.outcome).opacity(0.2))
-                                        .foregroundColor(outcomeColor(attempt.outcome))
-                                        .cornerRadius(8)
-                                }
-                                .padding()
-                                .background(Color.white)
-                                .cornerRadius(10)
-                                .padding(.horizontal)
-                            }
-                        }
-                        
-                        if recentAttempts.isEmpty {
-                            Text("No recent activity.")
-                                .foregroundColor(.secondary)
-                                .padding()
-                        }
-                    }
+            ZStack {
+                // Dark background matching Log tab
+                Color(red: 0.1, green: 0.1, blue: 0.12)
+                    .ignoresSafeArea()
+
+                if allSkills.isEmpty {
+                    emptyState
+                } else {
+                    creatureCardGrid
                 }
-                .padding(.vertical)
             }
-            .background(Color(UIColor.systemGroupedBackground))
-            .navigationTitle("CheerStats Solo")
+            .navigationTitle("My Creatures")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbarBackground(Color(red: 0.1, green: 0.1, blue: 0.12), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .searchable(text: $searchText, prompt: "Search creatures...")
+        }
+        .navigationViewStyle(.stack)
+    }
+
+    // MARK: - Empty State
+
+    private var emptyState: some View {
+        VStack(spacing: 24) {
+            // Egg icon
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.purple.opacity(0.3), Color.blue.opacity(0.2)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 120, height: 120)
+
+                Image(systemName: "egg.fill")
+                    .font(.system(size: 50))
+                    .foregroundColor(.white.opacity(0.8))
+            }
+
+            VStack(spacing: 8) {
+                Text("No Creatures Yet")
+                    .font(.title2.bold())
+                    .foregroundColor(.white)
+
+                Text("Hatch your first creature in the Log tab\nto start tracking your skills!")
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(.gray)
+                    .font(.subheadline)
+            }
+
+            // Arrow pointing to Log tab
+            HStack {
+                Image(systemName: "arrow.down.left")
+                    .font(.title2)
+                Text("Go to Log")
+                    .font(.headline)
+            }
+            .foregroundColor(.green)
+            .padding()
+            .background(Color.green.opacity(0.15))
+            .cornerRadius(12)
+        }
+        .padding()
+    }
+
+    // MARK: - Creature Card Grid
+
+    private var creatureCardGrid: some View {
+        ScrollView {
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: 16),
+                    GridItem(.flexible(), spacing: 16),
+                ],
+                spacing: 20
+            ) {
+                ForEach(filteredSkills, id: \.id) { skill in
+                    CreatureCardView(skill: skill)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 20)
         }
     }
-    
-    func outcomeColor(_ outcome: String?) -> Color {
-        switch outcome {
-        case "Hit": return .green
-        case "Bobble": return .yellow
-        case "Athlete Fall", "Building Fall": return .red
-        default: return .gray
-        }
-    }
+}
+
+// MARK: - Preview
+
+#Preview {
+    DashboardView()
 }

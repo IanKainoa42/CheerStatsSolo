@@ -1,0 +1,15 @@
+{
+  "images" : [
+    {
+      "filename" : "creature_stage4_1767490886985.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  },
+  "properties" : {
+    "template-rendering-intent" : "original"
+  }
+}

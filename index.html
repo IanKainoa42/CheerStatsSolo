@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CheerBuddy - Stunt Group Tamagotchi</title>
+    <meta name="description" content="Keep your stunt group's CheerBuddy healthy by practicing together regularly!">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1 class="app-title">
+                    <span class="title-icon">🎀</span>
+                    CheerBuddy
+                    <span class="title-icon">✨</span>
+                </h1>
+                <p class="app-subtitle">Keep your creature healthy with consistent practice!</p>
+            </div>
+            <button id="new-group-btn" class="btn btn-primary">
+                <span class="btn-icon">➕</span>
+                New Stunt Group
+            </button>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-state">
+                <div class="empty-state-icon">🎪</div>
+                <h2>Welcome to CheerBuddy!</h2>
+                <p>Create your first stunt group to get started.</p>
+                <p class="empty-state-hint">Each group gets their own virtual creature that needs regular practice to stay healthy!</p>
+                <button class="btn btn-large btn-primary" onclick="showCreateGroupModal()">
+                    <span class="btn-icon">🌟</span>
+                    Create Your First Group
+                </button>
+            </div>
+
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="dashboard-view hidden">
+                <!-- Group Selector -->
+                <div class="group-selector">
+                    <select id="group-select" class="group-select">
+                        <option value="">Select a stunt group...</option>
+                    </select>
+                    <button id="manage-groups-btn" class="btn btn-secondary btn-small">
+                        <span class="btn-icon">⚙️</span>
+                        Manage Groups
+                    </button>
+                </div>
+
+                <!-- Creature Display Area -->
+                <div id="creature-area" class="creature-area">
+                    <div class="creature-container">
+                        <div class="creature-status-badge" id="status-badge">
+                            <span id="status-text">Healthy</span>
+                        </div>
+                        <div id="creature-display" class="creature-display">
+                            <!-- Creature will be rendered here -->
+                        </div>
+                        <h2 id="creature-name" class="creature-name">CheerBuddy</h2>
+                    </div>
+
+                    <!-- Stats Panel -->
+                    <div class="stats-panel">
+                        <div class="stat-item">
+                            <div class="stat-label">
+                                <span class="stat-icon">❤️</span>
+                                Health
+                            </div>
+                            <div class="stat-bar-container">
+                                <div class="stat-bar stat-bar-health" id="health-bar" style="width: 100%"></div>
+                            </div>
+                            <div class="stat-value" id="health-value">100</div>
+                        </div>
+
+                        <div class="stat-item">
+                            <div class="stat-label">
+                                <span class="stat-icon">😊</span>
+                                Happiness
+                            </div>
+                            <div class="stat-bar-container">
+                                <div class="stat-bar stat-bar-happiness" id="happiness-bar" style="width: 100%"></div>
+                            </div>
+                            <div class="stat-value" id="happiness-value">100</div>
+                        </div>
+
+                        <div class="stat-item">
+                            <div class="stat-label">
+                                <span class="stat-icon">⚡</span>
+                                Energy
+                            </div>
+                            <div class="stat-bar-container">
+                                <div class="stat-bar stat-bar-energy" id="energy-bar" style="width: 100%"></div>
+                            </div>
+                            <div class="stat-value" id="energy-value">100</div>
+                        </div>
+                    </div>
+
+                    <!-- Info Cards -->
+                    <div class="info-cards">
+                        <div class="info-card" id="last-practice-card">
+                            <div class="info-icon">📅</div>
+                            <div class="info-content">
+                                <div class="info-label">Last Practice</div>
+                                <div class="info-value" id="last-practice-text">Never</div>
+                            </div>
+                        </div>
+
+                        <div class="info-card">
+                            <div class="info-icon">🔥</div>
+                            <div class="info-content">
+                                <div class="info-label">Current Streak</div>
+                                <div class="info-value" id="streak-value">0 days</div>
+                            </div>
+                        </div>
+
+                        <div class="info-card">
+                            <div class="info-icon">📊</div>
+                            <div class="info-content">
+                                <div class="info-label">Total Practices</div>
+                                <div class="info-value" id="total-practices">0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Practice Button -->
+                    <button id="log-practice-btn" class="btn btn-large btn-success">
+                        <span class="btn-icon">✨</span>
+                        Log Practice Session
+                    </button>
+                </div>
+
+                <!-- All Groups Overview -->
+                <div class="all-groups-section">
+                    <h3 class="section-title">All Your Groups</h3>
+                    <div id="all-groups-grid" class="all-groups-grid">
+                        <!-- Groups will be rendered here -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create/Edit Group Modal -->
+    <div id="group-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">Create Stunt Group</h2>
+                <button class="modal-close" onclick="closeGroupModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="group-form">
+                    <div class="form-group">
+                        <label for="group-name">Group Name</label>
+                        <input type="text" id="group-name" class="form-input" placeholder="e.g., Elite Flyers" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Choose Your Creature</label>
+                        <div class="creature-selector" id="creature-type-selector">
+                            <div class="creature-option" data-type="pompom">
+                                <div class="creature-preview">🎀</div>
+                                <div class="creature-option-name">Pom-Pom Pal</div>
+                            </div>
+                            <div class="creature-option" data-type="star">
+                                <div class="creature-preview">⭐</div>
+                                <div class="creature-option-name">Spirit Star</div>
+                            </div>
+                            <div class="creature-option" data-type="sprite">
+                                <div class="creature-preview">🧚</div>
+                                <div class="creature-option-name">Cheer Sprite</div>
+                            </div>
+                            <div class="creature-option" data-type="mascot">
+                                <div class="creature-preview">🦁</div>
+                                <div class="creature-option-name">Mega Mascot</div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="creature-type" value="pompom">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="members-input">Team Members (optional)</label>
+                        <textarea id="members-input" class="form-textarea" placeholder="Enter member names, one per line&#10;e.g.,&#10;Sarah (Flyer)&#10;Mike (Base)&#10;Alex (Back Spot)"></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="closeGroupModal()">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Create Group</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Practice Log Modal -->
+    <div id="practice-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Log Practice Session</h2>
+                <button class="modal-close" onclick="closePracticeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="practice-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="practice-hits">Successful Attempts</label>
+                            <input type="number" id="practice-hits" class="form-input" min="0" value="0" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="practice-falls">Falls/Failures</label>
+                            <input type="number" id="practice-falls" class="form-input" min="0" value="0" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="practice-duration">Duration (minutes)</label>
+                        <input type="number" id="practice-duration" class="form-input" min="1" value="30">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="practice-notes">Notes (optional)</label>
+                        <textarea id="practice-notes" class="form-textarea" placeholder="How did practice go?"></textarea>
+                    </div>
+
+                    <!-- Preview Effects -->
+                    <div id="practice-preview" class="practice-preview">
+                        <h4>Expected Effects:</h4>
+                        <div id="preview-content"></div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="closePracticeModal()">Cancel</button>
+                        <button type="submit" class="btn btn-success">Log Practice</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manage Groups Modal -->
+    <div id="manage-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Manage Groups</h2>
+                <button class="modal-close" onclick="closeManageModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="manage-groups-list" class="manage-groups-list">
+                    <!-- Groups will be listed here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
