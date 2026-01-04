@@ -107,9 +107,20 @@ extension Skill {
 // MARK: - Sprite Helper
 
 extension CreatureView {
-    /// Get the sprite image name for the current evolution stage
+    /// Get the sprite image name for the current evolution stage and mood
     private var spriteImageName: String {
-        "creature_stage\(state.evolutionStage)"
+        let moodSuffix: String
+        switch state.mood {
+        case .happy:
+            moodSuffix = "_happy"
+        case .neutral:
+            moodSuffix = "_neutral"
+        case .angry:
+            moodSuffix = "_angry"
+        case .starving:
+            moodSuffix = "_starving"
+        }
+        return "creature_stage\(state.evolutionStage)\(moodSuffix)"
     }
 }
 
