@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ContentView: View {
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
+    @Environment(AuthenticationService.self) var authService
+    @State private var showingSignIn = false
 
     var body: some View {
         TabView {
@@ -13,6 +15,11 @@ struct ContentView: View {
             DashboardView()
                 .tabItem {
                     Label("Dashboard", systemImage: "chart.bar.fill")
+                }
+
+            StuntGroupListView()
+                .tabItem {
+                    Label("Groups", systemImage: "person.3.fill")
                 }
 
             SkillListView()
@@ -27,6 +34,9 @@ struct ContentView: View {
             )
         ) {
             OnboardingView(hasCompletedOnboarding: $hasCompletedOnboarding)
+        }
+        .sheet(isPresented: $showingSignIn) {
+            AuthenticationView()
         }
     }
 }

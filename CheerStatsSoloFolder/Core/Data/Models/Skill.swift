@@ -1,5 +1,5 @@
-import Foundation
 import CoreData
+import Foundation
 
 @objc(Skill)
 public class Skill: NSManagedObject {
@@ -14,7 +14,10 @@ public class Skill: NSManagedObject {
     @NSManaged public var level: Int16
     @NSManaged public var currentStreak: Int16
     @NSManaged public var bestStreak: Int16
+    @NSManaged public var isSharedToGroup: Bool
     @NSManaged public var attempts: NSSet?
+    @NSManaged public var owner: User?
+    @NSManaged public var sharedWithGroup: StuntGroup?
 }
 
 extension Skill: Identifiable {}

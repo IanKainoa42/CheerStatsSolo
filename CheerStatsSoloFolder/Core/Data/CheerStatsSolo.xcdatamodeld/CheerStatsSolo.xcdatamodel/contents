@@ -7,14 +7,53 @@
         <attribute name="outcome" optional="YES" attributeType="String"/>
         <relationship name="skill" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Skill" inverseName="attempts" inverseEntity="Skill"/>
     </entity>
+    <entity name="GroupMembership" representedClassName="GroupMembership" syncable="YES">
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="joinedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="role" optional="YES" attributeType="String" defaultValueString="athlete"/>
+        <relationship name="group" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="memberships" inverseEntity="StuntGroup"/>
+        <relationship name="user" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="User" inverseName="memberships" inverseEntity="User"/>
+    </entity>
+    <entity name="LeaderVote" representedClassName="LeaderVote" syncable="YES">
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="isActive" optional="YES" attributeType="Boolean" defaultValueString="YES" usesScalarValueType="YES"/>
+        <attribute name="votingEndsAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <relationship name="group" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="votes" inverseEntity="StuntGroup"/>
+        <relationship name="nominee" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="User"/>
+        <relationship name="voter" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="User"/>
+    </entity>
     <entity name="Skill" representedClassName="Skill" syncable="YES">
         <attribute name="bestStreak" optional="YES" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="category" optional="YES" attributeType="String"/>
         <attribute name="currentStreak" optional="YES" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="difficulty" optional="YES" attributeType="String"/>
         <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="isSharedToGroup" optional="YES" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
         <attribute name="level" optional="YES" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="name" optional="YES" attributeType="String"/>
         <relationship name="attempts" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Attempt" inverseName="skill" inverseEntity="Attempt"/>
+        <relationship name="owner" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="User" inverseName="skills" inverseEntity="User"/>
+        <relationship name="sharedWithGroup" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="StuntGroup" inverseName="sharedSkills" inverseEntity="StuntGroup"/>
+    </entity>
+    <entity name="StuntGroup" representedClassName="StuntGroup" syncable="YES">
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="groupCreatureHP" optional="YES" attributeType="Double" defaultValueString="100" usesScalarValueType="YES"/>
+        <attribute name="groupCreatureLevel" optional="YES" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="inviteCode" optional="YES" attributeType="String"/>
+        <attribute name="name" optional="YES" attributeType="String"/>
+        <relationship name="memberships" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="GroupMembership" inverseName="group" inverseEntity="GroupMembership"/>
+        <relationship name="sharedSkills" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Skill" inverseName="sharedWithGroup" inverseEntity="Skill"/>
+        <relationship name="votes" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="LeaderVote" inverseName="group" inverseEntity="LeaderVote"/>
+    </entity>
+    <entity name="User" representedClassName="User" syncable="YES">
+        <attribute name="appleUserID" optional="YES" attributeType="String"/>
+        <attribute name="avatarURL" optional="YES" attributeType="String"/>
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="displayName" optional="YES" attributeType="String"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <relationship name="memberships" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="GroupMembership" inverseName="user" inverseEntity="GroupMembership"/>
+        <relationship name="skills" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Skill" inverseName="owner" inverseEntity="Skill"/>
     </entity>
 </model>
