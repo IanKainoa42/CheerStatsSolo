@@ -7,36 +7,38 @@ struct OnboardingView: View {
 
     let pages = [
         OnboardingPageData(
-            title: "Welcome to CheerStats",
-            description: "The ultimate tool for tracking your cheerleading skills and progress.",
-            imageName: "figure.run",
+            title: "Welcome to\nCheerStats Solo",
+            description: "The ultimate companion for tracking your individual cheerleading progress.",
+            imageName: "figure.jump", // Updated to be more cheer-specific if available, or generic active
             color: .blue
         ),
         OnboardingPageData(
-            title: "Log Your Attempts",
-            description: "Easily log hits, bobbles, and falls. Create custom skills or choose from existing ones.",
-            imageName: "plus.circle.fill",
+            title: "Smart Logging",
+            description: "Log hits, bobbles, falls, and no-throws. Experience the Neon Scoreboard for instant visual feedback.",
+            imageName: "bolt.fill", // Represents the "Neon" energy
             color: .green
         ),
         OnboardingPageData(
-            title: "Track Your Streaks",
-            description: "Build consistency by tracking your streaks. Visualize your improvements over time.",
-            imageName: "flame.fill",
+            title: "Dashboard & Streaks",
+            description: "Your central hub. Track your top streaks and monitor recent activity at a glance.",
+            imageName: "chart.bar.xaxis",
             color: .orange
         ),
         OnboardingPageData(
             title: "Master Your Skills",
-            description: "Organize your skills by category and difficulty. Review your history to stay on top.",
-            imageName: "chart.bar.fill",
+            description: "Organize skills by category, analyze your history, and visualize your improvement over time.",
+            imageName: "trophy.fill",
             color: .purple
         )
     ]
 
     var body: some View {
         ZStack {
+            // Background
             Color(UIColor.systemBackground).ignoresSafeArea()
 
             VStack {
+                // Pages
                 TabView(selection: $currentPage) {
                     ForEach(0..<pages.count, id: \.self) { index in
                         OnboardingPageView(page: pages[index])
@@ -46,6 +48,7 @@ struct OnboardingView: View {
                 .tabViewStyle(PageTabViewStyle(indexDisplayMode: .always))
                 .indexViewStyle(PageIndexViewStyle(backgroundDisplayMode: .always))
 
+                // Navigation Button
                 Button(action: {
                     if currentPage < pages.count - 1 {
                         withAnimation {
@@ -60,8 +63,15 @@ struct OnboardingView: View {
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .background(Color.blue)
+                        .background(
+                            LinearGradient(
+                                gradient: Gradient(colors: [pages[currentPage].color, pages[currentPage].color.opacity(0.8)]),
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
                         .cornerRadius(12)
+                        .shadow(radius: 4)
                         .padding(.horizontal)
                 }
                 .padding(.bottom, 20)
@@ -87,26 +97,34 @@ struct OnboardingPageView: View {
     let page: OnboardingPageData
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 24) {
             Spacer()
 
-            Image(systemName: page.imageName)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 120, height: 120)
-                .foregroundColor(page.color)
-                .padding()
+            // Icon with circle background
+            ZStack {
+                Circle()
+                    .fill(page.color.opacity(0.1))
+                    .frame(width: 200, height: 200)
+
+                Image(systemName: page.imageName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 100, height: 100)
+                    .foregroundColor(page.color)
+            }
+            .padding(.bottom, 20)
 
             Text(page.title)
-                .font(.largeTitle)
-                .bold()
+                .font(.system(size: 32, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
+                .padding(.horizontal)
 
             Text(page.description)
                 .font(.body)
                 .multilineTextAlignment(.center)
                 .foregroundColor(.secondary)
                 .padding(.horizontal, 32)
+                .lineSpacing(4)
 
             Spacer()
         }
