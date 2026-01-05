@@ -14,6 +14,7 @@ struct DashboardView: View {
     @FetchRequest(fetchRequest: {
         let request = NSFetchRequest<Attempt>(entityName: "Attempt")
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)]
+        request.relationshipKeyPathsForPrefetching = ["skill"]
         request.fetchLimit = 5
         return request
     }())

@@ -8,12 +8,6 @@ struct LogAttemptView: View {
     @State private var notes: String = ""
     @State private var skillEntryText = ""
 
-    // Fetch user's existing skills
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \Skill.name, ascending: true)],
-        animation: .default)
-    private var existingSkills: FetchedResults<Skill>
-
     var body: some View {
         NavigationView {
             VStack(spacing: 20) {
@@ -59,41 +53,9 @@ struct LogAttemptView: View {
                             }
 
                             // 2. Matching Existing/Official Skills
-                            let matches = existingSkills.filter { skill in
-                                skillEntryText.isEmpty
-                                    || (skill.name?.localizedCaseInsensitiveContains(skillEntryText)
-                                        ?? false)
-                            }
-
-                            ForEach(matches) { skill in
-                                Button(action: {
-                                    withAnimation {
-                                        selectedSkill = skill
-                                    }
-                                }) {
-                                    HStack {
-                                        VStack(alignment: .leading) {
-                                            Text(skill.name ?? "Unknown")
-                                                .font(.body)
-                                                .foregroundColor(.primary)
-                                            if let cat = skill.category {
-                                                Text(cat)
-                                                    .font(.caption)
-                                                    .foregroundColor(.secondary)
-                                            }
-                                        }
-                                        Spacer()
-                                        if skill.currentStreak > 0 {
-                                            HStack(spacing: 4) {
-                                                Image(systemName: "flame.fill")
-                                                    .font(.caption)
-                                                    .foregroundColor(.orange)
-                                                Text("\(skill.currentStreak)")
-                                                    .font(.caption)
-                                                    .foregroundColor(.orange)
-                                            }
-                                        }
-                                    }
+                            FilteredSkillList(filter: skillEntryText) { skill in
+                                withAnimation {
+                                    selectedSkill = skill
                                 }
                             }
                         }
@@ -201,7 +163,15 @@ struct ActiveLoggingView: View {
     }
 
     private func calculateAttempts() -> Int {
-        return skill.attempts?.count ?? 0
+        let request = NSFetchRequest<Attempt>(entityName: "Attempt")
+        request.predicate = NSPredicate(format: "skill == %@", skill)
+        request.resultType = .countResultType
+
+        do {
+            return try viewContext.count(for: request)
+        } catch {
+            return 0
+        }
     }
 
     private func calculateHits() -> Int {
