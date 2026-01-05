@@ -129,11 +129,11 @@ struct SkillHistoryList: View {
     @FetchRequest var attempts: FetchedResults<Attempt>
     
     init(skill: Skill) {
-        _attempts = FetchRequest(
-            entity: Attempt.entity(),
-            sortDescriptors: [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)],
-            predicate: NSPredicate(format: "skill == %@", skill)
-        )
+        let request = NSFetchRequest<Attempt>(entityName: "Attempt")
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)]
+        request.predicate = NSPredicate(format: "skill == %@", skill)
+        request.fetchBatchSize = 20
+        _attempts = FetchRequest(fetchRequest: request, animation: .default)
     }
     
     var body: some View {

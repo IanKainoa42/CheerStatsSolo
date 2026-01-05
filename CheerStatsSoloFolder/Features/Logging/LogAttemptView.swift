@@ -4,15 +4,14 @@ import SwiftUI
 struct LogAttemptView: View {
     @Environment(\.managedObjectContext) private var viewContext
 
-    @State private var selectedSkill: Skill?
-    @State private var notes: String = ""
-    @State private var skillEntryText = ""
-
-    // Fetch user's existing skills
     @FetchRequest(
         sortDescriptors: [NSSortDescriptor(keyPath: \Skill.name, ascending: true)],
         animation: .default)
     private var existingSkills: FetchedResults<Skill>
+
+    @State private var selectedSkill: Skill?
+    @State private var notes: String = ""
+    @State private var skillEntryText = ""
 
     var body: some View {
         NavigationView {
