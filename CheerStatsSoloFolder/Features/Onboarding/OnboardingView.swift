@@ -13,20 +13,20 @@ struct OnboardingView: View {
             color: .blue
         ),
         OnboardingPageData(
-            title: "Smart Logging",
-            description: "Log hits, bobbles, falls, and no-throws. Experience the Neon Scoreboard for instant visual feedback.",
-            imageName: "bolt.fill", // Represents the "Neon" energy
+            title: "Tactile Logging",
+            description: "Feel every rep with haptic-feedback buttons. Log Hits, Bobbles, Falls, and No-Throws, and watch your Neon Scoreboard light up.",
+            imageName: "hand.tap.fill", // Emphasize the tactile interaction
             color: .green
         ),
         OnboardingPageData(
             title: "Dashboard & Streaks",
-            description: "Your central hub. Track your top streaks and monitor recent activity at a glance.",
+            description: "Your central hub. Track your top streaks, monitor recent activity, and stay motivated with instant stats.",
             imageName: "chart.bar.xaxis",
             color: .orange
         ),
         OnboardingPageData(
             title: "Master Your Skills",
-            description: "Organize skills by category, analyze your history, and visualize your improvement over time.",
+            description: "Create custom skills or choose from the library. Track your history, beat your best streaks, and monitor your consistency.",
             imageName: "trophy.fill",
             color: .purple
         )
