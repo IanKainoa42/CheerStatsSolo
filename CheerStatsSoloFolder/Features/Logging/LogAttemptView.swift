@@ -70,9 +70,17 @@ struct LogAttemptView: View {
     }
 
     private func createAndSelectSkill(name: String) {
+        // SECURITY: Input sanitization
+        // 1. Trim whitespace to prevent "  Skill  " issues
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // 2. Validate length to prevent DB issues or UI glitches (DoS risk)
+        guard !trimmedName.isEmpty else { return }
+        let safeName = String(trimmedName.prefix(50)) // Hard limit at 50 chars
+
         let newSkill = Skill(context: viewContext)
         newSkill.id = UUID()
-        newSkill.name = name
+        newSkill.name = safeName
         newSkill.category = "Custom"  // Default category
         newSkill.difficulty = "User Defined"
         newSkill.level = 0
