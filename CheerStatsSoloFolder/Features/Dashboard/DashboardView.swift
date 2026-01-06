@@ -82,7 +82,7 @@ struct DashboardView: View {
                             .font(.headline)
                             .padding(.horizontal)
                         
-                        LazyVStack {
+                        VStack {
                             ForEach(recentAttempts) { attempt in
                                 HStack {
                                     VStack(alignment: .leading) {

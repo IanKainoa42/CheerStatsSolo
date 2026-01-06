@@ -4,27 +4,10 @@ import CoreData
 struct SkillListView: View {
     @Environment(\.managedObjectContext) private var viewContext
     
-    @FetchRequest(
-        sortDescriptors: [NSSortDescriptor(keyPath: \Skill.name, ascending: true)],
-        animation: .default)
-    private var skills: FetchedResults<Skill>
-    
     @State private var searchText = ""
     @State private var selectedCategory: String = "All"
+    @State private var categories: [String] = ["All"]
     
-    var categories: [String] {
-        let all = Set(skills.compactMap { $0.category })
-        return ["All"] + Array(all).sorted()
-    }
-    
-    var filteredSkills: [Skill] {
-        skills.filter { skill in
-            let matchesSearch = searchText.isEmpty || (skill.name?.localizedCaseInsensitiveContains(searchText) ?? false)
-            let matchesCategory = selectedCategory == "All" || skill.category == selectedCategory
-            return matchesSearch && matchesCategory
-        }
-    }
-
     var body: some View {
         NavigationView {
             VStack {
@@ -45,32 +28,82 @@ struct SkillListView: View {
                     .padding()
                 }
                 
-                List(filteredSkills) { skill in
-                    NavigationLink(destination: SkillDetailView(skill: skill)) {
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text(skill.name ?? "Unknown")
-                                    .font(.headline)
-                                Text("\(skill.difficulty ?? "") • Level \(skill.level)")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                            Spacer()
-                            if skill.currentStreak > 0 {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "flame.fill")
-                                        .foregroundColor(.orange)
-                                    Text("\(skill.currentStreak)")
-                                        .font(.subheadline)
-                                        .bold()
-                                }
-                            }
+                // Optimized List Content
+                SkillListContent(searchText: searchText, category: selectedCategory)
+                    .searchable(text: $searchText)
+            }
+            .navigationTitle("Skills")
+            .onAppear(perform: fetchCategories)
+        }
+    }
+
+    private func fetchCategories() {
+        let request = NSFetchRequest<NSDictionary>(entityName: "Skill")
+        request.resultType = .dictionaryResultType
+        request.returnsDistinctResults = true
+        request.propertiesToFetch = ["category"]
+        request.sortDescriptors = [NSSortDescriptor(key: "category", ascending: true)]
+
+        do {
+            let results = try viewContext.fetch(request)
+            let cats = results.compactMap { $0["category"] as? String }
+            let newCategories = ["All"] + cats
+            if categories != newCategories {
+                categories = newCategories
+            }
+        } catch {
+            print("Failed to fetch categories: \(error)")
+        }
+    }
+}
+
+struct SkillListContent: View {
+    @FetchRequest var skills: FetchedResults<Skill>
+
+    init(searchText: String, category: String) {
+        var predicates: [NSPredicate] = []
+
+        if !searchText.isEmpty {
+            predicates.append(NSPredicate(format: "name CONTAINS[cd] %@", searchText))
+        }
+
+        if category != "All" {
+            predicates.append(NSPredicate(format: "category == %@", category))
+        }
+
+        let compoundPredicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
+
+        _skills = FetchRequest(
+            entity: Skill.entity(),
+            sortDescriptors: [NSSortDescriptor(keyPath: \Skill.name, ascending: true)],
+            predicate: predicates.isEmpty ? nil : compoundPredicate,
+            animation: .default
+        )
+    }
+
+    var body: some View {
+        List(skills) { skill in
+            NavigationLink(destination: SkillDetailView(skill: skill)) {
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text(skill.name ?? "Unknown")
+                            .font(.headline)
+                        Text("\(skill.difficulty ?? "") • Level \(skill.level)")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    Spacer()
+                    if skill.currentStreak > 0 {
+                        HStack(spacing: 4) {
+                            Image(systemName: "flame.fill")
+                                .foregroundColor(.orange)
+                            Text("\(skill.currentStreak)")
+                                .font(.subheadline)
+                                .bold()
                         }
                     }
                 }
-                .searchable(text: $searchText)
             }
-            .navigationTitle("Skills")
         }
     }
 }
