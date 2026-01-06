@@ -105,7 +105,7 @@ struct TactileButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .onChange(of: configuration.isPressed) { newValue in
+            .onChange(of: configuration.isPressed) { _, newValue in
                 withAnimation(.spring(response: 0.1, dampingFraction: 0.6)) {
                     isPressed = newValue
                 }
