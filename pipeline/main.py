@@ -33,6 +33,28 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 def init_db():
     Base.metadata.create_all(bind=engine)
 
+def sanitize_for_logging(anomalies):
+    """
+    Sanitize anomaly data for logging to prevent PII leakage.
+    Returns a list of sanitized anomaly dictionaries.
+    """
+    sanitized = []
+    # Only process the first few for examples
+    for anomaly in anomalies[:3]:
+        safe_anomaly = anomaly.copy()
+        if 'row' in safe_anomaly:
+            row = safe_anomaly['row'].copy()
+            # Redact sensitive fields
+            if 'user_id' in row:
+                row['user_id'] = "***REDACTED***"
+            if 'notes' in row:
+                row['notes'] = "***REDACTED***"
+            if 'user' in row:
+                row['user'] = "***REDACTED***"
+            safe_anomaly['row'] = row
+        sanitized.append(safe_anomaly)
+    return sanitized
+
 def run_pipeline():
     run_id = str(uuid.uuid4())
     logger.info(f"Starting pipeline run {run_id}")
@@ -61,7 +83,8 @@ def run_pipeline():
         df, anomalies = transformer.validate(df)
 
         if anomalies:
-            logger.warning(f"Found {len(anomalies)} anomalies. Examples: {anomalies[:3]}")
+            sanitized_examples = sanitize_for_logging(anomalies)
+            logger.warning(f"Found {len(anomalies)} anomalies. Examples: {sanitized_examples}")
             # Route these to a review queue table
             session = SessionLocal()
             try:
