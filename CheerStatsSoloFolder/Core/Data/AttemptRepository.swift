@@ -1,5 +1,5 @@
-import Foundation
 import CoreData
+import Foundation
 
 /// A repository for managing `Attempt` entities and their related `Skill` updates.
 /// This class ensures data integrity by handling counting and streak logic in one place.
@@ -13,12 +13,12 @@ struct AttemptRepository {
     /// Logs a new attempt for a given skill and updates all related statistics.
     ///
     /// - Parameters:
-    - for skill: The `Skill` the attempt is for.
-    - outcome: The result of the attempt (e.g., "Hit", "Bobble").
-    - date: The timestamp of the attempt.
-    - notes: Optional user-provided notes.
-    - source: The origin of the log (e.g., "manual", "import").
-    - countDelta: The number of attempts this log represents (typically 1).
+    ///   - skill: The `Skill` the attempt is for.
+    ///   - outcome: The result of the attempt (e.g., "Hit", "Bobble").
+    ///   - date: The timestamp of the attempt.
+    ///   - notes: Optional user-provided notes.
+    ///   - source: The origin of the log (e.g., "manual", "import").
+    ///   - countDelta: The number of attempts this log represents (typically 1).
     /// - Returns: The newly created `Attempt` object, or `nil` on failure.
     @discardableResult
     func logAttempt(
@@ -36,7 +36,7 @@ struct AttemptRepository {
         newAttempt.notes = notes
         newAttempt.source = source
         newAttempt.skill = skill
-        
+
         // --- CRITICAL PERFORMANCE UPDATE ---
         // Increment the cached counters on the Skill entity directly
         // instead of relying on expensive re-counts later.
@@ -44,13 +44,13 @@ struct AttemptRepository {
         if outcome == "Hit" {
             skill.totalHits += Int32(countDelta)
         }
-        
+
         // Update streak logic
         // (This logic should be reviewed to ensure it's correct)
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         let lastDay = skill.lastActiveDay.map { calendar.startOfDay(for: $0) }
-        
+
         if outcome == "Hit" {
             if let lastDay = lastDay, calendar.isDate(today, inSameDayAs: lastDay) {
                 // Already had a hit today, do nothing to streak
@@ -61,15 +61,15 @@ struct AttemptRepository {
             // Any non-hit outcome resets the streak
             skill.currentStreak = 0
         }
-        
+
         // Update best streak if current surpasses it
         if skill.currentStreak > skill.bestStreak {
             skill.bestStreak = skill.currentStreak
         }
-        
+
         // Mark the last active day
         skill.lastActiveDay = date
-        
+
         do {
             try context.save()
             return newAttempt
@@ -89,7 +89,8 @@ struct AttemptRepository {
         let calendar = Calendar.current
         let startOfDay = calendar.startOfDay(for: Date())
 
-        request.predicate = NSPredicate(format: "skill == %@ AND date >= %@", skill, startOfDay as NSDate)
+        request.predicate = NSPredicate(
+            format: "skill == %@ AND date >= %@", skill, startOfDay as NSDate)
 
         do {
             return try context.count(for: request)
