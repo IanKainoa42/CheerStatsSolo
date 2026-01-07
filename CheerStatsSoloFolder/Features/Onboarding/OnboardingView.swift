@@ -9,24 +9,24 @@ struct OnboardingView: View {
         OnboardingPageData(
             title: "Welcome to\nCheerStats Solo",
             description: "The ultimate companion for tracking your individual cheerleading progress.",
-            imageName: "figure.jump", // Updated to be more cheer-specific if available, or generic active
+            imageName: "figure.jump",
             color: .blue
         ),
         OnboardingPageData(
             title: "Tactile Logging",
-            description: "Feel every rep with haptic-feedback buttons. Log Hits, Bobbles, Falls, and No-Throws, and watch your Neon Scoreboard light up.",
-            imageName: "hand.tap.fill", // Emphasize the tactile interaction
+            description: "Feel every rep with haptic-feedback buttons. Track Hits, Bobbles, Athlete Falls, Building Falls, and No-Throws. Watch your Neon Scoreboard light up!",
+            imageName: "hand.tap.fill",
             color: .green
         ),
         OnboardingPageData(
-            title: "Dashboard & Streaks",
-            description: "Your central hub. Track your top streaks, monitor recent activity, and stay motivated with instant stats.",
+            title: "Your Stats Hub",
+            description: "Monitor your top streaks and recent activity at a glance. Stay motivated with instant feedback on your progress.",
             imageName: "chart.bar.xaxis",
             color: .orange
         ),
         OnboardingPageData(
             title: "Master Your Skills",
-            description: "Create custom skills or choose from the library. Track your history, beat your best streaks, and monitor your consistency.",
+            description: "Organize with category filters. Create custom skills or use the library. Dive into detailed history and beat your personal bests.",
             imageName: "trophy.fill",
             color: .purple
         )
