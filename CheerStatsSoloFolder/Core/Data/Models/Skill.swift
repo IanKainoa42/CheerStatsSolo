@@ -14,6 +14,8 @@ public class Skill: NSManagedObject {
     @NSManaged public var level: Int16
     @NSManaged public var currentStreak: Int16
     @NSManaged public var bestStreak: Int16
+    @NSManaged public var totalAttempts: Int32
+    @NSManaged public var totalHits: Int32
     @NSManaged public var isPinned: Bool
     @NSManaged public var lastActiveDay: Date?
     @NSManaged public var emoji: String?

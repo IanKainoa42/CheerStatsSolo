@@ -15,6 +15,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				Tests/StreakEngineTests.swift,
 			);
 			target = 1F97DFB82F08A59C006E098C /* CheerStatsSoloFolder */;
 		};

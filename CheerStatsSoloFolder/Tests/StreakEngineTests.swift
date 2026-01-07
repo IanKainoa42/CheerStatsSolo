@@ -1,3 +1,16 @@
+// IMPORTANT: This file must be added to a Test Target in Xcode, NOT the main app target.
+// 
+// To fix the "No such module 'XCTest'" error:
+// 1. In Xcode, select your project in the navigator
+// 2. Select the CheerStatsSoloFolder target (main app target)
+// 3. Go to "Build Phases" → "Compile Sources"
+// 4. Remove StreakEngineTests.swift from the list (if it's there)
+// 5. Create a new Test Target: Click "+" → "Unit Testing Bundle" → Name it "CheerStatsSoloFolderTests"
+// 6. Add this file to the new test target's "Compile Sources"
+// 7. The test target should link against CheerStatsSoloFolder framework/target
+//
+// Alternatively, you can exclude this file from compilation in the main target's build settings.
+
 import XCTest
 import CoreData
 @testable import CheerStatsSoloFolder
