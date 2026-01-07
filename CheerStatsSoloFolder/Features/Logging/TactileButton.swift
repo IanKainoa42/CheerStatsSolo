@@ -27,6 +27,7 @@ struct TactileButton: View {
             HStack {
                 Image(systemName: icon)
                     .font(.system(size: 24, weight: .bold))
+                    .accessibilityHidden(true)
                 Text(title)
                     .font(.system(size: 20, weight: .bold, design: .rounded))
             }
