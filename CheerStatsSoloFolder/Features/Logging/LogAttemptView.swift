@@ -81,11 +81,15 @@ struct LogAttemptView: View {
         let newSkill = Skill(context: viewContext)
         newSkill.id = UUID()
         newSkill.name = safeName
-        newSkill.category = "Custom"  // Default category
-        newSkill.difficulty = "User Defined"
+        newSkill.category = nil  // Optional for user-created skills
+        newSkill.difficulty = nil  // Optional for user-created skills
         newSkill.level = 0
         newSkill.currentStreak = 0
         newSkill.bestStreak = 0
+        newSkill.isPinned = false
+        newSkill.lastActiveDay = nil
+        newSkill.emoji = nil
+        newSkill.color = nil
 
         do {
             try viewContext.save()
@@ -105,15 +109,26 @@ struct ActiveLoggingView: View {
     @Binding var notes: String
     @Environment(\.managedObjectContext) private var viewContext
     var onChangeSkill: () -> Void
+    
+    // Move count queries to @State to avoid blocking main thread
+    @State private var attemptCount: Int = 0
+    @State private var hitCount: Int = 0
 
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
+                // Motivational Mascot
+                Image("SpriteCreature")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 60)
+                    .padding(.top, 8)
+
                 // Neon Scoreboard
                 NeonTallyView(
                     skillName: skill.name ?? "Unknown Skill",
-                    attempts: calculateAttempts(),
-                    hits: calculateHits(),
+                    attempts: attemptCount,
+                    hits: hitCount,
                     streak: Int(skill.currentStreak)
                 )
                 .padding(.horizontal)
@@ -168,56 +183,84 @@ struct ActiveLoggingView: View {
                 .padding(.horizontal)
             }
         }
-    }
-
-    private func calculateAttempts() -> Int {
-        let request = NSFetchRequest<Attempt>(entityName: "Attempt")
-        request.predicate = NSPredicate(format: "skill == %@", skill)
-        request.resultType = .countResultType
-
-        do {
-            return try viewContext.count(for: request)
-        } catch {
-            return 0
+        .onAppear {
+            updateCounts()
+        }
+        .onChange(of: skill.objectID) { _ in
+            // Update counts when skill changes
+            updateCounts()
         }
     }
-
-    private func calculateHits() -> Int {
-        let request = NSFetchRequest<Attempt>(entityName: "Attempt")
-        request.predicate = NSPredicate(format: "skill == %@ AND outcome == %@", skill, "Hit")
-        request.resultType = .countResultType
-
-        do {
-            return try viewContext.count(for: request)
-        } catch {
-            return 0
+    
+    private func updateCounts() {
+        // Perform count queries on background thread to avoid blocking UI
+        Task {
+            guard let coordinator = viewContext.persistentStoreCoordinator else { return }
+            
+            let bgContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
+            bgContext.persistentStoreCoordinator = coordinator
+            
+            // Get the skill's object ID to use in background context
+            let skillObjectID = skill.objectID
+            
+            await bgContext.perform {
+                // Fetch the skill in the background context
+                guard let bgSkill = try? bgContext.existingObject(with: skillObjectID) as? Skill else {
+                    Task { @MainActor in
+                        self.attemptCount = 0
+                        self.hitCount = 0
+                    }
+                    return
+                }
+                
+                // Count total attempts
+                let attemptRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
+                attemptRequest.predicate = NSPredicate(format: "skill == %@", bgSkill)
+                attemptRequest.resultType = .countResultType
+                
+                // Count hits
+                let hitRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
+                hitRequest.predicate = NSPredicate(format: "skill == %@ AND outcome == %@", bgSkill, "Hit")
+                hitRequest.resultType = .countResultType
+                
+                do {
+                    let attempts = try bgContext.count(for: attemptRequest)
+                    let hits = try bgContext.count(for: hitRequest)
+                    
+                    // Update UI on main thread
+                    Task { @MainActor in
+                        self.attemptCount = attempts
+                        self.hitCount = hits
+                    }
+                } catch {
+                    // Log error but don't crash
+                    print("Error updating counts: \(error)")
+                    Task { @MainActor in
+                        self.attemptCount = 0
+                        self.hitCount = 0
+                    }
+                }
+            }
         }
     }
 
     private func logOutcome(_ outcome: String) {
-        let attempt = Attempt(context: viewContext)
-        attempt.id = UUID()
-        attempt.date = Date()
-        attempt.outcome = outcome
-        attempt.notes = notes
-        attempt.skill = skill
-
-        // Update Stats
-        if outcome == "Hit" {
-            skill.currentStreak += 1
-            if skill.currentStreak > skill.bestStreak {
-                skill.bestStreak = skill.currentStreak
-            }
-        } else if outcome != "No-Throw" {
-            // Falls and Bobbles break the streak
-            skill.currentStreak = 0
-        }
-
-        do {
-            try viewContext.save()
-            notes = ""
-        } catch {
-            print("Error logging attempt: \(error)")
-        }
+        let repository = AttemptRepository(context: viewContext)
+        
+        // Use repository to log attempt - it handles streak recalculation automatically
+        _ = repository.logAttempt(
+            for: skill,
+            outcome: outcome,
+            date: Date(),
+            notes: notes.isEmpty ? nil : notes,
+            source: "manual",
+            countDelta: 1
+        )
+        
+        // Clear notes after logging
+        notes = ""
+        
+        // Update counts after saving
+        updateCounts()
     }
 }

@@ -9,26 +9,30 @@ struct OnboardingView: View {
         OnboardingPageData(
             title: "Welcome to\nCheerStats Solo",
             description: "The ultimate companion for tracking your individual cheerleading progress.",
-            imageName: "figure.jump", // Updated to be more cheer-specific if available, or generic active
-            color: .blue
+            imageName: "SpriteCreature",
+            color: .blue,
+            isSystemImage: false
         ),
         OnboardingPageData(
             title: "Tactile Logging",
             description: "Feel every rep with haptic-feedback buttons. Log Hits, Bobbles, Falls, and No-Throws, and watch your Neon Scoreboard light up.",
-            imageName: "hand.tap.fill", // Emphasize the tactile interaction
-            color: .green
+            imageName: "hand.tap.fill",
+            color: .green,
+            isSystemImage: true
         ),
         OnboardingPageData(
             title: "Dashboard & Streaks",
             description: "Your central hub. Track your top streaks, monitor recent activity, and stay motivated with instant stats.",
             imageName: "chart.bar.xaxis",
-            color: .orange
+            color: .orange,
+            isSystemImage: true
         ),
         OnboardingPageData(
             title: "Master Your Skills",
             description: "Create custom skills or choose from the library. Track your history, beat your best streaks, and monitor your consistency.",
             imageName: "trophy.fill",
-            color: .purple
+            color: .purple,
+            isSystemImage: true
         )
     ]
 
@@ -91,6 +95,7 @@ struct OnboardingPageData {
     let description: String
     let imageName: String
     let color: Color
+    var isSystemImage: Bool = true
 }
 
 struct OnboardingPageView: View {
@@ -106,11 +111,18 @@ struct OnboardingPageView: View {
                     .fill(page.color.opacity(0.1))
                     .frame(width: 200, height: 200)
 
-                Image(systemName: page.imageName)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 100, height: 100)
-                    .foregroundColor(page.color)
+                if page.isSystemImage {
+                    Image(systemName: page.imageName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 100, height: 100)
+                        .foregroundColor(page.color)
+                } else {
+                    Image(page.imageName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 120, height: 120) // Slightly larger for the sprite
+                }
             }
             .padding(.bottom, 20)
 

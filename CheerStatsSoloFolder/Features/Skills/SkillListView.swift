@@ -5,111 +5,289 @@ struct SkillListView: View {
     @Environment(\.managedObjectContext) private var viewContext
     
     @State private var searchText = ""
-    @State private var selectedCategory: String = "All"
-    @State private var categories: [String] = ["All"]
+    @State private var showingCreateSkill = false
+    @State private var showingUndo = false
+    @State private var lastLoggedSkill: Skill?
+    @State private var lastLoggedAttempt: Attempt?
     
     var body: some View {
         NavigationView {
-            VStack {
-                // Category Filter
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack {
-                        ForEach(categories, id: \.self) { category in
-                            Button(action: { selectedCategory = category }) {
-                                Text(category)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
-                                    .background(selectedCategory == category ? Color.blue : Color.gray.opacity(0.2))
-                                    .foregroundColor(selectedCategory == category ? .white : .primary)
-                                    .cornerRadius(16)
+            VStack(spacing: 0) {
+                // Undo banner
+                if showingUndo, let skill = lastLoggedSkill {
+                    QuickLogUndoView(
+                        skillName: skill.name ?? "Skill",
+                        onUndo: {
+                            undoLastLog()
+                        },
+                        onDismiss: {
+                            withAnimation {
+                                showingUndo = false
                             }
                         }
-                    }
-                    .padding()
+                    )
+                    .transition(.move(edge: .top))
                 }
                 
-                // Optimized List Content
-                SkillListContent(searchText: searchText, category: selectedCategory)
-                    .searchable(text: $searchText)
+                // Skills list or empty state
+                SkillListContent(searchText: searchText) { skill in
+                    // Quick log on tap
+                    quickLogHit(for: skill)
+                } onLongPress: { skill in
+                    // Show quick actions menu
+                    showQuickActions(for: skill)
+                }
+                .searchable(text: $searchText, prompt: "Search skills")
             }
             .navigationTitle("Skills")
-            .onAppear(perform: fetchCategories)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(action: {
+                        showingCreateSkill = true
+                    }) {
+                        Image(systemName: "plus")
+                    }
+                }
+            }
+            .sheet(isPresented: $showingCreateSkill) {
+                CreateSkillView()
+            }
         }
     }
-
-    private func fetchCategories() {
-        let request = NSFetchRequest<NSDictionary>(entityName: "Skill")
-        request.resultType = .dictionaryResultType
-        request.returnsDistinctResults = true
-        request.propertiesToFetch = ["category"]
-        request.sortDescriptors = [NSSortDescriptor(key: "category", ascending: true)]
-
-        do {
-            let results = try viewContext.fetch(request)
-            let cats = results.compactMap { $0["category"] as? String }
-            let newCategories = ["All"] + cats
-            if categories != newCategories {
-                categories = newCategories
+    
+    private func quickLogHit(for skill: Skill) {
+        let repository = AttemptRepository(context: viewContext)
+        
+        // Haptic feedback
+        let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
+        impactFeedback.impactOccurred()
+        
+        // Log the attempt
+        if let attempt = repository.logAttempt(
+            for: skill,
+            outcome: "Hit",
+            source: "quick"
+        ) {
+            lastLoggedSkill = skill
+            lastLoggedAttempt = attempt
+            
+            // Show undo banner
+            withAnimation {
+                showingUndo = true
             }
-        } catch {
-            print("Failed to fetch categories: \(error)")
         }
+    }
+    
+    private func undoLastLog() {
+        guard let attempt = lastLoggedAttempt else { return }
+        
+        let repository = AttemptRepository(context: viewContext)
+        repository.deleteAttempt(attempt)
+        
+        lastLoggedAttempt = nil
+        lastLoggedSkill = nil
+    }
+    
+    private func showQuickActions(for skill: Skill) {
+        // TODO: Show action sheet with options:
+        // - +1 Hit
+        // - +1 Bobble
+        // - Remove Last
+        // - Add Note
+        // - View History
+        // For now, just log a hit
+        quickLogHit(for: skill)
     }
 }
 
 struct SkillListContent: View {
     @FetchRequest var skills: FetchedResults<Skill>
-
-    init(searchText: String, category: String) {
-        var predicates: [NSPredicate] = []
-
-        if !searchText.isEmpty {
-            predicates.append(NSPredicate(format: "name CONTAINS[cd] %@", searchText))
-        }
-
-        if category != "All" {
-            predicates.append(NSPredicate(format: "category == %@", category))
-        }
-
-        let compoundPredicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
-
+    let onTap: (Skill) -> Void
+    let onLongPress: (Skill) -> Void
+    
+    @Environment(\.managedObjectContext) private var viewContext
+    
+    init(searchText: String, onTap: @escaping (Skill) -> Void, onLongPress: @escaping (Skill) -> Void) {
+        let predicate = searchText.isEmpty
+            ? nil
+            : NSPredicate(format: "name CONTAINS[cd] %@", searchText)
+        
         _skills = FetchRequest(
             entity: Skill.entity(),
-            sortDescriptors: [NSSortDescriptor(keyPath: \Skill.name, ascending: true)],
-            predicate: predicates.isEmpty ? nil : compoundPredicate,
+            sortDescriptors: [
+                NSSortDescriptor(keyPath: \Skill.isPinned, ascending: false),
+                NSSortDescriptor(keyPath: \Skill.lastActiveDay, ascending: false),
+                NSSortDescriptor(keyPath: \Skill.name, ascending: true)
+            ],
+            predicate: predicate,
             animation: .default
         )
+        
+        self.onTap = onTap
+        self.onLongPress = onLongPress
     }
-
+    
     var body: some View {
-        List(skills) { skill in
-            NavigationLink(destination: SkillDetailView(skill: skill)) {
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text(skill.name ?? "Unknown")
-                            .font(.headline)
-                        Text("\(skill.difficulty ?? "") • Level \(skill.level)")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    Spacer()
-                    if skill.currentStreak > 0 {
-                        HStack(spacing: 4) {
-                            Image(systemName: "flame.fill")
-                                .foregroundColor(.orange)
-                            Text("\(skill.currentStreak)")
-                                .font(.subheadline)
-                                .bold()
-                        }
-                    }
+        if skills.isEmpty {
+            EmptySkillsView()
+        } else {
+            List {
+                ForEach(skills) { skill in
+                    SkillRowView(
+                        skill: skill,
+                        onTap: { onTap(skill) },
+                        onLongPress: { onLongPress(skill) }
+                    )
                 }
             }
         }
     }
 }
 
+struct SkillRowView: View {
+    @ObservedObject var skill: Skill
+    let onTap: () -> Void
+    let onLongPress: () -> Void
+    
+    @Environment(\.managedObjectContext) private var viewContext
+    @State private var todayCount: Int = 0
+    @State private var lastLoggedTime: Date?
+    
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 12) {
+                // Emoji or default icon
+                if let emoji = skill.emoji, !emoji.isEmpty {
+                    Text(emoji)
+                        .font(.system(size: 32))
+                } else {
+                    Image(systemName: "figure.run")
+                        .font(.system(size: 24))
+                        .foregroundColor(colorFromString(skill.color))
+                }
+                
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(skill.name ?? "Unknown")
+                        .font(.headline)
+                        .foregroundColor(.primary)
+                    
+                    HStack(spacing: 8) {
+                        // Today's count
+                        if todayCount > 0 {
+                            Label("\(todayCount) today", systemImage: "calendar")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        
+                        // Last logged time
+                        if let lastTime = lastLoggedTime {
+                            Text(relativeTimeString(from: lastTime))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+                
+                Spacer()
+                
+                // Streak indicator
+                if skill.currentStreak > 0 {
+                    HStack(spacing: 4) {
+                        Image(systemName: "flame.fill")
+                            .foregroundColor(.orange)
+                        Text("\(skill.currentStreak)")
+                            .font(.subheadline)
+                            .bold()
+                            .foregroundColor(.orange)
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+        }
+        .buttonStyle(PlainButtonStyle())
+        .onLongPressGesture {
+            onLongPress()
+        }
+        .onAppear {
+            updateStats()
+        }
+        .onChange(of: skill.objectID) { _ in
+            updateStats()
+        }
+    }
+    
+    private func updateStats() {
+        let repository = AttemptRepository(context: viewContext)
+        todayCount = repository.getTodayAttemptCount(for: skill)
+        lastLoggedTime = repository.getLastLoggedTime(for: skill)
+    }
+    
+    private func colorFromString(_ colorString: String?) -> Color {
+        guard let colorString = colorString else { return .blue }
+        switch colorString.lowercased() {
+        case "blue": return .blue
+        case "green": return .green
+        case "orange": return .orange
+        case "purple": return .purple
+        case "pink": return .pink
+        case "red": return .red
+        case "yellow": return .yellow
+        case "cyan": return .cyan
+        default: return .blue
+        }
+    }
+    
+    private func relativeTimeString(from date: Date) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .abbreviated
+        return formatter.localizedString(for: date, relativeTo: Date())
+    }
+}
+
+struct EmptySkillsView: View {
+    @State private var showingCreateSkill = false
+    
+    var body: some View {
+        VStack(spacing: 20) {
+            Image(systemName: "figure.run")
+                .font(.system(size: 60))
+                .foregroundColor(.secondary)
+            
+            Text("No Skills Yet")
+                .font(.title2)
+                .bold()
+            
+            Text("Create your first skill to start tracking your progress!")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 40)
+            
+            Button(action: {
+                showingCreateSkill = true
+            }) {
+                HStack {
+                    Image(systemName: "plus.circle.fill")
+                    Text("Create Your First Skill")
+                }
+                .font(.headline)
+                .foregroundColor(.white)
+                .padding()
+                .background(Color.blue)
+                .cornerRadius(12)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .sheet(isPresented: $showingCreateSkill) {
+            CreateSkillView()
+        }
+    }
+}
+
+// Keep existing SkillDetailView and related views
 struct SkillDetailView: View {
     @ObservedObject var skill: Skill
+    @Environment(\.managedObjectContext) private var viewContext
     
     var body: some View {
         ScrollView {
@@ -121,8 +299,8 @@ struct SkillDetailView: View {
                 }
                 .padding(.horizontal)
                 
-                // History List (Fetch attempts for this skill)
-                Text("Recent Attempts")
+                // History List (grouped by day)
+                Text("History")
                     .font(.headline)
                     .padding(.horizontal)
                 
@@ -159,33 +337,55 @@ struct StatCard: View {
 }
 
 struct SkillHistoryList: View {
-    @FetchRequest var attempts: FetchedResults<Attempt>
+    @ObservedObject var skill: Skill
+    @Environment(\.managedObjectContext) private var viewContext
     
-    init(skill: Skill) {
-        let request = NSFetchRequest<Attempt>(entityName: "Attempt")
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)]
-        request.predicate = NSPredicate(format: "skill == %@", skill)
-        request.fetchBatchSize = 20
-        _attempts = FetchRequest(fetchRequest: request, animation: .default)
-    }
+    @State private var groupedAttempts: [Date: [Attempt]] = [:]
     
     var body: some View {
         LazyVStack {
-            ForEach(attempts) { attempt in
-                HStack {
-                    Text(attempt.date ?? Date(), style: .date)
-                    Spacer()
-                    Text(attempt.outcome ?? "-")
-                        .bold()
-                        .foregroundColor(outcomeColor(attempt.outcome))
+            let sortedDays = groupedAttempts.keys.sorted(by: >)
+            
+            ForEach(sortedDays, id: \.self) { day in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(day, style: .date)
+                        .font(.headline)
+                        .padding(.horizontal)
+                    
+                    if let attempts = groupedAttempts[day] {
+                        ForEach(attempts) { attempt in
+                            HStack {
+                                Text(attempt.date ?? Date(), style: .time)
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                Spacer()
+                                Text(attempt.outcome ?? "-")
+                                    .bold()
+                                    .foregroundColor(outcomeColor(attempt.outcome))
+                                if let notes = attempt.notes, !notes.isEmpty {
+                                    Image(systemName: "note.text")
+                                        .foregroundColor(.secondary)
+                                        .font(.caption)
+                                }
+                            }
+                            .padding()
+                            .background(Color.white)
+                            .cornerRadius(8)
+                            .shadow(radius: 1)
+                            .padding(.horizontal)
+                        }
+                    }
                 }
-                .padding()
-                .background(Color.white)
-                .cornerRadius(8)
-                .shadow(radius: 1)
-                .padding(.horizontal)
             }
         }
+        .onAppear {
+            loadHistory()
+        }
+    }
+    
+    private func loadHistory() {
+        let repository = AttemptRepository(context: viewContext)
+        groupedAttempts = repository.getAttemptsGroupedByDay(for: skill)
     }
     
     func outcomeColor(_ outcome: String?) -> Color {
