@@ -82,4 +82,57 @@ struct AttemptRepository {
             return nil
         }
     }
+
+    /// Returns the number of attempts for a skill today.
+    func getTodayAttemptCount(for skill: Skill) -> Int {
+        let request: NSFetchRequest<Attempt> = Attempt.fetchRequest()
+        let calendar = Calendar.current
+        let startOfDay = calendar.startOfDay(for: Date())
+
+        request.predicate = NSPredicate(format: "skill == %@ AND date >= %@", skill, startOfDay as NSDate)
+
+        do {
+            return try context.count(for: request)
+        } catch {
+            print("Error counting today's attempts: \(error)")
+            return 0
+        }
+    }
+
+    /// Returns the timestamp of the last attempt for a skill.
+    func getLastLoggedTime(for skill: Skill) -> Date? {
+        let request: NSFetchRequest<Attempt> = Attempt.fetchRequest()
+        request.predicate = NSPredicate(format: "skill == %@", skill)
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)]
+        request.fetchLimit = 1
+
+        do {
+            return try context.fetch(request).first?.date
+        } catch {
+            print("Error fetching last attempt: \(error)")
+            return nil
+        }
+    }
+
+    /// Returns all attempts for a skill grouped by day (start of day).
+    func getAttemptsGroupedByDay(for skill: Skill) -> [Date: [Attempt]] {
+        let request: NSFetchRequest<Attempt> = Attempt.fetchRequest()
+        request.predicate = NSPredicate(format: "skill == %@", skill)
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)]
+
+        do {
+            let attempts = try context.fetch(request)
+            let calendar = Calendar.current
+
+            // Group by start of day
+            let grouped = Dictionary(grouping: attempts) { (attempt: Attempt) -> Date in
+                guard let date = attempt.date else { return Date.distantPast }
+                return calendar.startOfDay(for: date)
+            }
+            return grouped
+        } catch {
+            print("Error fetching history: \(error)")
+            return [:]
+        }
+    }
 }

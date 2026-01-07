@@ -218,8 +218,17 @@ struct SkillRowView: View {
     
     private func updateStats() {
         let repository = AttemptRepository(context: viewContext)
-        todayCount = repository.getTodayAttemptCount(for: skill)
-        lastLoggedTime = repository.getLastLoggedTime(for: skill)
+
+        // OPTIMIZATION: Use cached `lastActiveDay` from Skill entity to avoid a fetch.
+        // We only fetch today's count if the last activity was actually today.
+
+        lastLoggedTime = skill.lastActiveDay
+
+        if let lastDate = skill.lastActiveDay, Calendar.current.isDateInToday(lastDate) {
+            todayCount = repository.getTodayAttemptCount(for: skill)
+        } else {
+            todayCount = 0
+        }
     }
     
     private func colorFromString(_ colorString: String?) -> Color {
