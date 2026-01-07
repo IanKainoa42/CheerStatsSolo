@@ -18,11 +18,14 @@ struct FilteredSkillList: View {
             predicate = NSPredicate(format: "name CONTAINS[cd] %@", filter)
         }
 
-        _skills = FetchRequest<Skill>(
-            sortDescriptors: [NSSortDescriptor(keyPath: \Skill.name, ascending: true)],
-            predicate: predicate,
-            animation: .default
-        )
+        let request = NSFetchRequest<Skill>(entityName: "Skill")
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \Skill.name, ascending: true)]
+        request.predicate = predicate
+
+        // PERFORMANCE: Limit results to 50 to prevent over-fetching when filter is broad
+        request.fetchLimit = 50
+
+        _skills = FetchRequest(fetchRequest: request, animation: .default)
     }
 
     var body: some View {
