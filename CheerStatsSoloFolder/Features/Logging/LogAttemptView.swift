@@ -1,5 +1,6 @@
 import CoreData
 import SwiftUI
+import UIKit
 
 struct LogAttemptView: View {
     @Environment(\.managedObjectContext) private var viewContext
@@ -196,5 +197,9 @@ struct ActiveLoggingView: View {
         
         // Clear notes after logging
         notes = ""
+
+        // Haptic Feedback for outcome
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(outcome == "Hit" ? .success : .warning)
     }
 }
