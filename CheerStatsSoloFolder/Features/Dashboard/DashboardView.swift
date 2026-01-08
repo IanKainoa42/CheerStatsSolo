@@ -73,6 +73,8 @@ struct DashboardView: View {
                                         .background(Color.white)
                                         .cornerRadius(12)
                                         .shadow(radius: 2)
+                                        .accessibilityElement(children: .ignore)
+                                        .accessibilityLabel("\(skill.name ?? "Unknown Skill"), Streak of \(skill.currentStreak)")
                                     }
                                 }
                                 .padding(.horizontal)
@@ -107,6 +109,7 @@ struct DashboardView: View {
                                 .background(Color.white)
                                 .cornerRadius(10)
                                 .padding(.horizontal)
+                                .accessibilityElement(children: .combine)
                             }
                         }
                         
