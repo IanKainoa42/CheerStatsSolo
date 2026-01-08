@@ -14,24 +14,24 @@ struct OnboardingView: View {
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "Tactile Logging",
-            description: "Feel every rep with haptic-feedback buttons. Log Hits, Bobbles, Falls, and No-Throws, and watch your Neon Scoreboard light up.",
-            imageName: "hand.tap.fill",
+            title: "Gamify Your Growth",
+            description: "Turn reps into evolution. Your consistency determines your creature's mood and form in the Habitat.",
+            imageName: "creature_stage2_happy",
             color: .green,
+            isSystemImage: false
+        ),
+        OnboardingPageData(
+            title: "Feel the Reps",
+            description: "Physical buttons for physical skills. Haptic feedback confirms every Hit or Bobble without looking at the screen.",
+            imageName: "hand.tap.fill",
+            color: .purple,
             isSystemImage: true
         ),
         OnboardingPageData(
-            title: "Dashboard & Streaks",
-            description: "Your central hub. Track your top streaks, monitor recent activity, and stay motivated with instant stats.",
+            title: "Neon Insights",
+            description: "Watch your stats glow in real-time on the Neon Scoreboard. Track streaks, analyze history, and master your library.",
             imageName: "chart.bar.xaxis",
             color: .orange,
-            isSystemImage: true
-        ),
-        OnboardingPageData(
-            title: "Master Your Skills",
-            description: "Create custom skills or choose from the library. Track your history, beat your best streaks, and monitor your consistency.",
-            imageName: "trophy.fill",
-            color: .purple,
             isSystemImage: true
         )
     ]

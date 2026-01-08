@@ -21,9 +21,7 @@ struct FilteredSkillList: View {
         let request = NSFetchRequest<Skill>(entityName: "Skill")
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Skill.name, ascending: true)]
         request.predicate = predicate
-
-        // PERFORMANCE: Limit results to 50 to prevent over-fetching when filter is broad
-        request.fetchLimit = 50
+        request.fetchBatchSize = 20
 
         _skills = FetchRequest(fetchRequest: request, animation: .default)
     }

@@ -1,0 +1,373 @@
+import CoreData
+import SwiftUI
+import UIKit
+
+/// Data model for stable star particle positions
+struct StarParticle: Identifiable {
+    let id: Int
+    let xRatio: CGFloat
+    let yRatio: CGFloat
+    let size: CGFloat
+    let opacity: Double
+}
+
+/// The main creature habitat view - shows the creature in its living environment
+struct CreatureHabitatView: View {
+    @Environment(\.managedObjectContext) private var viewContext
+    @AppStorage("assignedTaskName") private var assignedTaskName: String = ""
+
+    // Creature evolution and mood state
+    @State private var evolutionStage: Int = 0  // 0-5
+    @State private var mood: String = "neutral"  // happy, neutral, sad
+
+    @State private var creaturePosition: CGPoint = CGPoint(x: 0.5, y: 0.5)
+    @State private var creatureDirection: CGFloat = 1  // 1 = right, -1 = left
+    @State private var isWalking: Bool = false
+    @State private var walkTimer: Timer?
+    @State private var showingDashboard: Bool = false
+    @State private var showingLogSheet: Bool = false
+
+    // Creature idle bobbing animation
+    @State private var idleOffset: CGFloat = 0
+
+    /// Dynamic sprite name based on evolution stage and mood
+    private var creatureSpriteName: String {
+        "creature_stage\(evolutionStage)_\(mood)"
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                // Living Environment Background
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.05, green: 0.1, blue: 0.15),
+                        Color(red: 0.1, green: 0.15, blue: 0.2),
+                        Color(red: 0.05, green: 0.08, blue: 0.12),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
+
+                // Ground texture
+                VStack {
+                    Spacer()
+                    Rectangle()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 0.15, green: 0.2, blue: 0.15),
+                                    Color(red: 0.1, green: 0.15, blue: 0.1),
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .frame(height: geometry.size.height * 0.3)
+                }
+                .ignoresSafeArea()
+
+                // Stars / ambient particles (stable positions)
+                ForEach(Self.stars) { star in
+                    Circle()
+                        .fill(Color.white.opacity(star.opacity))
+                        .frame(width: star.size)
+                        .position(
+                            x: star.xRatio * geometry.size.width,
+                            y: star.yRatio * (geometry.size.height * 0.6)
+                        )
+                }
+
+                VStack {
+                    // Task name header
+                    if !assignedTaskName.isEmpty {
+                        Text(assignedTaskName)
+                            .font(.system(size: 18, weight: .medium, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.8))
+                            .padding(.top, 60)
+                    }
+
+                    Spacer()
+
+                    // Creature with dynamic sprite
+                    Image(creatureSpriteName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 100, height: 100)
+                        .scaleEffect(x: creatureDirection, y: 1)
+                        .offset(y: idleOffset)
+                        .position(
+                            x: geometry.size.width * creaturePosition.x,
+                            y: geometry.size.height * 0.55
+                        )
+
+                    Spacer()
+
+                    // Game Boy-style controls
+                    GameBoyControlsView(
+                        onDPadPress: { direction in
+                            moveCreature(direction: direction, in: geometry.size)
+                        },
+                        onAPress: {
+                            showingLogSheet = true
+                        },
+                        onBPress: {
+                            showingDashboard = true
+                        }
+                    )
+                    .padding(.bottom, 40)
+                }
+            }
+        }
+        .onAppear {
+            startIdleAnimation()
+            startAutoWalk()
+            updateCreatureState()
+        }
+        .onDisappear {
+            walkTimer?.invalidate()
+        }
+        .sheet(isPresented: $showingDashboard) {
+            NavigationView {
+                DashboardView()
+                    .navigationBarItems(
+                        trailing: Button("Done") {
+                            showingDashboard = false
+                        })
+            }
+        }
+        .sheet(isPresented: $showingLogSheet) {
+            LogAttemptSheet(taskName: assignedTaskName)
+                .environment(\.managedObjectContext, viewContext)
+        }
+    }
+
+    private func startIdleAnimation() {
+        withAnimation(
+            .easeInOut(duration: 1.5)
+                .repeatForever(autoreverses: true)
+        ) {
+            idleOffset = -8
+        }
+    }
+
+    private func startAutoWalk() {
+        walkTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { _ in
+            // Random walk in a direction
+            let randomDirection = Int.random(in: 0...3)
+            let directions: [DPadDirection] = [.up, .down, .left, .right]
+
+            // Prefer a screen from the current window scene if available
+            let keyWindow = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap { $0.windows }
+                .first { $0.isKeyWindow }
+
+            if let screen = keyWindow?.windowScene?.screen {
+                moveCreature(direction: directions[randomDirection], in: screen.bounds.size)
+            } else {
+                // Fallback: use a neutral size; movement is in relative ratios so exact size is not critical
+                moveCreature(direction: directions[randomDirection], in: CGSize(width: 1, height: 1))
+            }
+        }
+    }
+
+    private func moveCreature(direction: DPadDirection, in size: CGSize) {
+        let step: CGFloat = 0.1
+
+        withAnimation(.easeInOut(duration: 0.3)) {
+            switch direction {
+            case .up:
+                creaturePosition.y = max(0.3, creaturePosition.y - step)
+            case .down:
+                creaturePosition.y = min(0.7, creaturePosition.y + step)
+            case .left:
+                creatureDirection = -1
+                creaturePosition.x = max(0.15, creaturePosition.x - step)
+            case .right:
+                creatureDirection = 1
+                creaturePosition.x = min(0.85, creaturePosition.x + step)
+            }
+        }
+
+        // Haptic feedback
+        let generator = UIImpactFeedbackGenerator(style: .light)
+        generator.impactOccurred()
+    }
+
+    /// Update creature evolution stage and mood based on skill progress
+    private func updateCreatureState() {
+        guard !assignedTaskName.isEmpty else { return }
+
+        let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
+        fetchRequest.predicate = NSPredicate(format: "name == %@", assignedTaskName)
+        fetchRequest.fetchLimit = 1
+
+        do {
+            let results = try viewContext.fetch(fetchRequest)
+            if let skill = results.first {
+                // Calculate evolution stage based on consecutive hits (streak)
+                let streak = Int(skill.currentStreak)
+                evolutionStage = calculateEvolutionStage(from: streak)
+
+                // Calculate mood based on recent performance
+                mood = calculateMood(for: skill)
+            }
+        } catch {
+            print("Error fetching skill: \(error)")
+        }
+    }
+
+    /// Calculate evolution stage from streak
+    /// Stages: 0 (0-2), 1 (3-4), 2 (5-9), 3 (10-19), 4 (20-49), 5 (50+)
+    private func calculateEvolutionStage(from streak: Int) -> Int {
+        switch streak {
+        case 0...2: return 0
+        case 3...4: return 1
+        case 5...9: return 2
+        case 10...19: return 3
+        case 20...49: return 4
+        default: return 5
+        }
+    }
+
+    /// Calculate mood based on recent skill performance
+    private func calculateMood(for skill: Skill) -> String {
+        // Check recent attempts to determine mood
+        let fetchRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
+        fetchRequest.predicate = NSPredicate(format: "skill == %@", skill)
+        fetchRequest.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
+        fetchRequest.fetchLimit = 3
+
+        do {
+            let recentAttempts = try viewContext.fetch(fetchRequest)
+            if recentAttempts.isEmpty {
+                return "neutral"
+            }
+
+            let hitCount = recentAttempts.filter { $0.outcome == "Hit" }.count
+            let total = recentAttempts.count
+
+            if hitCount == total {
+                return "happy"
+            } else if hitCount == 0 {
+                return "sad"
+            } else {
+                return "neutral"
+            }
+        } catch {
+            return "neutral"
+        }
+    }
+
+    // Pre-generated stable star positions
+    private static let stars: [StarParticle] = (0..<20).map { i in
+        // Use deterministic seed based on index for stable positions
+        srand48(i * 12345)
+        return StarParticle(
+            id: i,
+            xRatio: CGFloat(drand48()),
+            yRatio: CGFloat(drand48()),
+            size: CGFloat(1 + drand48() * 2),
+            opacity: 0.3 + drand48() * 0.4
+        )
+    }
+}
+
+// MARK: - Log Attempt Sheet (simplified for single task)
+struct LogAttemptSheet: View {
+    let taskName: String
+    @Environment(\.managedObjectContext) private var viewContext
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 24) {
+                Text("Log: \(taskName)")
+                    .font(.title2)
+                    .bold()
+                    .padding(.top, 20)
+
+                // Outcome buttons
+                VStack(spacing: 16) {
+                    TactileButton(title: "SUCCESS", icon: "checkmark.circle.fill", color: .green) {
+                        logOutcome("Hit")
+                    }
+
+                    HStack(spacing: 16) {
+                        TactileButton(
+                            title: "Partial", icon: "exclamationmark.triangle.fill", color: .yellow
+                        ) {
+                            logOutcome("Bobble")
+                        }
+
+                        TactileButton(title: "Missed", icon: "xmark.circle.fill", color: .red) {
+                            logOutcome("Miss")
+                        }
+                    }
+                }
+                .padding(.horizontal)
+
+                Spacer()
+            }
+            .navigationTitle("Track Progress")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    private func logOutcome(_ outcome: String) {
+        // Find or create the skill for this task
+        let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
+        fetchRequest.predicate = NSPredicate(format: "name == %@", taskName)
+        fetchRequest.fetchLimit = 1
+
+        do {
+            let results = try viewContext.fetch(fetchRequest)
+            let skill: Skill
+
+            if let existingSkill = results.first {
+                skill = existingSkill
+            } else {
+                // Create new skill for this task
+                skill = Skill(context: viewContext)
+                skill.id = UUID()
+                skill.name = taskName
+                skill.category = "Task"
+                skill.currentStreak = 0
+                skill.bestStreak = 0
+                skill.level = 0
+            }
+
+            // Log the attempt
+            let repository = AttemptRepository(context: viewContext)
+            repository.logAttempt(
+                for: skill,
+                outcome: outcome,
+                date: Date(),
+                notes: nil,
+                source: "habitat",
+                countDelta: 1
+            )
+
+            // Haptic feedback
+            let generator = UINotificationFeedbackGenerator()
+            generator.notificationOccurred(outcome == "Hit" ? .success : .warning)
+
+            dismiss()
+        } catch {
+            print("Error logging outcome: \(error)")
+        }
+    }
+}
+
+#Preview {
+    CreatureHabitatView()
+}

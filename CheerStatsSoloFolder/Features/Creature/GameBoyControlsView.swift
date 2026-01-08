@@ -1,0 +1,254 @@
+import AudioToolbox
+import SwiftUI
+import UIKit
+
+/// Direction for D-pad controls
+enum DPadDirection {
+    case up, down, left, right
+}
+
+/// Retro Game Boy-style controls with D-pad and A/B buttons
+struct GameBoyControlsView: View {
+    let onDPadPress: (DPadDirection) -> Void
+    let onAPress: () -> Void
+    let onBPress: () -> Void
+
+    var body: some View {
+        HStack(spacing: 60) {
+            // D-Pad
+            DPadView(onPress: onDPadPress)
+
+            // A/B Buttons
+            HStack(spacing: 20) {
+                // B Button
+                GameBoyButton(label: "B", color: .gray) {
+                    onBPress()
+                }
+
+                // A Button (slightly higher)
+                GameBoyButton(label: "A", color: .green) {
+                    onAPress()
+                }
+                .offset(y: -20)
+            }
+        }
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: 20)
+                .fill(Color(white: 0.15))
+                .shadow(color: .black.opacity(0.5), radius: 10, y: 5)
+        )
+    }
+}
+
+// MARK: - D-Pad
+struct DPadView: View {
+    let onPress: (DPadDirection) -> Void
+
+    private let buttonSize: CGFloat = 40
+    private let centerSize: CGFloat = 30
+
+    var body: some View {
+        ZStack {
+            // Background cross shape
+            VStack(spacing: 0) {
+                DPadArrowButton(direction: .up, size: buttonSize) {
+                    onPress(.up)
+                }
+
+                HStack(spacing: 0) {
+                    DPadArrowButton(direction: .left, size: buttonSize) {
+                        onPress(.left)
+                    }
+
+                    // Center
+                    Rectangle()
+                        .fill(Color(white: 0.25))
+                        .frame(width: centerSize, height: centerSize)
+
+                    DPadArrowButton(direction: .right, size: buttonSize) {
+                        onPress(.right)
+                    }
+                }
+
+                DPadArrowButton(direction: .down, size: buttonSize) {
+                    onPress(.down)
+                }
+            }
+        }
+    }
+}
+
+struct DPadArrowButton: View {
+    let direction: DPadDirection
+    let size: CGFloat
+    let action: () -> Void
+
+    @State private var isPressed = false
+
+    private var rotation: Double {
+        switch direction {
+        case .up: return 0
+        case .right: return 90
+        case .down: return 180
+        case .left: return 270
+        }
+    }
+
+    private var frameSize: CGSize {
+        switch direction {
+        case .up, .down:
+            return CGSize(width: 30, height: size)
+        case .left, .right:
+            return CGSize(width: size, height: 30)
+        }
+    }
+
+    var body: some View {
+        Button(action: {
+            triggerHaptic()
+            action()
+        }) {
+            ZStack {
+                Rectangle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(white: 0.35),
+                                Color(white: 0.2),
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: frameSize.width, height: frameSize.height)
+
+                // Arrow indicator
+                Image(systemName: "chevron.up")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(.white.opacity(0.6))
+                    .rotationEffect(.degrees(rotation))
+            }
+        }
+        .buttonStyle(DPadButtonStyle(isPressed: $isPressed))
+    }
+
+    private func triggerHaptic() {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
+        AudioServicesPlaySystemSound(1104)
+    }
+}
+
+struct DPadButtonStyle: ButtonStyle {
+    @Binding var isPressed: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
+            .brightness(configuration.isPressed ? -0.1 : 0)
+            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { newValue in
+                isPressed = newValue
+            }
+    }
+}
+
+// MARK: - Game Boy A/B Button
+struct GameBoyButton: View {
+    let label: String
+    let color: Color
+    let action: () -> Void
+
+    @State private var isPressed = false
+
+    private let buttonSize: CGFloat = 50
+
+    var body: some View {
+        Button(action: {
+            triggerHaptic()
+            action()
+        }) {
+            ZStack {
+                // Shadow/depth
+                Circle()
+                    .fill(Color.black.opacity(0.5))
+                    .frame(width: buttonSize, height: buttonSize)
+                    .offset(y: isPressed ? 0 : 3)
+
+                // Button face
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                color.opacity(0.8),
+                                color,
+                                color.opacity(0.6),
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: buttonSize, height: buttonSize)
+                    .overlay(
+                        Circle()
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [.white.opacity(0.4), .black.opacity(0.2)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 2
+                            )
+                    )
+                    .offset(y: isPressed ? 3 : 0)
+
+                // Label
+                Text(label)
+                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                    .shadow(radius: 1)
+                    .offset(y: isPressed ? 3 : 0)
+            }
+        }
+        .buttonStyle(GameBoyButtonStyle(isPressed: $isPressed))
+    }
+
+    private func triggerHaptic() {
+        let generator = UIImpactFeedbackGenerator(style: .heavy)
+        generator.impactOccurred()
+        AudioServicesPlaySystemSound(1104)
+    }
+}
+
+struct GameBoyButtonStyle: ButtonStyle {
+    @Binding var isPressed: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .onChange(of: configuration.isPressed) { newValue in
+                withAnimation(.spring(response: 0.1, dampingFraction: 0.6)) {
+                    isPressed = newValue
+                }
+            }
+    }
+}
+
+// MARK: - Preview
+#Preview {
+    ZStack {
+        Color.black.ignoresSafeArea()
+
+        GameBoyControlsView(
+            onDPadPress: { direction in
+                print("D-Pad: \(direction)")
+            },
+            onAPress: {
+                print("A pressed")
+            },
+            onBPress: {
+                print("B pressed")
+            }
+        )
+    }
+}
