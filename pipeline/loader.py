@@ -17,11 +17,26 @@ class Loader:
 
         session = self.Session()
         try:
+            # OPTIMIZATION: Cache existing skills to avoid N+1 queries inside the loop.
+            # Fetch all unique (name, category) pairs from the input dataframe first?
+            # Or simpler: fetch all skills if table is small, or build cache on demand but keep in memory.
+            # For this context, let's pre-fetch all skills since we don't know which ones are needed and
+            # the table is likely smaller than the input rows in a long run, or we can just fetch what we need.
+            # A good middle ground for bulk loading:
+            # 1. Identify unique skills in input DF.
+            # 2. Fetch those from DB.
+            # 3. Create missing ones.
+            # 4. Use in-memory map for the loop.
+
+            # Simple in-memory cache for this session
+            # Key: (name, category), Value: Skill object
+            existing_skills = session.execute(select(Skill)).scalars().all()
+            skill_cache = {(s.name, s.category): s for s in existing_skills}
+
             for _, row in df.iterrows():
                 # 1. Upsert Skill
-                # Check if skill exists by name and category (simplified logic)
-                stmt = select(Skill).where(and_(Skill.name == row['name'], Skill.category == row['category']))
-                skill = session.execute(stmt).scalars().first()
+                skill_key = (row['name'], row['category'])
+                skill = skill_cache.get(skill_key)
 
                 if not skill:
                     skill = Skill(
@@ -32,6 +47,7 @@ class Loader:
                     )
                     session.add(skill)
                     session.flush() # flush to get ID
+                    skill_cache[skill_key] = skill
 
                 # 2. Upsert Attempt
                 # Check if attempt exists (idempotency)
