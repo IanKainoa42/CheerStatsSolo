@@ -14,16 +14,16 @@ struct OnboardingView: View {
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "Gamify Your Growth",
-            description: "Turn reps into evolution. Your consistency determines your creature's mood and form in the Habitat.",
+            title: "Feed Your Companion",
+            description: "Assign a single task or skill to your creature. Your consistency fuels its evolution and mood in the Habitat.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "Feel the Reps",
-            description: "Physical buttons for physical skills. Haptic feedback confirms every Hit or Bobble without looking at the screen.",
-            imageName: "hand.tap.fill",
+            title: "Retro Control Deck",
+            description: "Use the D-Pad to explore. Press 'A' to log attempts and 'B' to view your stats dashboard.",
+            imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
         ),
