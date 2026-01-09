@@ -231,17 +231,31 @@ struct SkillRowView: View {
     }
 
     private func updateStats() {
-        let repository = AttemptRepository(context: viewContext)
-
         // OPTIMIZATION: Use cached `lastActiveDay` from Skill entity to avoid a fetch.
         // We only fetch today's count if the last activity was actually today.
 
         lastLoggedTime = skill.lastActiveDay
 
-        if let lastDate = skill.lastActiveDay, Calendar.current.isDateInToday(lastDate) {
-            todayCount = repository.getTodayAttemptCount(for: skill)
-        } else {
+        guard let lastDate = skill.lastActiveDay, Calendar.current.isDateInToday(lastDate) else {
             todayCount = 0
+            return
+        }
+
+        // Perform fetch on background thread to prevent scrolling hitches
+        let objectID = skill.objectID
+        PersistenceController.shared.container.performBackgroundTask { context in
+            let repository = AttemptRepository(context: context)
+
+            // We must fetch the skill in the background context
+            guard let backgroundSkill = try? context.existingObject(with: objectID) as? Skill else {
+                return
+            }
+
+            let count = repository.getTodayAttemptCount(for: backgroundSkill)
+
+            DispatchQueue.main.async {
+                self.todayCount = count
+            }
         }
     }
 
@@ -412,7 +426,10 @@ struct SkillHistoryList: View {
 
     private func loadHistory() {
         let repository = AttemptRepository(context: viewContext)
-        groupedAttempts = repository.getAttemptsGroupedByDay(for: skill)
+        // Perform fetch asynchronously on the main context queue to avoid blocking
+        viewContext.perform {
+            self.groupedAttempts = repository.getAttemptsGroupedByDay(for: skill)
+        }
     }
 
     func outcomeColor(_ outcome: String?) -> Color {
