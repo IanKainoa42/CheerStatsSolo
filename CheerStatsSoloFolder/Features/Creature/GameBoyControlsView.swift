@@ -130,7 +130,17 @@ struct DPadArrowButton: View {
                     .rotationEffect(.degrees(rotation))
             }
         }
+        .accessibilityLabel(directionDescription)
         .buttonStyle(DPadButtonStyle(isPressed: $isPressed))
+    }
+
+    private var directionDescription: String {
+        switch direction {
+        case .up: return "Up"
+        case .down: return "Down"
+        case .left: return "Left"
+        case .right: return "Right"
+        }
     }
 
     private func triggerHaptic() {
