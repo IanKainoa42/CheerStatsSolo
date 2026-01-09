@@ -101,6 +101,9 @@ struct CreatureHabitatView: View {
                             x: geometry.size.width * creaturePosition.x,
                             y: geometry.size.height * 0.55
                         )
+                        .accessibilityLabel("Creature")
+                        .accessibilityValue("\(mood) mood, evolution stage \(evolutionStage)")
+                        .accessibilityHint("Use the D-Pad below to move the creature.")
 
                     Spacer()
 
