@@ -8,28 +8,28 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "Welcome to\nCheerStats Solo",
-            description: "The ultimate companion for tracking your individual cheerleading progress.",
+            description: "The ultimate retro-styled companion for tracking your cheerleading progress.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "Feed Your Companion",
-            description: "Assign a single task or skill to your creature. Your consistency fuels its evolution and mood in the Habitat.",
+            title: "Grow Your Companion",
+            description: "Assign a focus task. Your consistency fuels its **evolution**, while recent hits keep its **mood** happy in the Habitat.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "Retro Control Deck",
-            description: "Use the D-Pad to explore. Press 'A' to log attempts and 'B' to view your stats dashboard.",
+            title: "Retro Tactile Control",
+            description: "Navigate with the D-Pad. Press 'A' to log attempts and 'B' for stats—enhanced with satisfying **haptic clicks**.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
         ),
         OnboardingPageData(
-            title: "Neon Insights",
-            description: "Watch your stats glow in real-time on the Neon Scoreboard. Track streaks, analyze history, and master your library.",
+            title: "Neon Scoreboard",
+            description: "Visualize your streaks and hit rates in real-time on the high-contrast **Neon Tally** display.",
             imageName: "chart.bar.xaxis",
             color: .orange,
             isSystemImage: true
@@ -131,7 +131,8 @@ struct OnboardingPageView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
 
-            Text(page.description)
+            // Using AttributedString for markdown parsing if needed, but Text supports markdown by default in SwiftUI
+            Text(.init(page.description))
                 .font(.body)
                 .multilineTextAlignment(.center)
                 .foregroundColor(.secondary)
