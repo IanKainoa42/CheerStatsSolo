@@ -117,7 +117,9 @@ struct CreatureHabitatView: View {
                         },
                         onBPress: {
                             showingDashboard = true
-                        }
+                        },
+                        aButtonDesc: "Log Attempt",
+                        bButtonDesc: "Dashboard"
                     )
                     .padding(.bottom, 40)
                 }

@@ -12,6 +12,8 @@ struct GameBoyControlsView: View {
     let onDPadPress: (DPadDirection) -> Void
     let onAPress: () -> Void
     let onBPress: () -> Void
+    var aButtonDesc: String? = nil
+    var bButtonDesc: String? = nil
 
     var body: some View {
         HStack(spacing: 60) {
@@ -21,12 +23,20 @@ struct GameBoyControlsView: View {
             // A/B Buttons
             HStack(spacing: 20) {
                 // B Button
-                GameBoyButton(label: "B", color: .gray) {
+                GameBoyButton(
+                    label: "B",
+                    color: .gray,
+                    accessibilityLabel: bButtonDesc
+                ) {
                     onBPress()
                 }
 
                 // A Button (slightly higher)
-                GameBoyButton(label: "A", color: .green) {
+                GameBoyButton(
+                    label: "A",
+                    color: .green,
+                    accessibilityLabel: aButtonDesc
+                ) {
                     onAPress()
                 }
                 .offset(y: -20)
@@ -168,6 +178,7 @@ struct DPadButtonStyle: ButtonStyle {
 struct GameBoyButton: View {
     let label: String
     let color: Color
+    var accessibilityLabel: String? = nil
     let action: () -> Void
 
     @State private var isPressed = false
@@ -221,6 +232,7 @@ struct GameBoyButton: View {
                     .offset(y: isPressed ? 3 : 0)
             }
         }
+        .accessibilityLabel(accessibilityLabel ?? label)
         .buttonStyle(GameBoyButtonStyle(isPressed: $isPressed))
     }
 
