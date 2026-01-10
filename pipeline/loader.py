@@ -17,11 +17,21 @@ class Loader:
 
         session = self.Session()
         try:
+            # Pre-fetch skills to avoid N+1 queries
+            unique_names = df['name'].unique().tolist()
+            unique_categories = df['category'].unique().tolist()
+
+            stmt = select(Skill).where(and_(
+                Skill.name.in_(unique_names),
+                Skill.category.in_(unique_categories)
+            ))
+            existing_skills = session.execute(stmt).scalars().all()
+            skill_map = {(s.name, s.category): s for s in existing_skills}
+
             for _, row in df.iterrows():
                 # 1. Upsert Skill
-                # Check if skill exists by name and category (simplified logic)
-                stmt = select(Skill).where(and_(Skill.name == row['name'], Skill.category == row['category']))
-                skill = session.execute(stmt).scalars().first()
+                skill_key = (row['name'], row['category'])
+                skill = skill_map.get(skill_key)
 
                 if not skill:
                     skill = Skill(
@@ -32,6 +42,7 @@ class Loader:
                     )
                     session.add(skill)
                     session.flush() # flush to get ID
+                    skill_map[skill_key] = skill
 
                 # 2. Upsert Attempt
                 # Check if attempt exists (idempotency)

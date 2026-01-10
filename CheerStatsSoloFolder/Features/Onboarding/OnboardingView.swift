@@ -8,27 +8,31 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "Welcome to\nCheerStats Solo",
-            description: "The ultimate companion for tracking your individual cheerleading progress.",
-            imageName: "figure.jump",
-            color: .blue
+            description: "The ultimate retro-styled companion for tracking your cheerleading progress.",
+            imageName: "SpriteCreature",
+            color: .blue,
+            isSystemImage: false
         ),
         OnboardingPageData(
-            title: "Tactile Logging",
-            description: "Feel every rep with haptic-feedback buttons. Track Hits, Bobbles, Athlete Falls, Building Falls, and No-Throws. Watch your Neon Scoreboard light up!",
-            imageName: "hand.tap.fill",
-            color: .green
+            title: "Grow Your Companion",
+            description: "Assign a focus task. Your consistency fuels its **evolution**, while recent hits keep its **mood** happy in the Habitat.",
+            imageName: "creature_stage2_happy",
+            color: .green,
+            isSystemImage: false
         ),
         OnboardingPageData(
-            title: "Your Stats Hub",
-            description: "Monitor your top streaks and recent activity at a glance. Stay motivated with instant feedback on your progress.",
+            title: "Retro Tactile Control",
+            description: "Navigate with the D-Pad. Press 'A' to log attempts and 'B' for stats—enhanced with satisfying **haptic clicks**.",
+            imageName: "gamecontroller.fill",
+            color: .purple,
+            isSystemImage: true
+        ),
+        OnboardingPageData(
+            title: "Neon Scoreboard",
+            description: "Visualize your streaks and hit rates in real-time on the high-contrast **Neon Tally** display.",
             imageName: "chart.bar.xaxis",
-            color: .orange
-        ),
-        OnboardingPageData(
-            title: "Master Your Skills",
-            description: "Organize with category filters. Create custom skills or use the library. Dive into detailed history and beat your personal bests.",
-            imageName: "trophy.fill",
-            color: .purple
+            color: .orange,
+            isSystemImage: true
         )
     ]
 
@@ -91,6 +95,7 @@ struct OnboardingPageData {
     let description: String
     let imageName: String
     let color: Color
+    var isSystemImage: Bool = true
 }
 
 struct OnboardingPageView: View {
@@ -106,11 +111,18 @@ struct OnboardingPageView: View {
                     .fill(page.color.opacity(0.1))
                     .frame(width: 200, height: 200)
 
-                Image(systemName: page.imageName)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 100, height: 100)
-                    .foregroundColor(page.color)
+                if page.isSystemImage {
+                    Image(systemName: page.imageName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 100, height: 100)
+                        .foregroundColor(page.color)
+                } else {
+                    Image(page.imageName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 120, height: 120) // Slightly larger for the sprite
+                }
             }
             .padding(.bottom, 20)
 
@@ -119,7 +131,8 @@ struct OnboardingPageView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
 
-            Text(page.description)
+            // Using AttributedString for markdown parsing if needed, but Text supports markdown by default in SwiftUI
+            Text(.init(page.description))
                 .font(.body)
                 .multilineTextAlignment(.center)
                 .foregroundColor(.secondary)

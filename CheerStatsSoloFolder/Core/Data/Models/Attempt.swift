@@ -11,6 +11,8 @@ public class Attempt: NSManagedObject {
     @NSManaged public var date: Date?
     @NSManaged public var outcome: String?
     @NSManaged public var notes: String?
+    @NSManaged public var source: String?
+    @NSManaged public var countDelta: Int16
     @NSManaged public var skill: Skill?
 }
 

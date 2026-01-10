@@ -96,6 +96,11 @@ class Transformer:
             if row['timestamp'] > now:
                 issues.append(f"Future timestamp: {row['timestamp']}")
 
+            # SECURITY: Input Length Validation (DoS Prevention)
+            # Limit 'notes' to 500 characters to prevent DB bloat or UI issues
+            if 'notes' in row and isinstance(row['notes'], str) and len(row['notes']) > 500:
+                issues.append(f"Notes too long ({len(row['notes'])} chars). Max 500.")
+
             if issues:
                 anomalies.append({"index": index, "row": row.to_dict(), "issues": issues})
             else:

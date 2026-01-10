@@ -1,5 +1,6 @@
 import CoreData
 import SwiftUI
+import UIKit
 
 struct LogAttemptView: View {
     @Environment(\.managedObjectContext) private var viewContext
@@ -81,11 +82,15 @@ struct LogAttemptView: View {
         let newSkill = Skill(context: viewContext)
         newSkill.id = UUID()
         newSkill.name = safeName
-        newSkill.category = "Custom"  // Default category
-        newSkill.difficulty = "User Defined"
+        newSkill.category = nil  // Optional for user-created skills
+        newSkill.difficulty = nil  // Optional for user-created skills
         newSkill.level = 0
         newSkill.currentStreak = 0
         newSkill.bestStreak = 0
+        newSkill.isPinned = false
+        newSkill.lastActiveDay = nil
+        newSkill.emoji = nil
+        newSkill.color = nil
 
         do {
             try viewContext.save()
@@ -109,11 +114,18 @@ struct ActiveLoggingView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                // Neon Scoreboard
+                // Motivational Mascot
+                Image("SpriteCreature")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 60)
+                    .padding(.top, 8)
+
+                // Neon Scoreboard - Now reads directly from the skill
                 NeonTallyView(
                     skillName: skill.name ?? "Unknown Skill",
-                    attempts: calculateAttempts(),
-                    hits: calculateHits(),
+                    attempts: Int(skill.totalAttempts),
+                    hits: Int(skill.totalHits),
                     streak: Int(skill.currentStreak)
                 )
                 .padding(.horizontal)
@@ -170,54 +182,24 @@ struct ActiveLoggingView: View {
         }
     }
 
-    private func calculateAttempts() -> Int {
-        let request = NSFetchRequest<Attempt>(entityName: "Attempt")
-        request.predicate = NSPredicate(format: "skill == %@", skill)
-        request.resultType = .countResultType
-
-        do {
-            return try viewContext.count(for: request)
-        } catch {
-            return 0
-        }
-    }
-
-    private func calculateHits() -> Int {
-        let request = NSFetchRequest<Attempt>(entityName: "Attempt")
-        request.predicate = NSPredicate(format: "skill == %@ AND outcome == %@", skill, "Hit")
-        request.resultType = .countResultType
-
-        do {
-            return try viewContext.count(for: request)
-        } catch {
-            return 0
-        }
-    }
-
     private func logOutcome(_ outcome: String) {
-        let attempt = Attempt(context: viewContext)
-        attempt.id = UUID()
-        attempt.date = Date()
-        attempt.outcome = outcome
-        attempt.notes = notes
-        attempt.skill = skill
+        let repository = AttemptRepository(context: viewContext)
+        
+        // Use repository to log attempt - it handles counter and streak recalculation automatically
+        repository.logAttempt(
+            for: skill,
+            outcome: outcome,
+            date: Date(),
+            notes: notes.isEmpty ? nil : notes,
+            source: "manual",
+            countDelta: 1
+        )
+        
+        // Clear notes after logging
+        notes = ""
 
-        // Update Stats
-        if outcome == "Hit" {
-            skill.currentStreak += 1
-            if skill.currentStreak > skill.bestStreak {
-                skill.bestStreak = skill.currentStreak
-            }
-        } else if outcome != "No-Throw" {
-            // Falls and Bobbles break the streak
-            skill.currentStreak = 0
-        }
-
-        do {
-            try viewContext.save()
-            notes = ""
-        } catch {
-            print("Error logging attempt: \(error)")
-        }
+        // Haptic Feedback for outcome
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(outcome == "Hit" ? .success : .warning)
     }
 }

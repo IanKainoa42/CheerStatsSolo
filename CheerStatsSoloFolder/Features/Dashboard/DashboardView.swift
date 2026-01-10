@@ -26,8 +26,10 @@ struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     if topStreakSkills.isEmpty && recentAttempts.isEmpty {
                         VStack(spacing: 20) {
-                            Image(systemName: "figure.run.circle.fill")
-                                .font(.system(size: 60))
+                            Image("SpriteCreature")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 80, height: 80)
                                 .foregroundColor(.blue)
                             
                             Text("Welcome to CheerStats!")
@@ -71,6 +73,8 @@ struct DashboardView: View {
                                         .background(Color.white)
                                         .cornerRadius(12)
                                         .shadow(radius: 2)
+                                        .accessibilityElement(children: .ignore)
+                                        .accessibilityLabel("\(skill.name ?? "Unknown Skill"), Streak of \(skill.currentStreak)")
                                     }
                                 }
                                 .padding(.horizontal)
@@ -105,6 +109,7 @@ struct DashboardView: View {
                                 .background(Color.white)
                                 .cornerRadius(10)
                                 .padding(.horizontal)
+                                .accessibilityElement(children: .combine)
                             }
                         }
                         

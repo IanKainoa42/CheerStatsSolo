@@ -1,0 +1,139 @@
+import CoreData
+import Foundation
+
+/// A repository for managing `Attempt` entities and their related `Skill` updates.
+/// This class ensures data integrity by handling counting and streak logic in one place.
+struct AttemptRepository {
+    private let context: NSManagedObjectContext
+
+    init(context: NSManagedObjectContext) {
+        self.context = context
+    }
+
+    /// Logs a new attempt for a given skill and updates all related statistics.
+    ///
+    /// - Parameters:
+    ///   - skill: The `Skill` the attempt is for.
+    ///   - outcome: The result of the attempt (e.g., "Hit", "Bobble").
+    ///   - date: The timestamp of the attempt.
+    ///   - notes: Optional user-provided notes.
+    ///   - source: The origin of the log (e.g., "manual", "import").
+    ///   - countDelta: The number of attempts this log represents (typically 1).
+    /// - Returns: The newly created `Attempt` object, or `nil` on failure.
+    @discardableResult
+    func logAttempt(
+        for skill: Skill,
+        outcome: String,
+        date: Date,
+        notes: String?,
+        source: String,
+        countDelta: Int
+    ) -> Attempt? {
+        let newAttempt = Attempt(context: context)
+        newAttempt.id = UUID()
+        newAttempt.date = date
+        newAttempt.outcome = outcome
+        newAttempt.notes = notes
+        newAttempt.source = source
+        newAttempt.skill = skill
+
+        // --- CRITICAL PERFORMANCE UPDATE ---
+        // Increment the cached counters on the Skill entity directly
+        // instead of relying on expensive re-counts later.
+        skill.totalAttempts += Int32(countDelta)
+        if outcome == "Hit" {
+            skill.totalHits += Int32(countDelta)
+        }
+
+        // Update streak logic
+        // (This logic should be reviewed to ensure it's correct)
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let lastDay = skill.lastActiveDay.map { calendar.startOfDay(for: $0) }
+
+        if outcome == "Hit" {
+            if let lastDay = lastDay, calendar.isDate(today, inSameDayAs: lastDay) {
+                // Already had a hit today, do nothing to streak
+            } else {
+                skill.currentStreak += 1
+            }
+        } else {
+            // Any non-hit outcome resets the streak
+            skill.currentStreak = 0
+        }
+
+        // Update best streak if current surpasses it
+        if skill.currentStreak > skill.bestStreak {
+            skill.bestStreak = skill.currentStreak
+        }
+
+        // Mark the last active day
+        skill.lastActiveDay = date
+
+        do {
+            try context.save()
+            return newAttempt
+        } catch {
+            let nsError = error as NSError
+            // In a real app, use a proper logging framework
+            print("Unresolved error \(nsError), \(nsError.userInfo)")
+            // To prevent data corruption, roll back the context
+            context.rollback()
+            return nil
+        }
+    }
+
+    /// Returns the number of attempts for a skill today.
+    func getTodayAttemptCount(for skill: Skill) -> Int {
+        let request: NSFetchRequest<Attempt> = Attempt.fetchRequest()
+        let calendar = Calendar.current
+        let startOfDay = calendar.startOfDay(for: Date())
+
+        request.predicate = NSPredicate(
+            format: "skill == %@ AND date >= %@", skill, startOfDay as NSDate)
+
+        do {
+            return try context.count(for: request)
+        } catch {
+            print("Error counting today's attempts: \(error)")
+            return 0
+        }
+    }
+
+    /// Returns the timestamp of the last attempt for a skill.
+    func getLastLoggedTime(for skill: Skill) -> Date? {
+        let request: NSFetchRequest<Attempt> = Attempt.fetchRequest()
+        request.predicate = NSPredicate(format: "skill == %@", skill)
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)]
+        request.fetchLimit = 1
+
+        do {
+            return try context.fetch(request).first?.date
+        } catch {
+            print("Error fetching last attempt: \(error)")
+            return nil
+        }
+    }
+
+    /// Returns all attempts for a skill grouped by day (start of day).
+    func getAttemptsGroupedByDay(for skill: Skill) -> [Date: [Attempt]] {
+        let request: NSFetchRequest<Attempt> = Attempt.fetchRequest()
+        request.predicate = NSPredicate(format: "skill == %@", skill)
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)]
+
+        do {
+            let attempts = try context.fetch(request)
+            let calendar = Calendar.current
+
+            // Group by start of day
+            let grouped = Dictionary(grouping: attempts) { (attempt: Attempt) -> Date in
+                guard let date = attempt.date else { return Date.distantPast }
+                return calendar.startOfDay(for: date)
+            }
+            return grouped
+        } catch {
+            print("Error fetching history: \(error)")
+            return [:]
+        }
+    }
+}

@@ -84,6 +84,9 @@ private struct TallyColumn: View {
                 .contentTransition(.numericText(countsDown: false))
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title): \(value)")
+        .drawingGroup() // OPTIMIZATION: Rasterize complex shadows to Metal
     }
 }
 
