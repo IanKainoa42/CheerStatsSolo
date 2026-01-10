@@ -69,3 +69,38 @@ class TestTransformer:
         assert len(valid_df) == 1
         assert len(anomalies) == 2
         assert valid_df.iloc[0]['user_id'] == 'u1'
+
+    def test_validate_notes_length_security(self):
+        """
+        SECURITY TEST: Verify that excessively long notes are rejected.
+        """
+        long_note = "A" * 501
+        raw_data = [{
+            "user": "u1", "skill_name": "Tuck", "category": "Tumbling", "difficulty_level": 3,
+            "timestamp": "2023-10-27T10:00:00Z", "result": "HIT",
+            "notes": long_note
+        }]
+
+        df = self.transformer.normalize(raw_data)
+        valid_df, anomalies = self.transformer.validate(df)
+
+        assert len(anomalies) == 1
+        assert len(valid_df) == 0
+        assert "Notes too long" in anomalies[0]['issues'][0]
+
+    def test_validate_notes_length_ok(self):
+        """
+        Verify that notes within the limit are accepted.
+        """
+        ok_note = "A" * 500
+        raw_data = [{
+            "user": "u1", "skill_name": "Tuck", "category": "Tumbling", "difficulty_level": 3,
+            "timestamp": "2023-10-27T10:00:00Z", "result": "HIT",
+            "notes": ok_note
+        }]
+
+        df = self.transformer.normalize(raw_data)
+        valid_df, anomalies = self.transformer.validate(df)
+
+        assert len(anomalies) == 0
+        assert len(valid_df) == 1

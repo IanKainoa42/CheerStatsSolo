@@ -33,6 +33,21 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 def init_db():
     Base.metadata.create_all(bind=engine)
 
+def sanitize_pii(row_data):
+    """
+    Redacts sensitive PII fields from a row dictionary.
+    Returns a new dictionary with redacted values.
+    """
+    safe_row = row_data.copy()
+    # Redact sensitive fields
+    if 'user_id' in safe_row:
+        safe_row['user_id'] = "***REDACTED***"
+    if 'notes' in safe_row:
+        safe_row['notes'] = "***REDACTED***"
+    if 'user' in safe_row:
+        safe_row['user'] = "***REDACTED***"
+    return safe_row
+
 def sanitize_for_logging(anomalies):
     """
     Sanitize anomaly data for logging to prevent PII leakage.
@@ -43,15 +58,7 @@ def sanitize_for_logging(anomalies):
     for anomaly in anomalies[:3]:
         safe_anomaly = anomaly.copy()
         if 'row' in safe_anomaly:
-            row = safe_anomaly['row'].copy()
-            # Redact sensitive fields
-            if 'user_id' in row:
-                row['user_id'] = "***REDACTED***"
-            if 'notes' in row:
-                row['notes'] = "***REDACTED***"
-            if 'user' in row:
-                row['user'] = "***REDACTED***"
-            safe_anomaly['row'] = row
+            safe_anomaly['row'] = sanitize_pii(safe_anomaly['row'])
         sanitized.append(safe_anomaly)
     return sanitized
 
@@ -92,6 +99,10 @@ def run_pipeline():
                     # 'row' contains timestamps which are not JSON serializable by default
                     # We need to handle that. Pandas timestamps can be converted to isoformat string.
                     row_data = anomaly.get('row', {})
+
+                    # Sanitize PII before processing
+                    row_data = sanitize_pii(row_data)
+
                     # Convert any timestamp objects to string
                     clean_row = {}
                     for k, v in row_data.items():
