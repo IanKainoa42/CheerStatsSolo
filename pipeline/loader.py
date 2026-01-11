@@ -28,8 +28,11 @@ class Loader:
             existing_skills = session.execute(stmt).scalars().all()
             skill_map = {(s.name, s.category): s for s in existing_skills}
 
+            # 1. Resolve Skills and Prepare Attempt Data
+            attempts_to_check = []
+
             for _, row in df.iterrows():
-                # 1. Upsert Skill
+                # Upsert Skill
                 skill_key = (row['name'], row['category'])
                 skill = skill_map.get(skill_key)
 
@@ -44,30 +47,65 @@ class Loader:
                     session.flush() # flush to get ID
                     skill_map[skill_key] = skill
 
-                # 2. Upsert Attempt
-                # Check if attempt exists (idempotency)
-                # We use timestamp + user + skill as unique constraint check logic here
-                stmt = select(Attempt).where(and_(
-                    Attempt.user_id == row['user_id'],
-                    Attempt.skill_id == skill.id,
-                    Attempt.timestamp == row['timestamp']
-                ))
-                existing_attempt = session.execute(stmt).scalars().first()
+                attempts_to_check.append({
+                    'user_id': row['user_id'],
+                    'skill_id': skill.id,
+                    'timestamp': row['timestamp'],
+                    'outcome': row['outcome'],
+                    'score': row['score'],
+                    'notes': row['notes']
+                })
 
-                if not existing_attempt:
-                    attempt = Attempt(
-                        skill_id=skill.id,
-                        user_id=row['user_id'],
-                        timestamp=row['timestamp'],
-                        outcome=row['outcome'],
-                        score=row['score'],
-                        notes=row['notes']
-                    )
-                    session.add(attempt)
+            if not attempts_to_check:
+                return
 
+            # 2. Batch Check Existing Attempts (Optimize N+1)
+            user_ids = list(set(a['user_id'] for a in attempts_to_check))
+            min_ts = min(a['timestamp'] for a in attempts_to_check)
+            max_ts = max(a['timestamp'] for a in attempts_to_check)
+
+            # Fetch potential matches based on user and time range
+            # We filter precisely in Python later
+            stmt = select(Attempt.user_id, Attempt.skill_id, Attempt.timestamp).where(and_(
+                Attempt.user_id.in_(user_ids),
+                Attempt.timestamp >= min_ts,
+                Attempt.timestamp <= max_ts
+            ))
+
+            existing_results = session.execute(stmt).all()
+            # Create a set of existing keys for fast lookup
+            existing_keys = set((r.user_id, r.skill_id, r.timestamp) for r in existing_results)
+
+            # 3. Filter and Insert New Attempts
+            new_attempts = []
+            for attempt_data in attempts_to_check:
+                key = (attempt_data['user_id'], attempt_data['skill_id'], attempt_data['timestamp'])
+
+                # Check for duplication within the current batch itself to avoid UniqueConstraint errors if any
+                # (though strict DB constraints aren't shown, logical duplication matters)
+                # But here we rely on the DB check + Python check against DB.
+                # If the input DF has duplicates, they should have been removed by dedup step in transformer.
+
+                if key not in existing_keys:
+                    new_attempts.append(Attempt(
+                        skill_id=attempt_data['skill_id'],
+                        user_id=attempt_data['user_id'],
+                        timestamp=attempt_data['timestamp'],
+                        outcome=attempt_data['outcome'],
+                        score=attempt_data['score'],
+                        notes=attempt_data['notes']
+                    ))
+                    # Add to existing_keys to handle duplicates within the batch if the DF wasn't perfectly deduped
+                    existing_keys.add(key)
+
+            if new_attempts:
+                session.bulk_save_objects(new_attempts)
+                logger.info(f"Inserted {len(new_attempts)} new attempts.")
+            else:
+                logger.info("No new attempts to insert.")
 
             session.commit()
-            logger.info(f"Loaded {len(df)} records.")
+            logger.info(f"Processed {len(df)} records.")
         except Exception as e:
             session.rollback()
             logger.error(f"Error loading data: {e}")
