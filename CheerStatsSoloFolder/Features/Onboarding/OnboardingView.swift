@@ -8,28 +8,28 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "Welcome to\nCheerStats Solo",
-            description: "The ultimate retro-styled companion for tracking your cheerleading progress.",
+            description: "The ultimate retro-styled companion for tracking your cheerleading progress. Simple, focused, and satisfying.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "Grow Your Companion",
-            description: "Assign a focus task. Your consistency fuels its **evolution**, while recent hits keep its **mood** happy in the Habitat.",
+            description: "Assign a focus task to hatch your companion. Consistency fuels **evolution**, while accuracy shapes its **mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "Retro Tactile Control",
-            description: "Navigate with the D-Pad. Press 'A' to log attempts and 'B' for stats—enhanced with satisfying **haptic clicks**.",
+            description: "Navigate the habitat with the D-Pad. Press **'A'** to log attempts and **'B'** to view your dashboard. Feel every click with haptic feedback.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
         ),
         OnboardingPageData(
-            title: "Neon Scoreboard",
-            description: "Visualize your streaks and hit rates in real-time on the high-contrast **Neon Tally** display.",
+            title: "Track & Visualize",
+            description: "Log specific outcomes like Hits, Bobbles, and Falls. Watch your streaks ignite on the high-contrast **Neon Tally** display.",
             imageName: "chart.bar.xaxis",
             color: .orange,
             isSystemImage: true
@@ -110,6 +110,7 @@ struct OnboardingPageView: View {
                 Circle()
                     .fill(page.color.opacity(0.1))
                     .frame(width: 200, height: 200)
+                    .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
 
                 if page.isSystemImage {
                     Image(systemName: page.imageName)
