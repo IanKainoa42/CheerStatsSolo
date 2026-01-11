@@ -116,9 +116,6 @@ struct AttemptRepository {
     }
 
     /// Returns attempts for a skill grouped by day (start of day).
-    /// - Parameters:
-    ///   - skill: The skill to fetch attempts for.
-    ///   - limit: Optional limit on the number of attempts to fetch. Defaults to nil (no limit).
     func getAttemptsGroupedByDay(for skill: Skill, limit: Int? = nil) -> [Date: [Attempt]] {
         let request: NSFetchRequest<Attempt> = Attempt.fetchRequest()
         request.predicate = NSPredicate(format: "skill == %@", skill)
