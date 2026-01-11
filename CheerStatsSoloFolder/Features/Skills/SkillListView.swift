@@ -428,7 +428,8 @@ struct SkillHistoryList: View {
         let repository = AttemptRepository(context: viewContext)
         // Perform fetch asynchronously on the main context queue to avoid blocking
         viewContext.perform {
-            self.groupedAttempts = repository.getAttemptsGroupedByDay(for: skill)
+            // OPTIMIZATION: Limit to recent 500 attempts to prevent hanging on detail view while preserving reasonable history
+            self.groupedAttempts = repository.getAttemptsGroupedByDay(for: skill, limit: 500)
         }
     }
 
