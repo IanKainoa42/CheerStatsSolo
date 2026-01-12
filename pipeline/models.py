@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Float, Enum
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Float, Enum, Index
 from sqlalchemy.orm import declarative_base, relationship
 from sqlalchemy.sql import func
 import uuid
@@ -34,6 +34,11 @@ class Attempt(Base):
     notes = Column(String)
 
     skill = relationship("Skill", back_populates="attempts")
+
+    # OPTIMIZATION: Index timestamp for faster range queries (used in load_data and update_aggregates)
+    __table_args__ = (
+        Index('idx_attempt_timestamp', 'timestamp'),
+    )
 
 class DailyAggregate(Base):
     __tablename__ = 'daily_aggregates'
