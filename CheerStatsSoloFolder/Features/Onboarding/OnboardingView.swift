@@ -28,8 +28,8 @@ struct OnboardingView: View {
             isSystemImage: true
         ),
         OnboardingPageData(
-            title: "Track & Visualize",
-            description: "Log specific outcomes like Hits, Bobbles, and Falls. Watch your streaks ignite on the high-contrast **Neon Tally** display.",
+            title: "Track Your Progress",
+            description: "Log every attempt as a **Success**, **Partial**, or **Missed**. Monitor your streaks and activity history on your personal **Dashboard**.",
             imageName: "chart.bar.xaxis",
             color: .orange,
             isSystemImage: true
