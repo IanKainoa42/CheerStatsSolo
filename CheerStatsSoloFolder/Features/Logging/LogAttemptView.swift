@@ -168,26 +168,26 @@ struct ActiveLoggingView: View {
                 .padding(.horizontal)
 
                 // Notes
-                VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("Notes")
                             .font(.caption)
                             .foregroundColor(.secondary)
                         Spacer()
-                        // SECURITY: Visual feedback for input limit (DoS prevention)
                         Text("\(notes.count)/500")
-                            .font(.caption)
-                            .foregroundColor(notes.count > 500 ? .red : .secondary)
+                            .font(.caption2)
+                            .foregroundColor(notes.count > 450 ? .red : .secondary)
+                            .accessibilityLabel("\(notes.count) of 500 characters")
                     }
                     .padding(.horizontal, 4)
 
-                    // SECURITY: Limit input length to 500 chars to match backend constraints
-                    // and prevent local memory bloat/DoS
-                    TextField("Add details (optional)...", text: Binding(
-                        get: { notes },
-                        set: { notes = String($0.prefix(500)) }
-                    ))
-                    .textFieldStyle(RoundedBorderTextFieldStyle())
+                    TextField("Add details (optional)...", text: $notes)
+                        .textFieldStyle(RoundedBorderTextFieldStyle())
+                        .onChange(of: notes) { newValue in
+                            if newValue.count > 500 {
+                                notes = String(newValue.prefix(500))
+                            }
+                        }
                 }
                 .padding(.horizontal)
             }
