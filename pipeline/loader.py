@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, func, and_
 from pipeline.models import Skill, Attempt, DailyAggregate, IngestionAudit
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 logger = logging.getLogger(__name__)
 
@@ -117,26 +117,21 @@ class Loader:
         session = self.Session()
         try:
             # Parse date string to range
-            start_date = datetime.strptime(date_str, "%Y-%m-%d")
-            # For simplicity, assume aggregations are per day based on string match or range
-            # Here we just re-calc for the specific date entry in daily_aggregates
+            # Assume date_str is UTC date as per pipeline logic
+            start_date = datetime.strptime(date_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+            end_date = start_date + timedelta(days=1)
 
-            # Since timestamp is datetime, we need to filter by day
-            # SQLite specific date function usage or python filtering might be needed depending on DB
-            # We'll use python side filtering if volume is low, or SQL functions.
-            # Let's use SQL logic compatible with SQLite for now: strftime
-
-            # Fetch all attempts for the day and aggregate in python or simple query
-
-            # Assuming sqlite for this exercise
-            # Using sqlalchemy.case instead of func.case for better compatibility or correct args
+            # Optimize: Use range query instead of func.date() to allow index usage
             from sqlalchemy import case
 
             result = session.query(
                 func.count(Attempt.id),
                 func.sum(case((Attempt.outcome == 'HIT', 1), else_=0)),
                 func.avg(Attempt.score)
-            ).filter(func.date(Attempt.timestamp) == date_str).one()
+            ).filter(and_(
+                Attempt.timestamp >= start_date,
+                Attempt.timestamp < end_date
+            )).one()
 
             total, passes, avg_score = result
             if total is None: total = 0
