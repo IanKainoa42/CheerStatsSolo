@@ -9,6 +9,10 @@ struct PersistenceController {
 
     let container: NSPersistentContainer
 
+    // Performance optimization: Shared background context for read operations
+    // prevents creating a new context for every small background fetch.
+    let backgroundReadContext: NSManagedObjectContext
+
     init(inMemory: Bool = false) {
         container = NSPersistentContainer(name: "CheerStatsSolo")
         if inMemory {
@@ -31,6 +35,11 @@ struct PersistenceController {
         })
         container.viewContext.automaticallyMergesChangesFromParent = true
         
+        // Initialize the shared background context
+        backgroundReadContext = container.newBackgroundContext()
+        backgroundReadContext.automaticallyMergesChangesFromParent = true
+        backgroundReadContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+
         // Note: All skills are now user-created. No seed data.
     }
 }
