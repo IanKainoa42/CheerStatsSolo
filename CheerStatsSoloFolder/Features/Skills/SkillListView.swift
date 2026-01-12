@@ -243,7 +243,9 @@ struct SkillRowView: View {
 
         // Perform fetch on background thread to prevent scrolling hitches
         let objectID = skill.objectID
-        PersistenceController.shared.container.performBackgroundTask { context in
+        // Use the shared background context to avoid overhead of creating new contexts
+        PersistenceController.shared.backgroundReadContext.perform {
+            let context = PersistenceController.shared.backgroundReadContext
             let repository = AttemptRepository(context: context)
 
             // We must fetch the skill in the background context
@@ -377,11 +379,20 @@ struct StatCard: View {
     }
 }
 
+/// A lightweight model for displaying attempts in the UI without holding Managed Objects on non-view threads
+struct AttemptDisplayModel: Identifiable {
+    let id: UUID
+    let date: Date
+    let outcome: String
+    let notes: String?
+}
+
 struct SkillHistoryList: View {
     @ObservedObject var skill: Skill
     @Environment(\.managedObjectContext) private var viewContext
 
-    @State private var groupedAttempts: [Date: [Attempt]] = [:]
+    // Updated to use the display model
+    @State private var groupedAttempts: [Date: [AttemptDisplayModel]] = [:]
 
     var body: some View {
         LazyVStack {
@@ -396,11 +407,11 @@ struct SkillHistoryList: View {
                     if let attempts = groupedAttempts[day] {
                         ForEach(attempts) { attempt in
                             HStack {
-                                Text(attempt.date ?? Date(), style: .time)
+                                Text(attempt.date, style: .time)
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                                 Spacer()
-                                Text(attempt.outcome ?? "-")
+                                Text(attempt.outcome)
                                     .bold()
                                     .foregroundColor(outcomeColor(attempt.outcome))
                                 if let notes = attempt.notes, !notes.isEmpty {
@@ -425,11 +436,40 @@ struct SkillHistoryList: View {
     }
 
     private func loadHistory() {
-        let repository = AttemptRepository(context: viewContext)
-        // Perform fetch asynchronously on the main context queue to avoid blocking
-        viewContext.perform {
+        let objectID = skill.objectID
+
+        // Perform fetch asynchronously on the background context to avoid blocking the main thread
+        PersistenceController.shared.backgroundReadContext.perform {
+            let context = PersistenceController.shared.backgroundReadContext
+            let repository = AttemptRepository(context: context)
+
+            // We must fetch the skill in the background context
+            guard let backgroundSkill = try? context.existingObject(with: objectID) as? Skill else {
+                return
+            }
+
             // OPTIMIZATION: Limit to recent 500 attempts to prevent hanging on detail view while preserving reasonable history
-            self.groupedAttempts = repository.getAttemptsGroupedByDay(for: skill, limit: 500)
+            // Fetch attempts (these are managed objects in background context)
+            let attemptsDict = repository.getAttemptsGroupedByDay(for: backgroundSkill, limit: 500)
+
+            // Map to display models (thread-safe structs)
+            var mappedGroups: [Date: [AttemptDisplayModel]] = [:]
+
+            for (date, attempts) in attemptsDict {
+                mappedGroups[date] = attempts.map { attempt in
+                    AttemptDisplayModel(
+                        id: attempt.id ?? UUID(),
+                        date: attempt.date ?? Date(),
+                        outcome: attempt.outcome ?? "-",
+                        notes: attempt.notes
+                    )
+                }
+            }
+
+            // Update UI on main thread
+            DispatchQueue.main.async {
+                self.groupedAttempts = mappedGroups
+            }
         }
     }
 
