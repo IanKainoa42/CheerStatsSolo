@@ -29,11 +29,14 @@ struct AttemptRepository {
         source: String,
         countDelta: Int
     ) -> Attempt? {
+        // SECURITY: Truncate notes to prevent database bloat and ensure consistency with UI limits
+        let safeNotes = notes.map { String($0.prefix(500)) }
+
         let newAttempt = Attempt(context: context)
         newAttempt.id = UUID()
         newAttempt.date = date
         newAttempt.outcome = outcome
-        newAttempt.notes = notes
+        newAttempt.notes = safeNotes
         newAttempt.source = source
         newAttempt.skill = skill
 
