@@ -126,16 +126,16 @@ struct SkillListContent: View {
             ? nil
             : NSPredicate(format: "name CONTAINS[cd] %@", searchText)
 
-        _skills = FetchRequest(
-            entity: Skill.entity(),
-            sortDescriptors: [
-                NSSortDescriptor(keyPath: \Skill.isPinned, ascending: false),
-                NSSortDescriptor(keyPath: \Skill.lastActiveDay, ascending: false),
-                NSSortDescriptor(keyPath: \Skill.name, ascending: true),
-            ],
-            predicate: predicate,
-            animation: .default
-        )
+        let request = NSFetchRequest<Skill>(entityName: "Skill")
+        request.sortDescriptors = [
+            NSSortDescriptor(keyPath: \Skill.isPinned, ascending: false),
+            NSSortDescriptor(keyPath: \Skill.lastActiveDay, ascending: false),
+            NSSortDescriptor(keyPath: \Skill.name, ascending: true),
+        ]
+        request.predicate = predicate
+        request.fetchBatchSize = 20
+
+        _skills = FetchRequest(fetchRequest: request, animation: .default)
 
         self.onTap = onTap
         self.onLongPress = onLongPress
@@ -393,11 +393,10 @@ struct SkillHistoryList: View {
 
     // Updated to use the display model
     @State private var groupedAttempts: [Date: [AttemptDisplayModel]] = [:]
+    @State private var sortedDays: [Date] = []
 
     var body: some View {
         LazyVStack {
-            let sortedDays = groupedAttempts.keys.sorted(by: >)
-
             ForEach(sortedDays, id: \.self) { day in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(day, style: .date)
@@ -469,6 +468,7 @@ struct SkillHistoryList: View {
             // Update UI on main thread
             DispatchQueue.main.async {
                 self.groupedAttempts = mappedGroups
+                self.sortedDays = mappedGroups.keys.sorted(by: >)
             }
         }
     }
