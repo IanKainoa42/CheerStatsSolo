@@ -8,7 +8,7 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "Welcome to\nCheerStats Solo",
-            description: "The ultimate retro-styled companion for tracking your cheerleading progress. Simple, focused, and satisfying.",
+            description: "Your personal retro-styled companion for single-task focus. Simple, focused, and satisfying.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
@@ -54,6 +54,10 @@ struct OnboardingView: View {
 
                 // Navigation Button
                 Button(action: {
+                    // Haptic Feedback
+                    let generator = UIImpactFeedbackGenerator(style: .medium)
+                    generator.impactOccurred()
+
                     if currentPage < pages.count - 1 {
                         withAnimation {
                             currentPage += 1
@@ -100,6 +104,7 @@ struct OnboardingPageData {
 
 struct OnboardingPageView: View {
     let page: OnboardingPageData
+    @State private var isAnimating = false
 
     var body: some View {
         VStack(spacing: 24) {
@@ -111,6 +116,7 @@ struct OnboardingPageView: View {
                     .fill(page.color.opacity(0.1))
                     .frame(width: 200, height: 200)
                     .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
+                    .scaleEffect(isAnimating ? 1.05 : 1.0) // Gentle pulse
 
                 if page.isSystemImage {
                     Image(systemName: page.imageName)
@@ -118,14 +124,25 @@ struct OnboardingPageView: View {
                         .scaledToFit()
                         .frame(width: 100, height: 100)
                         .foregroundColor(page.color)
+                        .offset(y: isAnimating ? -5 : 5) // Bobbing animation
                 } else {
                     Image(page.imageName)
                         .resizable()
                         .scaledToFit()
                         .frame(width: 120, height: 120) // Slightly larger for the sprite
+                        .offset(y: isAnimating ? -8 : 8) // Bobbing animation
                 }
             }
             .padding(.bottom, 20)
+            .onAppear {
+                // Start animations
+                withAnimation(
+                    .easeInOut(duration: 2.0)
+                        .repeatForever(autoreverses: true)
+                ) {
+                    isAnimating = true
+                }
+            }
 
             Text(page.title)
                 .font(.system(size: 32, weight: .bold, design: .rounded))
