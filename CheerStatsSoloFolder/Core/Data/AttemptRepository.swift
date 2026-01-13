@@ -29,15 +29,23 @@ struct AttemptRepository {
         source: String,
         countDelta: Int
     ) -> Attempt? {
-        // SECURITY: Truncate notes to prevent database bloat and ensure consistency with UI limits
+        // SECURITY: Input Validation
+        // 1. Truncate notes to prevent database bloat and ensure consistency with UI limits
         let safeNotes = notes.map { String($0.prefix(500)) }
+
+        // 2. Validate and truncate source to prevent ingestion of malicious long strings
+        let safeSource = String(source.prefix(50))
+
+        // 3. Validate outcome length to ensure data integrity
+        // While we expect specific strings (Hit, Bobble, etc.), truncating protects against unexpected massive inputs
+        let safeOutcome = String(outcome.prefix(20))
 
         let newAttempt = Attempt(context: context)
         newAttempt.id = UUID()
         newAttempt.date = date
-        newAttempt.outcome = outcome
+        newAttempt.outcome = safeOutcome
         newAttempt.notes = safeNotes
-        newAttempt.source = source
+        newAttempt.source = safeSource
         newAttempt.skill = skill
 
         // --- CRITICAL PERFORMANCE UPDATE ---
