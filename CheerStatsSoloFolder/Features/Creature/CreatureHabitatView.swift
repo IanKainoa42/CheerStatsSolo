@@ -73,7 +73,7 @@ struct CreatureHabitatView: View {
                     // Game Boy-style controls
                     GameBoyControlsView(
                         onDPadPress: { direction in
-                            moveCreature(direction: direction, in: geometry.size)
+                            moveCreature(direction: direction)
                         },
                         onAPress: {
                             showingLogSheet = true
@@ -126,22 +126,12 @@ struct CreatureHabitatView: View {
             let randomDirection = Int.random(in: 0...3)
             let directions: [DPadDirection] = [.up, .down, .left, .right]
 
-            // Prefer a screen from the current window scene if available
-            let keyWindow = UIApplication.shared.connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .flatMap { $0.windows }
-                .first { $0.isKeyWindow }
-
-            if let screen = keyWindow?.windowScene?.screen {
-                moveCreature(direction: directions[randomDirection], in: screen.bounds.size)
-            } else {
-                // Fallback: use a neutral size; movement is in relative ratios so exact size is not critical
-                moveCreature(direction: directions[randomDirection], in: CGSize(width: 1, height: 1))
-            }
+            // Movement is in relative ratios so exact size is not critical
+            moveCreature(direction: directions[randomDirection])
         }
     }
 
-    private func moveCreature(direction: DPadDirection, in size: CGSize) {
+    private func moveCreature(direction: DPadDirection) {
         let step: CGFloat = 0.1
 
         withAnimation(.easeInOut(duration: 0.3)) {
