@@ -183,9 +183,11 @@ struct ActiveLoggingView: View {
 
                     TextField("Add details (optional)...", text: $notes)
                         .textFieldStyle(RoundedBorderTextFieldStyle())
+                        .accessibilityHint("Maximum 500 characters")
                         .onChange(of: notes) { newValue in
                             if newValue.count > 500 {
                                 notes = String(newValue.prefix(500))
+                                UINotificationFeedbackGenerator().notificationOccurred(.error)
                             }
                         }
                 }

@@ -48,6 +48,7 @@ struct FilteredSkillList: View {
                             Image(systemName: "flame.fill")
                                 .font(.caption)
                                 .foregroundColor(.orange)
+                                .accessibilityHidden(true)
                             Text("\(skill.currentStreak)")
                                 .font(.caption)
                                 .foregroundColor(.orange)
@@ -55,6 +56,16 @@ struct FilteredSkillList: View {
                     }
                 }
             }
+            .accessibilityLabel(
+                [
+                    skill.name ?? "Unknown",
+                    skill.category,
+                    skill.currentStreak > 0 ? "\(skill.currentStreak) streak" : nil,
+                ]
+                .compactMap { $0 }
+                .joined(separator: ", ")
+            )
+            .accessibilityHint("Double tap to select this skill")
         }
     }
 }
