@@ -97,9 +97,17 @@ class Transformer:
                 issues.append(f"Future timestamp: {row['timestamp']}")
 
             # SECURITY: Input Length Validation (DoS Prevention)
-            # Limit 'notes' to 500 characters to prevent DB bloat or UI issues
+            # Enforce limits on string fields to prevent DB bloat, memory exhaustion, or UI issues.
             if 'notes' in row and isinstance(row['notes'], str) and len(row['notes']) > 500:
                 issues.append(f"Notes too long ({len(row['notes'])} chars). Max 500.")
+            if 'user_id' in row and isinstance(row['user_id'], str) and len(row['user_id']) > 100:
+                issues.append(f"User ID too long ({len(row['user_id'])} chars). Max 100.")
+            if 'name' in row and isinstance(row['name'], str) and len(row['name']) > 100:
+                issues.append(f"Skill name too long ({len(row['name'])} chars). Max 100.")
+            if 'category' in row and isinstance(row['category'], str) and len(row['category']) > 50:
+                issues.append(f"Category too long ({len(row['category'])} chars). Max 50.")
+            if 'outcome' in row and isinstance(row['outcome'], str) and len(row['outcome']) > 20:
+                issues.append(f"Outcome too long ({len(row['outcome'])} chars). Max 20.")
 
             if issues:
                 anomalies.append({"index": index, "row": row.to_dict(), "issues": issues})

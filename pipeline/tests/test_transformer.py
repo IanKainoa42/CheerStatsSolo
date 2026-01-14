@@ -104,3 +104,39 @@ class TestTransformer:
 
         assert len(anomalies) == 0
         assert len(valid_df) == 1
+
+    def test_validate_string_limits_security(self):
+        """
+        SECURITY TEST: Verify that excessively long string fields are rejected.
+        """
+        long_string = "A" * 101
+        raw_data = [{
+            "user": long_string, # user_id > 100
+            "skill_name": "Tuck",
+            "category": "Tumbling",
+            "difficulty_level": 3,
+            "timestamp": "2023-10-27T10:00:00Z",
+            "result": "HIT"
+        }]
+
+        df = self.transformer.normalize(raw_data)
+        valid_df, anomalies = self.transformer.validate(df)
+
+        assert len(anomalies) == 1
+        assert "User ID too long" in anomalies[0]['issues'][0]
+
+        # Test other fields
+        raw_data_2 = [{
+            "user": "u1",
+            "skill_name": "Tuck",
+            "category": "Tumbling",
+            "difficulty_level": 3,
+            "timestamp": "2023-10-27T10:00:00Z",
+            "result": "A" * 21 # outcome > 20
+        }]
+
+        df2 = self.transformer.normalize(raw_data_2)
+        valid_df2, anomalies2 = self.transformer.validate(df2)
+
+        assert len(anomalies2) == 1
+        assert "Outcome too long" in anomalies2[0]['issues'][0]
