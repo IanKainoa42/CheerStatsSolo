@@ -8,28 +8,28 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "Welcome to\nCheerStats Solo",
-            description: "The ultimate retro-styled companion for tracking your cheerleading progress. Simple, focused, and satisfying.",
+            description: "Your retro-styled training companion. Track one skill, build your streak, and watch your companion grow.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "Grow Your Companion",
-            description: "Assign a focus task to hatch your companion. Consistency fuels **evolution**, while accuracy shapes its **mood**.",
+            description: "Assign a single focus task. **Consistency** fuels evolution, while **accuracy** shapes its mood.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "Retro Tactile Control",
-            description: "Navigate the habitat with the D-Pad. Press **'A'** to log attempts and **'B'** to view your dashboard. Feel every click with haptic feedback.",
+            description: "Use the **D-Pad** to explore. Press **'A'** to log attempts and **'B'** to view your dashboard. Feel every click with haptic feedback.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
         ),
         OnboardingPageData(
             title: "Track Your Progress",
-            description: "Log every attempt as a **Success**, **Partial**, or **Missed**. Monitor your streaks and activity history on your personal **Dashboard**.",
+            description: "Log every attempt as **Success**, **Partial**, or **Missed**. Build your **Streak** and view your history on the Dashboard.",
             imageName: "chart.bar.xaxis",
             color: .orange,
             isSystemImage: true
