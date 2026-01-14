@@ -155,29 +155,41 @@ struct CreatureHabitatView: View {
     /// Update creature evolution stage and mood based on skill progress
     private func updateCreatureState() {
         guard !assignedTaskName.isEmpty else { return }
+        let taskName = assignedTaskName
 
-        let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
-        fetchRequest.predicate = NSPredicate(format: "name == %@", assignedTaskName)
-        fetchRequest.fetchLimit = 1
+        // OPTIMIZATION: Move database fetch to background thread to prevent UI hang on appear
+        PersistenceController.shared.backgroundReadContext.perform {
+            let context = PersistenceController.shared.backgroundReadContext
 
-        do {
-            let results = try viewContext.fetch(fetchRequest)
-            if let skill = results.first {
-                // Calculate evolution stage based on consecutive hits (streak)
-                let streak = Int(skill.currentStreak)
-                evolutionStage = calculateEvolutionStage(from: streak)
+            let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
+            fetchRequest.predicate = NSPredicate(format: "name == %@", taskName)
+            fetchRequest.fetchLimit = 1
 
-                // Calculate mood based on recent performance
-                mood = calculateMood(for: skill)
+            do {
+                let results = try context.fetch(fetchRequest)
+                if let skill = results.first {
+                    // Calculate evolution stage based on consecutive hits (streak)
+                    let streak = Int(skill.currentStreak)
+                    // Calculate using static helper to avoid view capture issues
+                    let newStage = Self.calculateEvolutionStage(from: streak)
+
+                    // Calculate mood using static helper to ensure context safety
+                    let newMood = Self.calculateMood(for: skill)
+
+                    DispatchQueue.main.async {
+                        self.evolutionStage = newStage
+                        self.mood = newMood
+                    }
+                }
+            } catch {
+                print("Error fetching skill: \(error)")
             }
-        } catch {
-            print("Error fetching skill: \(error)")
         }
     }
 
     /// Calculate evolution stage from streak
     /// Stages: 0 (0-2), 1 (3-4), 2 (5-9), 3 (10-19), 4 (20-49), 5 (50+)
-    private func calculateEvolutionStage(from streak: Int) -> Int {
+    private static func calculateEvolutionStage(from streak: Int) -> Int {
         switch streak {
         case 0...2: return 0
         case 3...4: return 1
@@ -189,7 +201,9 @@ struct CreatureHabitatView: View {
     }
 
     /// Calculate mood based on recent skill performance
-    private func calculateMood(for skill: Skill) -> String {
+    private static func calculateMood(for skill: Skill) -> String {
+        guard let context = skill.managedObjectContext else { return "neutral" }
+
         // Check recent attempts to determine mood
         let fetchRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
         fetchRequest.predicate = NSPredicate(format: "skill == %@", skill)
@@ -197,7 +211,7 @@ struct CreatureHabitatView: View {
         fetchRequest.fetchLimit = 3
 
         do {
-            let recentAttempts = try viewContext.fetch(fetchRequest)
+            let recentAttempts = try context.fetch(fetchRequest)
             if recentAttempts.isEmpty {
                 return "neutral"
             }
