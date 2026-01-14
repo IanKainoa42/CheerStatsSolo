@@ -132,6 +132,9 @@ struct AttemptRepository {
         request.predicate = NSPredicate(format: "skill == %@", skill)
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)]
 
+        // OPTIMIZATION: Prefetch data to avoid fault firing loop when grouping
+        request.returnsObjectsAsFaults = false
+
         if let limit = limit {
             request.fetchLimit = limit
         }
