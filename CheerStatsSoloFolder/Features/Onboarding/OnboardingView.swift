@@ -8,28 +8,28 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "Welcome to\nCheerStats Solo",
-            description: "The ultimate retro-styled companion for tracking your cheerleading progress. Simple, focused, and satisfying.",
+            description: "Your retro-styled companion for mastering a **single focus skill**. Simple, tactile, and satisfying.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "Grow Your Companion",
-            description: "Assign a focus task to hatch your companion. Consistency fuels **evolution**, while accuracy shapes its **mood**.",
+            title: "Hatch Your Companion",
+            description: "Choose **one goal** to nurture your creature. Your consistency fuels its **evolution**, and your accuracy shapes its **mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "Retro Tactile Control",
-            description: "Navigate the habitat with the D-Pad. Press **'A'** to log attempts and **'B'** to view your dashboard. Feel every click with haptic feedback.",
+            title: "Tactile Controls",
+            description: "Experience the clicky satisfaction of **Retro Controls**. Use the D-Pad to explore, **'A'** to log, and **'B'** to check stats.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
         ),
         OnboardingPageData(
-            title: "Track Your Progress",
-            description: "Log every attempt as a **Success**, **Partial**, or **Missed**. Monitor your streaks and activity history on your personal **Dashboard**.",
+            title: "Track & Grow",
+            description: "Log every attempt as **Success**, **Partial**, or **Missed**. Build your streak to see your companion thrive.",
             imageName: "chart.bar.xaxis",
             color: .orange,
             isSystemImage: true
@@ -38,8 +38,16 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            // Background
-            Color(UIColor.systemBackground).ignoresSafeArea()
+            // Background - Dark Gradient to match CreatureHabitat/TaskAssignment
+            LinearGradient(
+                colors: [
+                    Color(red: 0.05, green: 0.1, blue: 0.15),
+                    Color(red: 0.1, green: 0.15, blue: 0.2),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
 
             VStack {
                 // Pages
@@ -54,6 +62,9 @@ struct OnboardingView: View {
 
                 // Navigation Button
                 Button(action: {
+                    let generator = UIImpactFeedbackGenerator(style: .medium)
+                    generator.impactOccurred()
+
                     if currentPage < pages.count - 1 {
                         withAnimation {
                             currentPage += 1
@@ -75,15 +86,20 @@ struct OnboardingView: View {
                             )
                         )
                         .cornerRadius(12)
-                        .shadow(radius: 4)
+                        .shadow(color: pages[currentPage].color.opacity(0.5), radius: 8, x: 0, y: 4)
                         .padding(.horizontal)
                 }
                 .padding(.bottom, 20)
             }
         }
+        .preferredColorScheme(.dark) // Force dark mode for onboarding
     }
 
     private func completeOnboarding() {
+        // Success haptic
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.success)
+
         withAnimation {
             hasSeenOnboarding = true
         }
@@ -111,6 +127,10 @@ struct OnboardingPageView: View {
                     .fill(page.color.opacity(0.1))
                     .frame(width: 200, height: 200)
                     .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
+                    .overlay(
+                        Circle()
+                            .stroke(page.color.opacity(0.3), lineWidth: 1)
+                    )
 
                 if page.isSystemImage {
                     Image(systemName: page.imageName)
@@ -122,7 +142,7 @@ struct OnboardingPageView: View {
                     Image(page.imageName)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 120, height: 120) // Slightly larger for the sprite
+                        .frame(width: 120, height: 120)
                 }
             }
             .padding(.bottom, 20)
@@ -130,13 +150,14 @@ struct OnboardingPageView: View {
             Text(page.title)
                 .font(.system(size: 32, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
+                .foregroundColor(.white)
                 .padding(.horizontal)
 
-            // Using AttributedString for markdown parsing if needed, but Text supports markdown by default in SwiftUI
+            // Markdown-enabled text description
             Text(.init(page.description))
                 .font(.body)
                 .multilineTextAlignment(.center)
-                .foregroundColor(.secondary)
+                .foregroundColor(.white.opacity(0.8)) // Lighter text for dark background
                 .padding(.horizontal, 32)
                 .lineSpacing(4)
 
