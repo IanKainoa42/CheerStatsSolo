@@ -195,11 +195,9 @@ struct ActiveLoggingView: View {
     }
 
     private func logOutcome(_ outcome: String) {
-        let repository = AttemptRepository(context: viewContext)
-        
-        // Use repository to log attempt - it handles counter and streak recalculation automatically
-        repository.logAttempt(
-            for: skill,
+        // Use repository to log attempt asynchronously to prevent main thread hitches
+        AttemptRepository.logAttemptAsync(
+            skillObjectID: skill.objectID,
             outcome: outcome,
             date: Date(),
             notes: notes.isEmpty ? nil : notes,
