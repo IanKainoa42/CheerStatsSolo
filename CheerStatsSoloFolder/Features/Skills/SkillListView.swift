@@ -465,10 +465,13 @@ struct SkillHistoryList: View {
                 }
             }
 
+            // OPTIMIZATION: Sort keys on background thread to prevent blocking main thread
+            let sortedKeys = mappedGroups.keys.sorted(by: >)
+
             // Update UI on main thread
             DispatchQueue.main.async {
                 self.groupedAttempts = mappedGroups
-                self.sortedDays = mappedGroups.keys.sorted(by: >)
+                self.sortedDays = sortedKeys
             }
         }
     }
