@@ -38,8 +38,16 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            // Background
-            Color(UIColor.systemBackground).ignoresSafeArea()
+            // Background - Dark Retro Theme
+            LinearGradient(
+                colors: [
+                    Color(red: 0.05, green: 0.1, blue: 0.15),
+                    Color(red: 0.1, green: 0.15, blue: 0.2),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
 
             VStack {
                 // Pages
@@ -54,6 +62,7 @@ struct OnboardingView: View {
 
                 // Navigation Button
                 Button(action: {
+                    triggerHapticFeedback()
                     if currentPage < pages.count - 1 {
                         withAnimation {
                             currentPage += 1
@@ -81,12 +90,18 @@ struct OnboardingView: View {
                 .padding(.bottom, 20)
             }
         }
+        .preferredColorScheme(.dark) // Force dark mode for this view
     }
 
     private func completeOnboarding() {
         withAnimation {
             hasSeenOnboarding = true
         }
+    }
+
+    private func triggerHapticFeedback() {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
     }
 }
 
@@ -100,6 +115,7 @@ struct OnboardingPageData {
 
 struct OnboardingPageView: View {
     let page: OnboardingPageData
+    @State private var isAnimating = false
 
     var body: some View {
         VStack(spacing: 24) {
@@ -108,9 +124,9 @@ struct OnboardingPageView: View {
             // Icon with circle background
             ZStack {
                 Circle()
-                    .fill(page.color.opacity(0.1))
+                    .fill(page.color.opacity(0.2)) // Increased opacity for dark mode
                     .frame(width: 200, height: 200)
-                    .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
+                    .shadow(color: page.color.opacity(0.5), radius: 20, x: 0, y: 10) // Enhanced shadow
 
                 if page.isSystemImage {
                     Image(systemName: page.imageName)
@@ -118,25 +134,37 @@ struct OnboardingPageView: View {
                         .scaledToFit()
                         .frame(width: 100, height: 100)
                         .foregroundColor(page.color)
+                        .scaleEffect(isAnimating ? 1.05 : 1.0)
+                        .offset(y: isAnimating ? -5 : 0)
                 } else {
                     Image(page.imageName)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 120, height: 120) // Slightly larger for the sprite
+                        .frame(width: 120, height: 120)
+                        .scaleEffect(isAnimating ? 1.05 : 1.0)
+                        .offset(y: isAnimating ? -5 : 0)
                 }
             }
             .padding(.bottom, 20)
+            .onAppear {
+                withAnimation(
+                    .easeInOut(duration: 2.0)
+                    .repeatForever(autoreverses: true)
+                ) {
+                    isAnimating = true
+                }
+            }
 
             Text(page.title)
                 .font(.system(size: 32, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
+                .foregroundColor(.white) // White text
 
-            // Using AttributedString for markdown parsing if needed, but Text supports markdown by default in SwiftUI
             Text(.init(page.description))
                 .font(.body)
                 .multilineTextAlignment(.center)
-                .foregroundColor(.secondary)
+                .foregroundColor(.white.opacity(0.8)) // Light text
                 .padding(.horizontal, 32)
                 .lineSpacing(4)
 
