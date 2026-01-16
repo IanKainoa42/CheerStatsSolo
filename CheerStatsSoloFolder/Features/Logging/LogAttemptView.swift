@@ -120,6 +120,7 @@ struct ActiveLoggingView: View {
                     .scaledToFit()
                     .frame(height: 60)
                     .padding(.top, 8)
+                    .accessibilityHidden(true)
 
                 // Neon Scoreboard - Now reads directly from the skill
                 NeonTallyView(
