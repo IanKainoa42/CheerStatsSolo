@@ -156,22 +156,33 @@ struct CreatureHabitatView: View {
     private func updateCreatureState() {
         guard !assignedTaskName.isEmpty else { return }
 
-        let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
-        fetchRequest.predicate = NSPredicate(format: "name == %@", assignedTaskName)
-        fetchRequest.fetchLimit = 1
+        let taskName = assignedTaskName
 
-        do {
-            let results = try viewContext.fetch(fetchRequest)
-            if let skill = results.first {
-                // Calculate evolution stage based on consecutive hits (streak)
-                let streak = Int(skill.currentStreak)
-                evolutionStage = calculateEvolutionStage(from: streak)
+        // PERFORMANCE: Perform fetch on background thread to prevent main thread hangs
+        PersistenceController.shared.backgroundReadContext.perform {
+            let context = PersistenceController.shared.backgroundReadContext
+            let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
+            fetchRequest.predicate = NSPredicate(format: "name == %@", taskName)
+            fetchRequest.fetchLimit = 1
 
-                // Calculate mood based on recent performance
-                mood = calculateMood(for: skill)
+            do {
+                let results = try context.fetch(fetchRequest)
+                if let skill = results.first {
+                    // Calculate evolution stage based on consecutive hits (streak)
+                    let streak = Int(skill.currentStreak)
+                    let newStage = calculateEvolutionStage(from: streak)
+
+                    // Calculate mood based on recent performance
+                    let newMood = calculateMood(for: skill, in: context)
+
+                    DispatchQueue.main.async {
+                        self.evolutionStage = newStage
+                        self.mood = newMood
+                    }
+                }
+            } catch {
+                print("Error fetching skill: \(error)")
             }
-        } catch {
-            print("Error fetching skill: \(error)")
         }
     }
 
@@ -189,7 +200,7 @@ struct CreatureHabitatView: View {
     }
 
     /// Calculate mood based on recent skill performance
-    private func calculateMood(for skill: Skill) -> String {
+    private func calculateMood(for skill: Skill, in context: NSManagedObjectContext) -> String {
         // Check recent attempts to determine mood
         let fetchRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
         fetchRequest.predicate = NSPredicate(format: "skill == %@", skill)
@@ -197,7 +208,7 @@ struct CreatureHabitatView: View {
         fetchRequest.fetchLimit = 3
 
         do {
-            let recentAttempts = try viewContext.fetch(fetchRequest)
+            let recentAttempts = try context.fetch(fetchRequest)
             if recentAttempts.isEmpty {
                 return "neutral"
             }
@@ -330,46 +341,53 @@ struct LogAttemptSheet: View {
     }
 
     private func logOutcome(_ outcome: String) {
-        // Find or create the skill for this task
-        let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
-        fetchRequest.predicate = NSPredicate(format: "name == %@", taskName)
-        fetchRequest.fetchLimit = 1
+        let taskName = self.taskName
 
-        do {
-            let results = try viewContext.fetch(fetchRequest)
-            let skill: Skill
+        // PERFORMANCE: Perform writes on background context to avoid main thread blocking
+        PersistenceController.shared.container.performBackgroundTask { context in
+            // Find or create the skill for this task
+            let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
+            fetchRequest.predicate = NSPredicate(format: "name == %@", taskName)
+            fetchRequest.fetchLimit = 1
 
-            if let existingSkill = results.first {
-                skill = existingSkill
-            } else {
-                // Create new skill for this task
-                skill = Skill(context: viewContext)
-                skill.id = UUID()
-                skill.name = taskName
-                skill.category = "Task"
-                skill.currentStreak = 0
-                skill.bestStreak = 0
-                skill.level = 0
+            do {
+                let results = try context.fetch(fetchRequest)
+                let skill: Skill
+
+                if let existingSkill = results.first {
+                    skill = existingSkill
+                } else {
+                    // Create new skill for this task
+                    skill = Skill(context: context)
+                    skill.id = UUID()
+                    skill.name = taskName
+                    skill.category = "Task"
+                    skill.currentStreak = 0
+                    skill.bestStreak = 0
+                    skill.level = 0
+                }
+
+                // Log the attempt
+                let repository = AttemptRepository(context: context)
+                repository.logAttempt(
+                    for: skill,
+                    outcome: outcome,
+                    date: Date(),
+                    notes: nil,
+                    source: "habitat",
+                    countDelta: 1
+                )
+
+                DispatchQueue.main.async {
+                    // Haptic feedback
+                    let generator = UINotificationFeedbackGenerator()
+                    generator.notificationOccurred(outcome == "Hit" ? .success : .warning)
+
+                    dismiss()
+                }
+            } catch {
+                print("Error logging outcome: \(error)")
             }
-
-            // Log the attempt
-            let repository = AttemptRepository(context: viewContext)
-            repository.logAttempt(
-                for: skill,
-                outcome: outcome,
-                date: Date(),
-                notes: nil,
-                source: "habitat",
-                countDelta: 1
-            )
-
-            // Haptic feedback
-            let generator = UINotificationFeedbackGenerator()
-            generator.notificationOccurred(outcome == "Hit" ? .success : .warning)
-
-            dismiss()
-        } catch {
-            print("Error logging outcome: \(error)")
         }
     }
 }
