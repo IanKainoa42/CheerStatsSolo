@@ -104,3 +104,67 @@ class TestTransformer:
 
         assert len(anomalies) == 0
         assert len(valid_df) == 1
+
+    def test_validate_user_id_length(self):
+        """
+        SECURITY TEST: Verify that excessively long user_id is rejected.
+        """
+        long_user_id = "u" * 101
+        raw_data = [{
+            "user": long_user_id,
+            "skill_name": "Tuck",
+            "category": "Tumbling",
+            "difficulty_level": 3,
+            "timestamp": "2023-10-27T10:00:00Z",
+            "result": "HIT"
+        }]
+
+        df = self.transformer.normalize(raw_data)
+        valid_df, anomalies = self.transformer.validate(df)
+
+        assert len(valid_df) == 0
+        assert len(anomalies) == 1
+        assert "User ID too long" in anomalies[0]['issues'][0]
+
+    def test_validate_skill_name_length(self):
+        """
+        SECURITY TEST: Verify that excessively long skill name is rejected.
+        """
+        long_skill_name = "s" * 101
+        raw_data = [{
+            "user": "u1",
+            "skill_name": long_skill_name,
+            "category": "Tumbling",
+            "difficulty_level": 3,
+            "timestamp": "2023-10-27T10:00:00Z",
+            "result": "HIT"
+        }]
+
+        df = self.transformer.normalize(raw_data)
+        valid_df, anomalies = self.transformer.validate(df)
+
+        assert len(valid_df) == 0
+        assert len(anomalies) == 1
+        assert "Skill name too long" in anomalies[0]['issues'][0]
+
+    def test_validate_outcome_length(self):
+        """
+        SECURITY TEST: Verify that excessively long outcome is rejected.
+        """
+        long_outcome = "O" * 21
+        raw_data = [{
+            "user": "u1",
+            "skill_name": "Tuck",
+            "category": "Tumbling",
+            "difficulty_level": 3,
+            "timestamp": "2023-10-27T10:00:00Z",
+            "result": long_outcome
+        }]
+
+        df = self.transformer.normalize(raw_data)
+
+        valid_df, anomalies = self.transformer.validate(df)
+
+        assert len(valid_df) == 0
+        assert len(anomalies) == 1
+        assert "Outcome too long" in anomalies[0]['issues'][0]
