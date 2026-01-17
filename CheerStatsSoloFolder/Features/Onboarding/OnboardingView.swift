@@ -8,7 +8,7 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "Welcome to\nCheerStats Solo",
-            description: "The ultimate retro-styled companion for tracking your cheerleading progress. Simple, focused, and satisfying.",
+            description: "The ultimate retro-styled companion for mastering any skill. Simple, focused, and satisfying.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
@@ -38,8 +38,16 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            // Background
-            Color(UIColor.systemBackground).ignoresSafeArea()
+            // Background - Dark Gradient matching TaskAssignmentView
+            LinearGradient(
+                colors: [
+                    Color(red: 0.05, green: 0.1, blue: 0.15),
+                    Color(red: 0.1, green: 0.15, blue: 0.2),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
 
             VStack {
                 // Pages
@@ -55,10 +63,18 @@ struct OnboardingView: View {
                 // Navigation Button
                 Button(action: {
                     if currentPage < pages.count - 1 {
+                        // Haptic feedback
+                        let generator = UIImpactFeedbackGenerator(style: .light)
+                        generator.impactOccurred()
+
                         withAnimation {
                             currentPage += 1
                         }
                     } else {
+                        // Haptic feedback
+                        let generator = UINotificationFeedbackGenerator()
+                        generator.notificationOccurred(.success)
+
                         completeOnboarding()
                     }
                 }) {
@@ -100,6 +116,7 @@ struct OnboardingPageData {
 
 struct OnboardingPageView: View {
     let page: OnboardingPageData
+    @State private var isAnimating = false
 
     var body: some View {
         VStack(spacing: 24) {
@@ -108,9 +125,9 @@ struct OnboardingPageView: View {
             // Icon with circle background
             ZStack {
                 Circle()
-                    .fill(page.color.opacity(0.1))
+                    .fill(page.color.opacity(0.2)) // Slightly more opaque for dark bg
                     .frame(width: 200, height: 200)
-                    .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
+                    .shadow(color: page.color.opacity(0.5), radius: 15, x: 0, y: 0) // Glow effect
 
                 if page.isSystemImage {
                     Image(systemName: page.imageName)
@@ -118,11 +135,15 @@ struct OnboardingPageView: View {
                         .scaledToFit()
                         .frame(width: 100, height: 100)
                         .foregroundColor(page.color)
+                        .scaleEffect(isAnimating ? 1.05 : 0.95) // Breathing animation
+                        .offset(y: isAnimating ? -5 : 5) // Floating animation
                 } else {
                     Image(page.imageName)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 120, height: 120) // Slightly larger for the sprite
+                        .frame(width: 120, height: 120)
+                        .scaleEffect(isAnimating ? 1.05 : 0.95) // Breathing animation
+                        .offset(y: isAnimating ? -5 : 5) // Floating animation
                 }
             }
             .padding(.bottom, 20)
@@ -130,17 +151,26 @@ struct OnboardingPageView: View {
             Text(page.title)
                 .font(.system(size: 32, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
+                .foregroundColor(.white) // White for dark bg
                 .padding(.horizontal)
 
-            // Using AttributedString for markdown parsing if needed, but Text supports markdown by default in SwiftUI
+            // Using AttributedString for markdown parsing
             Text(.init(page.description))
                 .font(.body)
                 .multilineTextAlignment(.center)
-                .foregroundColor(.secondary)
+                .foregroundColor(.white.opacity(0.8)) // Light gray for dark bg
                 .padding(.horizontal, 32)
                 .lineSpacing(4)
 
             Spacer()
+        }
+        .onAppear {
+            withAnimation(
+                .easeInOut(duration: 2.0)
+                .repeatForever(autoreverses: true)
+            ) {
+                isAnimating = true
+            }
         }
     }
 }
@@ -148,5 +178,6 @@ struct OnboardingPageView: View {
 struct OnboardingView_Previews: PreviewProvider {
     static var previews: some View {
         OnboardingView()
+            .preferredColorScheme(.dark)
     }
 }
