@@ -1,0 +1,76 @@
+import re
+
+def sanitize_pii(row_data):
+    """
+    Redacts sensitive PII fields from a row dictionary.
+    Returns a new dictionary with redacted values.
+    """
+    if not isinstance(row_data, dict):
+        return row_data
+
+    safe_row = row_data.copy()
+    # Redact sensitive fields
+    if 'user_id' in safe_row:
+        safe_row['user_id'] = "***REDACTED***"
+    if 'notes' in safe_row:
+        safe_row['notes'] = "***REDACTED***"
+    if 'user' in safe_row:
+        safe_row['user'] = "***REDACTED***"
+    return safe_row
+
+def sanitize_for_logging(anomalies):
+    """
+    Sanitize anomaly data for logging to prevent PII leakage.
+    Returns a list of sanitized anomaly dictionaries.
+    """
+    if not isinstance(anomalies, list):
+        return anomalies
+
+    sanitized = []
+    # Only process the first few for examples
+    for anomaly in anomalies[:3]:
+        safe_anomaly = anomaly.copy()
+        if 'row' in safe_anomaly:
+            safe_anomaly['row'] = sanitize_pii(safe_anomaly['row'])
+        sanitized.append(safe_anomaly)
+    return sanitized
+
+def redact_text(text):
+    """
+    Redacts sensitive information from a string, such as API keys in URLs.
+    Also serves as a general sanitizer for text fields that might inadvertently contain secrets.
+    """
+    if not isinstance(text, str):
+        return text
+
+    # Redact common secret patterns in URL parameters or key-value pairs
+    # Matches ?key=value, &key=value, or whitespace/start key=value
+    # keys: api_key, token, secret, password, key, access_token
+
+    # We want to match the key name and the equals sign, preceded by a delimiter or boundary
+    # Delimiters: ?, &, space, or start of string
+
+    # Pattern explanation:
+    # ( ... ) capture group 1: The prefix + key + =
+    #   (?:[?&\s]|^) : Non-capturing group for delimiter: ?, &, whitespace, or start of string
+    #   (?:api_key|token|secret|password|access_token) : The sensitive key names (removed 'key' to be safer/less aggressive on generic words)
+    #   = : The equals sign
+    # [^&\s]+ : The value (anything not & or whitespace)
+
+    # Note: 'key' is common so I removed it from the loose match.
+    # But I will add a specific one for URL params ?key= or &key=
+
+    # 1. High confidence keys (token, secret, password) - loose matching
+    pattern_high = r'((?:[?&\s]|^)(?:api_key|token|secret|password|access_token)=)([^&\s]+)'
+    text = re.sub(pattern_high, r'\1***REDACTED***', text, flags=re.IGNORECASE)
+
+    # 2. Generic 'key' - strict URL param matching (?key= or &key=)
+    pattern_key = r'([?&]key=)([^&\s]+)'
+    text = re.sub(pattern_key, r'\1***REDACTED***', text, flags=re.IGNORECASE)
+
+    # We could add more patterns here, e.g. for Authorization headers if they appear in logs
+    # Authorization: Bearer <token>
+    auth_pattern = r'(Authorization:\s*(?:Bearer|Basic)\s+)[^\s]+'
+    text = re.sub(auth_pattern, r'\1***REDACTED***', text, flags=re.IGNORECASE)
+
+    return text
