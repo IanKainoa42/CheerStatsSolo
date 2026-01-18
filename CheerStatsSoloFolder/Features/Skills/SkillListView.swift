@@ -433,10 +433,13 @@ struct SkillHistoryList: View {
             // Repository now returns lightweight display models directly using optimized dictionary fetch
             let groupedModels = repository.getAttemptsGroupedByDay(for: backgroundSkill, limit: 500)
 
+            // Sort keys in background to avoid main thread work
+            let sortedKeys = mappedGroups.keys.sorted(by: >)
+
             // Update UI on main thread
             DispatchQueue.main.async {
-                self.groupedAttempts = groupedModels
-                self.sortedDays = groupedModels.keys.sorted(by: >)
+                self.groupedAttempts = mappedGroups
+                self.sortedDays = sortedKeys
             }
         }
     }
