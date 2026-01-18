@@ -1,0 +1,47 @@
+import pytest
+from pipeline.security import redact_text, sanitize_pii, sanitize_for_logging
+
+class TestSecurityUtils:
+    def test_redact_text_secrets(self):
+        text = "https://api.example.com?api_key=secret123&foo=bar"
+        redacted = redact_text(text)
+        assert "api_key=***REDACTED***" in redacted
+        assert "secret123" not in redacted
+        assert "foo=bar" in redacted # Should preserve other params
+
+        text2 = "Error: Invalid token=abc-def-123 in request"
+        redacted2 = redact_text(text2)
+        assert "token=***REDACTED***" in redacted2
+        assert "abc-def-123" not in redacted2
+
+        text3 = "Connection failed with password=supersecret"
+        redacted3 = redact_text(text3)
+        assert "password=***REDACTED***" in redacted3
+        assert "supersecret" not in redacted3
+
+    def test_redact_auth_header(self):
+        text = "Authorization: Bearer my-secret-token"
+        redacted = redact_text(text)
+        assert "Authorization: Bearer ***REDACTED***" in redacted
+        assert "my-secret-token" not in redacted
+
+        text2 = "Authorization: Basic dXNlcjpwYXNz"
+        redacted2 = redact_text(text2)
+        assert "Authorization: Basic ***REDACTED***" in redacted2
+
+    def test_sanitize_pii(self):
+        row = {"user_id": "u123", "notes": "my secret note", "score": 10}
+        clean = sanitize_pii(row)
+        assert clean["user_id"] == "***REDACTED***"
+        assert clean["notes"] == "***REDACTED***"
+        assert clean["score"] == 10
+
+    def test_sanitize_for_logging(self):
+        anomalies = [
+            {"row": {"user_id": "u1", "notes": "n1"}, "issues": ["fail"]},
+            {"row": {"user_id": "u2", "notes": "n2"}, "issues": ["fail"]}
+        ]
+        clean_anomalies = sanitize_for_logging(anomalies)
+
+        assert clean_anomalies[0]["row"]["user_id"] == "***REDACTED***"
+        assert clean_anomalies[1]["row"]["notes"] == "***REDACTED***"
