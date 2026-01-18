@@ -8,14 +8,14 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "Welcome to\nCheerStats Solo",
-            description: "The ultimate retro-styled companion for tracking your cheerleading progress. Simple, focused, and satisfying.",
+            description: "The ultimate retro-styled companion for mastering any skill. Simple, focused, and satisfying.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "Grow Your Companion",
-            description: "Assign a focus task to hatch your companion. Consistency fuels **evolution**, while accuracy shapes its **mood**.",
+            title: "Hatch Your Companion",
+            description: "Assign a single focus skill to hatch your companion. Consistency fuels **evolution**, while accuracy shapes its **mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
@@ -28,7 +28,7 @@ struct OnboardingView: View {
             isSystemImage: true
         ),
         OnboardingPageData(
-            title: "Track Your Progress",
+            title: "Track & Grow",
             description: "Log every attempt as a **Success**, **Partial**, or **Missed**. Monitor your streaks and activity history on your personal **Dashboard**.",
             imageName: "chart.bar.xaxis",
             color: .orange,
@@ -39,7 +39,15 @@ struct OnboardingView: View {
     var body: some View {
         ZStack {
             // Background
-            Color(UIColor.systemBackground).ignoresSafeArea()
+            LinearGradient(
+                colors: [
+                    Color(red: 0.05, green: 0.1, blue: 0.15),
+                    Color(red: 0.1, green: 0.15, blue: 0.2),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
 
             VStack {
                 // Pages
@@ -100,6 +108,7 @@ struct OnboardingPageData {
 
 struct OnboardingPageView: View {
     let page: OnboardingPageData
+    @State private var isAnimating = false
 
     var body: some View {
         VStack(spacing: 24) {
@@ -118,28 +127,39 @@ struct OnboardingPageView: View {
                         .scaledToFit()
                         .frame(width: 100, height: 100)
                         .foregroundColor(page.color)
-                        .accessibilityHidden(true)
+                        .scaleEffect(isAnimating ? 1.05 : 1.0)
+                        .offset(y: isAnimating ? -5 : 5)
                 } else {
                     Image(page.imageName)
                         .resizable()
                         .scaledToFit()
                         .frame(width: 120, height: 120) // Slightly larger for the sprite
-                        .accessibilityHidden(true)
+                        .scaleEffect(isAnimating ? 1.05 : 1.0)
+                        .offset(y: isAnimating ? -5 : 5)
                 }
             }
+            .accessibilityHidden(true)
             .padding(.bottom, 20)
+            .onAppear {
+                withAnimation(
+                    .easeInOut(duration: 2.0)
+                    .repeatForever(autoreverses: true)
+                ) {
+                    isAnimating = true
+                }
+            }
 
             Text(page.title)
                 .font(.system(size: 32, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
-                .accessibilityAddTraits(.isHeader)
+                .foregroundColor(.white)
 
             // Using AttributedString for markdown parsing if needed, but Text supports markdown by default in SwiftUI
             Text(.init(page.description))
                 .font(.body)
                 .multilineTextAlignment(.center)
-                .foregroundColor(.secondary)
+                .foregroundColor(.white.opacity(0.7))
                 .padding(.horizontal, 32)
                 .lineSpacing(4)
 
