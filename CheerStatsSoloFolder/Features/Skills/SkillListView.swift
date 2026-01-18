@@ -87,6 +87,12 @@ struct SkillListView: View {
         // Delete the attempt and reverse the stats
         if let skill = attempt.skill {
             skill.totalAttempts -= 1
+
+            // Reverse today's attempts count if applicable
+            if let date = attempt.date, Calendar.current.isDateInToday(date) {
+                skill.todayAttempts = max(0, skill.todayAttempts - 1)
+            }
+
             if attempt.outcome == "Hit" {
                 skill.totalHits -= 1
                 skill.currentStreak = max(0, skill.currentStreak - 1)
@@ -241,24 +247,8 @@ struct SkillRowView: View {
             return
         }
 
-        // Perform fetch on background thread to prevent scrolling hitches
-        let objectID = skill.objectID
-        // Use the shared background context to avoid overhead of creating new contexts
-        PersistenceController.shared.backgroundReadContext.perform {
-            let context = PersistenceController.shared.backgroundReadContext
-            let repository = AttemptRepository(context: context)
-
-            // We must fetch the skill in the background context
-            guard let backgroundSkill = try? context.existingObject(with: objectID) as? Skill else {
-                return
-            }
-
-            let count = repository.getTodayAttemptCount(for: backgroundSkill)
-
-            DispatchQueue.main.async {
-                self.todayCount = count
-            }
-        }
+        // OPTIMIZATION: Use `todayAttempts` property to avoid a background fetch.
+        todayCount = Int(skill.todayAttempts)
     }
 
     private func colorFromString(_ colorString: String?) -> Color {
@@ -379,14 +369,6 @@ struct StatCard: View {
     }
 }
 
-/// A lightweight model for displaying attempts in the UI without holding Managed Objects on non-view threads
-struct AttemptDisplayModel: Identifiable {
-    let id: UUID
-    let date: Date
-    let outcome: String
-    let notes: String?
-}
-
 struct SkillHistoryList: View {
     @ObservedObject var skill: Skill
     @Environment(\.managedObjectContext) private var viewContext
@@ -448,27 +430,13 @@ struct SkillHistoryList: View {
             }
 
             // OPTIMIZATION: Limit to recent 500 attempts to prevent hanging on detail view while preserving reasonable history
-            // Fetch attempts (these are managed objects in background context)
-            let attemptsDict = repository.getAttemptsGroupedByDay(for: backgroundSkill, limit: 500)
-
-            // Map to display models (thread-safe structs)
-            var mappedGroups: [Date: [AttemptDisplayModel]] = [:]
-
-            for (date, attempts) in attemptsDict {
-                mappedGroups[date] = attempts.map { attempt in
-                    AttemptDisplayModel(
-                        id: attempt.id ?? UUID(),
-                        date: attempt.date ?? Date(),
-                        outcome: attempt.outcome ?? "-",
-                        notes: attempt.notes
-                    )
-                }
-            }
+            // Repository now returns lightweight display models directly using optimized dictionary fetch
+            let groupedModels = repository.getAttemptsGroupedByDay(for: backgroundSkill, limit: 500)
 
             // Update UI on main thread
             DispatchQueue.main.async {
-                self.groupedAttempts = mappedGroups
-                self.sortedDays = mappedGroups.keys.sorted(by: >)
+                self.groupedAttempts = groupedModels
+                self.sortedDays = groupedModels.keys.sorted(by: >)
             }
         }
     }
