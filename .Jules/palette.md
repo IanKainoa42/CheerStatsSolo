@@ -9,3 +9,7 @@
 ## 2024-05-25 - [Context-Aware Game Controls]
 **Learning:** Reusable game control components (like a D-Pad or A/B buttons) often have generic labels ("A", "B") which are meaningless to blind users when mapped to specific app functions (e.g., "Log Attempt").
 **Action:** Update reusable control components to accept optional `accessibilityLabel` parameters, allowing parent views to inject context-specific descriptions (e.g., "A, Log Attempt") while keeping the visual UI generic.
+
+## 2024-05-26 - [Streamlined Onboarding Navigation]
+**Learning:** Decorative images in onboarding flows create noise for screen reader users, delaying access to critical value proposition text.
+**Action:** Apply `.accessibilityHidden(true)` to decorative illustrations and use `.accessibilityAddTraits(.isHeader)` on page titles to allow rapid navigation via headings.

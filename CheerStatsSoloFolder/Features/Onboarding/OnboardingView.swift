@@ -118,11 +118,13 @@ struct OnboardingPageView: View {
                         .scaledToFit()
                         .frame(width: 100, height: 100)
                         .foregroundColor(page.color)
+                        .accessibilityHidden(true)
                 } else {
                     Image(page.imageName)
                         .resizable()
                         .scaledToFit()
                         .frame(width: 120, height: 120) // Slightly larger for the sprite
+                        .accessibilityHidden(true)
                 }
             }
             .padding(.bottom, 20)
@@ -131,6 +133,7 @@ struct OnboardingPageView: View {
                 .font(.system(size: 32, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
+                .accessibilityAddTraits(.isHeader)
 
             // Using AttributedString for markdown parsing if needed, but Text supports markdown by default in SwiftUI
             Text(.init(page.description))
