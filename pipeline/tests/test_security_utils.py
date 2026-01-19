@@ -29,6 +29,18 @@ class TestSecurityUtils:
         redacted2 = redact_text(text2)
         assert "Authorization: Basic ***REDACTED***" in redacted2
 
+    def test_redact_auth_header_generic(self):
+        text = "Authorization: Digest username=Mufasa, realm=testrealm@host.com"
+        redacted = redact_text(text)
+        assert "Authorization: Digest ***REDACTED***" in redacted
+        assert "username=Mufasa" not in redacted
+
+    def test_redact_key_start_of_string(self):
+        text = "key=super_secret_value"
+        redacted = redact_text(text)
+        assert "key=***REDACTED***" in redacted
+        assert "super_secret_value" not in redacted
+
     def test_sanitize_pii(self):
         row = {"user_id": "u123", "notes": "my secret note", "score": 10}
         clean = sanitize_pii(row)
