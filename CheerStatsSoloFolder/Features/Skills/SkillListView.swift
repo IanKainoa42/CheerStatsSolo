@@ -56,53 +56,81 @@ struct SkillListView: View {
     }
 
     private func quickLogHit(for skill: Skill) {
-        let repository = AttemptRepository(context: viewContext)
-
-        // Haptic feedback
+        // Haptic feedback immediately for responsiveness
         let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
         impactFeedback.impactOccurred()
 
-        // Log the attempt
-        if let attempt = repository.logAttempt(
-            for: skill,
-            outcome: "Hit",
-            date: Date(),
-            notes: nil,
-            source: "quick",
-            countDelta: 1
-        ) {
-            lastLoggedSkill = skill
-            lastLoggedAttempt = attempt
+        let skillID = skill.objectID
 
-            // Show undo banner
-            withAnimation {
-                showingUndo = true
+        PersistenceController.shared.container.performBackgroundTask { context in
+            // Re-fetch skill in background context
+            guard let backgroundSkill = try? context.existingObject(with: skillID) as? Skill else {
+                return
+            }
+
+            let repository = AttemptRepository(context: context)
+
+            // Log the attempt
+            if let attempt = repository.logAttempt(
+                for: backgroundSkill,
+                outcome: "Hit",
+                date: Date(),
+                notes: nil,
+                source: "quick",
+                countDelta: 1
+            ) {
+                let attemptID = attempt.objectID
+
+                DispatchQueue.main.async {
+                    // Re-fetch object on main thread to keep state valid for Undo
+                    if let mainAttempt = try? self.viewContext.existingObject(with: attemptID) as? Attempt {
+                        self.lastLoggedSkill = skill
+                        self.lastLoggedAttempt = mainAttempt
+
+                        // Show undo banner
+                        withAnimation {
+                            self.showingUndo = true
+                        }
+                    }
+                }
             }
         }
     }
 
     private func undoLastLog() {
         guard let attempt = lastLoggedAttempt else { return }
+        let attemptID = attempt.objectID
 
-        // Delete the attempt and reverse the stats
-        if let skill = attempt.skill {
-            skill.totalAttempts -= 1
-
-            // Reverse today's attempts count if applicable
-            if let date = attempt.date, Calendar.current.isDateInToday(date) {
-                skill.todayAttempts = max(0, skill.todayAttempts - 1)
-            }
-
-            if attempt.outcome == "Hit" {
-                skill.totalHits -= 1
-                skill.currentStreak = max(0, skill.currentStreak - 1)
-            }
+        // Dismiss banner immediately
+        withAnimation {
+            showingUndo = false
         }
-        viewContext.delete(attempt)
-        try? viewContext.save()
 
         lastLoggedAttempt = nil
         lastLoggedSkill = nil
+
+        PersistenceController.shared.container.performBackgroundTask { context in
+            guard let backgroundAttempt = try? context.existingObject(with: attemptID) as? Attempt else {
+                return
+            }
+
+            // Delete the attempt and reverse the stats
+            if let skill = backgroundAttempt.skill {
+                skill.totalAttempts -= 1
+
+                // Reverse today's attempts count if applicable
+                if let date = backgroundAttempt.date, Calendar.current.isDateInToday(date) {
+                    skill.todayAttempts = max(0, skill.todayAttempts - 1)
+                }
+
+                if backgroundAttempt.outcome == "Hit" {
+                    skill.totalHits -= 1
+                    skill.currentStreak = max(0, skill.currentStreak - 1)
+                }
+            }
+            context.delete(backgroundAttempt)
+            try? context.save()
+        }
     }
 
     private func showQuickActions(for skill: Skill) {
@@ -434,11 +462,11 @@ struct SkillHistoryList: View {
             let groupedModels = repository.getAttemptsGroupedByDay(for: backgroundSkill, limit: 500)
 
             // Sort keys in background to avoid main thread work
-            let sortedKeys = mappedGroups.keys.sorted(by: >)
+            let sortedKeys = groupedModels.keys.sorted(by: >)
 
             // Update UI on main thread
             DispatchQueue.main.async {
-                self.groupedAttempts = mappedGroups
+                self.groupedAttempts = groupedModels
                 self.sortedDays = sortedKeys
             }
         }
