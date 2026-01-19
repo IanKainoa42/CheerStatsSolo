@@ -64,13 +64,14 @@ def redact_text(text):
     pattern_high = r'((?:[?&\s]|^)(?:api_key|token|secret|password|access_token)=)([^&\s]+)'
     text = re.sub(pattern_high, r'\1***REDACTED***', text, flags=re.IGNORECASE)
 
-    # 2. Generic 'key' - strict URL param matching (?key= or &key=)
-    pattern_key = r'([?&]key=)([^&\s]+)'
+    # 2. Generic 'key' - strict URL param matching (?key= or &key= or start of string)
+    pattern_key = r'((?:[?&]|^)key=)([^&\s]+)'
     text = re.sub(pattern_key, r'\1***REDACTED***', text, flags=re.IGNORECASE)
 
     # We could add more patterns here, e.g. for Authorization headers if they appear in logs
     # Authorization: Bearer <token>
-    auth_pattern = r'(Authorization:\s*(?:Bearer|Basic)\s+)[^\s]+'
+    # Generalized to handle any scheme (Bearer, Basic, Digest, AWS, etc.)
+    auth_pattern = r'(Authorization:\s*[^\s]+\s+)[^\s]+'
     text = re.sub(auth_pattern, r'\1***REDACTED***', text, flags=re.IGNORECASE)
 
     return text
