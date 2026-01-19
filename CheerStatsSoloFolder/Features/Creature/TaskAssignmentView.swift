@@ -30,6 +30,7 @@ struct TaskAssignmentView: View {
                     .scaledToFit()
                     .frame(width: 120, height: 120)
                     .shadow(color: .white.opacity(0.3), radius: 20)
+                    .accessibilityHidden(true)
 
                 // Welcome text
                 VStack(spacing: 12) {
@@ -63,6 +64,8 @@ struct TaskAssignmentView: View {
                         .foregroundColor(.white)
                         .font(.body)
                         .focused($isTextFieldFocused)
+                        .accessibilityLabel("Task Name")
+                        .accessibilityHint("Enter the name of the skill you want to track")
                         .submitLabel(.done)
                         .onSubmit {
                             assignTask()
@@ -104,6 +107,7 @@ struct TaskAssignmentView: View {
                     .shadow(radius: 4)
                 }
                 .disabled(taskInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityHint(taskInput.isEmpty ? "Enter a task name to enable this button" : "Starts tracking your new skill")
                 .padding(.horizontal, 30)
                 .padding(.bottom, 40)
             }
