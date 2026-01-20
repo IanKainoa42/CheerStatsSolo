@@ -295,9 +295,8 @@ struct SkillRowView: View {
     }
 
     private func relativeTimeString(from date: Date) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        return formatter.localizedString(for: date, relativeTo: Date())
+        // OPTIMIZATION: Use shared formatter to avoid expensive instantiation per row
+        return Formatters.relativeDateTimeFormatter.localizedString(for: date, relativeTo: Date())
     }
 }
 
