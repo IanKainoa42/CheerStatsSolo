@@ -93,7 +93,7 @@ struct DashboardView: View {
                                         Text(attempt.skill?.name ?? "Unknown Skill")
                                             .font(.subheadline)
                                             .bold()
-                                        Text(attempt.date ?? Date(), style: .relative)
+                                        Text(Formatters.relativeDateTimeFormatter.localizedString(for: attempt.date ?? Date(), relativeTo: Date()))
                                             .font(.caption)
                                             .foregroundColor(.secondary)
                                     }
