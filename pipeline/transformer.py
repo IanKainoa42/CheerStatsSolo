@@ -1,6 +1,7 @@
 import pandas as pd
 import logging
 from datetime import datetime, timezone
+from pipeline.security import sanitize_csv_injection
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +43,18 @@ class Transformer:
         # 3. Map categories
         df['category'] = df['category'].map(self.category_mapping).fillna("Other")
 
+        # SECURITY: Sanitize for CSV Injection
+        # Apply to potential text fields that might be exported or displayed
+        # We process 'outcome' before mapping score, but valid outcomes (HIT, MISS, etc.)
+        # don't start with dangerous chars so they are unaffected.
+        text_cols = ['user_id', 'name', 'outcome', 'notes']
+        for col in text_cols:
+            if col in df.columns:
+                 df[col] = df[col].apply(sanitize_csv_injection)
+
         # 4. Calculate score based on outcome
+        # If 'outcome' was malicious (e.g. "+1"), it is now "'+1", which won't match mapping keys.
+        # This correctly results in 0.0 score.
         df['score'] = df['outcome'].map(self.outcome_score_mapping).fillna(0.0)
 
         # 5. Add 'difficulty' string description based on level (mock logic)
