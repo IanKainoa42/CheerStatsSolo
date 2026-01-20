@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// First-launch view to assign a task to the creature
 struct TaskAssignmentView: View {
@@ -67,9 +68,25 @@ struct TaskAssignmentView: View {
                         .accessibilityLabel("Task Name")
                         .accessibilityHint("Enter the name of the skill you want to track")
                         .submitLabel(.done)
+                        .onChange(of: taskInput) { newValue in
+                            if newValue.count > 100 {
+                                taskInput = String(newValue.prefix(100))
+                                let generator = UINotificationFeedbackGenerator()
+                                generator.notificationOccurred(.warning)
+                            }
+                        }
                         .onSubmit {
                             assignTask()
                         }
+
+                    // Character count
+                    HStack {
+                        Spacer()
+                        Text("\(taskInput.count)/100")
+                            .font(.caption)
+                            .foregroundColor(taskInput.count >= 100 ? .red : (taskInput.count > 80 ? .yellow : .white.opacity(0.5)))
+                            .accessibilityLabel("\(taskInput.count) of 100 characters")
+                    }
                 }
                 .padding(.horizontal, 30)
 
