@@ -75,3 +75,22 @@ def redact_text(text):
     text = re.sub(auth_pattern, r'\1***REDACTED***', text, flags=re.IGNORECASE)
 
     return text
+
+def sanitize_csv_injection(text):
+    """
+    Neutralizes potential CSV/Formula Injection attacks by prefixing
+    strings starting with dangerous characters (=, +, -, @) with a single quote.
+
+    This prevents spreadsheet software (Excel, Google Sheets) from executing
+    the cell content as a formula.
+    """
+    if not isinstance(text, str):
+        return text
+
+    # Dangerous start characters for CSV injection
+    dangerous_starts = ('=', '+', '-', '@')
+
+    if text.startswith(dangerous_starts):
+        return f"'{text}"
+
+    return text
