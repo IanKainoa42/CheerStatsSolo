@@ -184,6 +184,8 @@ struct ActiveLoggingView: View {
 
                     TextField("Add details (optional)...", text: $notes)
                         .textFieldStyle(RoundedBorderTextFieldStyle())
+                        .accessibilityLabel("Notes")
+                        .submitLabel(.done)
                         .onChange(of: notes) { newValue in
                             if newValue.count > 500 {
                                 notes = String(newValue.prefix(500))
