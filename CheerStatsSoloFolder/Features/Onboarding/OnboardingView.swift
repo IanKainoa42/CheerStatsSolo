@@ -15,7 +15,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "Hatch Your Companion",
-            description: "Assign a single focus skill to hatch your companion. Consistency fuels **evolution**, while accuracy shapes its **mood**.",
+            description: "Choose a **single focus skill** to hatch your companion. Consistency fuels **evolution**, while accuracy shapes its **mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
@@ -29,7 +29,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "Track & Grow",
-            description: "Log every attempt as a **Success**, **Partial**, or **Missed**. Monitor your streaks and activity history on your personal **Dashboard**.",
+            description: "Log every attempt as **SUCCESS**, **Partial**, or **Missed**. Monitor your streaks and activity history on your personal **Dashboard**.",
             imageName: "chart.bar.xaxis",
             color: .orange,
             isSystemImage: true
@@ -66,6 +66,9 @@ struct OnboardingView: View {
                         withAnimation {
                             currentPage += 1
                         }
+                        // Haptic feedback for page turn
+                        let generator = UIImpactFeedbackGenerator(style: .light)
+                        generator.impactOccurred()
                     } else {
                         completeOnboarding()
                     }
@@ -87,11 +90,16 @@ struct OnboardingView: View {
                         .padding(.horizontal)
                 }
                 .padding(.bottom, 20)
+                .buttonStyle(OnboardingButtonStyle())
             }
         }
     }
 
     private func completeOnboarding() {
+        // Haptic feedback for completion
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.success)
+
         withAnimation {
             hasSeenOnboarding = true
         }
@@ -154,6 +162,7 @@ struct OnboardingPageView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
                 .foregroundColor(.white)
+                .accessibilityAddTraits(.isHeader)
 
             // Using AttributedString for markdown parsing if needed, but Text supports markdown by default in SwiftUI
             Text(.init(page.description))
@@ -165,6 +174,16 @@ struct OnboardingPageView: View {
 
             Spacer()
         }
+    }
+}
+
+// Custom button style for retro feel
+struct OnboardingButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
+            .brightness(configuration.isPressed ? 0.1 : 0.0)
+            .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
     }
 }
 
