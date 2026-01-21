@@ -142,7 +142,7 @@ struct OnboardingPageView: View {
             // Icon with circle background
             ZStack {
                 Circle()
-                    .fill(page.color.opacity(0.1))
+                    .fill(page.color.opacity(0.2)) // Increased opacity for dark mode
                     .frame(width: 200, height: 200)
                     .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
                     .scaleEffect(isAnimating ? 1.05 : 1.0) // Gentle pulse
