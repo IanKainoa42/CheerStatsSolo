@@ -154,14 +154,12 @@ struct CreatureHabitatView: View {
 
     /// Update creature evolution stage and mood based on skill progress
     private func updateCreatureState() {
-        let taskName = assignedTaskName // Capture for async usage
+        let taskName = assignedTaskName
         guard !taskName.isEmpty else { return }
 
-        // OPTIMIZATION: Move Core Data fetches and calculations to background thread
-        // to prevent frame drops during creature state updates.
+        // Offload fetch to background context to prevent main thread hitches
         PersistenceController.shared.backgroundReadContext.perform {
             let context = PersistenceController.shared.backgroundReadContext
-
             let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
             fetchRequest.predicate = NSPredicate(format: "name == %@", taskName)
             fetchRequest.fetchLimit = 1
@@ -343,46 +341,54 @@ struct LogAttemptSheet: View {
     }
 
     private func logOutcome(_ outcome: String) {
-        // Find or create the skill for this task
-        let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
-        fetchRequest.predicate = NSPredicate(format: "name == %@", taskName)
-        fetchRequest.fetchLimit = 1
+        let currentTaskName = taskName
 
-        do {
-            let results = try viewContext.fetch(fetchRequest)
-            let skill: Skill
+        // Use background task to prevent main thread blocking during save
+        PersistenceController.shared.container.performBackgroundTask { context in
+            // Find or create the skill for this task
+            let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
+            fetchRequest.predicate = NSPredicate(format: "name == %@", currentTaskName)
+            fetchRequest.fetchLimit = 1
 
-            if let existingSkill = results.first {
-                skill = existingSkill
-            } else {
-                // Create new skill for this task
-                skill = Skill(context: viewContext)
-                skill.id = UUID()
-                skill.name = taskName
-                skill.category = "Task"
-                skill.currentStreak = 0
-                skill.bestStreak = 0
-                skill.level = 0
+            do {
+                let results = try context.fetch(fetchRequest)
+                let skill: Skill
+
+                if let existingSkill = results.first {
+                    skill = existingSkill
+                } else {
+                    // Create new skill for this task
+                    skill = Skill(context: context)
+                    skill.id = UUID()
+                    skill.name = currentTaskName
+                    skill.category = "Task"
+                    skill.currentStreak = 0
+                    skill.bestStreak = 0
+                    skill.level = 0
+                }
+
+                // Log the attempt
+                let repository = AttemptRepository(context: context)
+                repository.logAttempt(
+                    for: skill,
+                    outcome: outcome,
+                    date: Date(),
+                    notes: nil,
+                    source: "habitat",
+                    countDelta: 1
+                )
+
+                // Dispatch UI updates to main thread
+                DispatchQueue.main.async {
+                    // Haptic feedback
+                    let generator = UINotificationFeedbackGenerator()
+                    generator.notificationOccurred(outcome == "Hit" ? .success : .warning)
+
+                    dismiss()
+                }
+            } catch {
+                print("Error logging outcome: \(error)")
             }
-
-            // Log the attempt
-            // OPTIMIZATION: Use async logging to prevent UI stutter
-            AttemptRepository.logAttemptAsync(
-                skillObjectID: skill.objectID,
-                outcome: outcome,
-                date: Date(),
-                notes: nil,
-                source: "habitat",
-                countDelta: 1
-            )
-
-            // Haptic feedback
-            let generator = UINotificationFeedbackGenerator()
-            generator.notificationOccurred(outcome == "Hit" ? .success : .warning)
-
-            dismiss()
-        } catch {
-            print("Error logging outcome: \(error)")
         }
     }
 }
