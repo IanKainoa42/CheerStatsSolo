@@ -193,6 +193,14 @@ struct OnboardingPageView: View {
 
             Spacer()
         }
+        .onAppear {
+            withAnimation(
+                .easeInOut(duration: 2.0)
+                .repeatForever(autoreverses: true)
+            ) {
+                isAnimating = true
+            }
+        }
     }
 }
 
@@ -209,5 +217,6 @@ struct OnboardingButtonStyle: ButtonStyle {
 struct OnboardingView_Previews: PreviewProvider {
     static var previews: some View {
         OnboardingView()
+            .preferredColorScheme(.dark)
     }
 }
