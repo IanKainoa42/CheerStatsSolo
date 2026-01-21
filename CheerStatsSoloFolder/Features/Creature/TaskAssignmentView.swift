@@ -11,33 +11,56 @@ struct TaskAssignmentView: View {
 
     var body: some View {
         ZStack {
-            // Background
+            // Retro/Space Background
             LinearGradient(
                 colors: [
                     Color(red: 0.05, green: 0.1, blue: 0.15),
                     Color(red: 0.1, green: 0.15, blue: 0.2),
+                    Color(red: 0.05, green: 0.08, blue: 0.12),
                 ],
                 startPoint: .top,
                 endPoint: .bottom
             )
             .ignoresSafeArea()
 
+            // Starfield Effect
+            GeometryReader { proxy in
+                ForEach(0..<20) { i in
+                    Circle()
+                        .fill(Color.white.opacity(Double.random(in: 0.1...0.5)))
+                        .frame(width: CGFloat.random(in: 1...3))
+                        .position(
+                            x: CGFloat.random(in: 0...proxy.size.width),
+                            y: CGFloat.random(in: 0...proxy.size.height)
+                        )
+                }
+            }
+            .ignoresSafeArea()
+
             VStack(spacing: 30) {
                 Spacer()
 
-                // Creature
-                Image("SpriteCreature")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 120, height: 120)
-                    .shadow(color: .white.opacity(0.3), radius: 20)
-                    .accessibilityHidden(true)
+                // Creature with Glow
+                ZStack {
+                    Circle()
+                        .fill(Color.green.opacity(0.1))
+                        .frame(width: 180, height: 180)
+                        .blur(radius: 20)
+
+                    Image("SpriteCreature")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 120, height: 120)
+                        .shadow(color: .green.opacity(0.3), radius: 20)
+                }
+                .accessibilityHidden(true)
 
                 // Welcome text
                 VStack(spacing: 12) {
-                    Text("You have a new companion!")
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                    Text("COMPANION DETECTED")
+                        .font(.system(size: 24, weight: .black, design: .monospaced))
                         .foregroundColor(.white)
+                        .shadow(color: .green.opacity(0.5), radius: 5)
 
                     Text("This little creature's life depends on you.")
                         .font(.subheadline)
@@ -47,23 +70,23 @@ struct TaskAssignmentView: View {
 
                 // Task input
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("What task or skill are you trying to track?")
-                        .font(.headline)
+                    Text("MISSION OBJECTIVE:")
+                        .font(.system(.headline, design: .monospaced))
                         .foregroundColor(.white.opacity(0.9))
 
-                    TextField("e.g. Practice piano, Study Spanish, Exercise...", text: $taskInput)
+                    TextField("e.g. Practice piano, Study Spanish...", text: $taskInput)
                         .textFieldStyle(.plain)
                         .padding()
                         .background(
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(Color.white.opacity(0.1))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .strokeBorder(Color.white.opacity(0.2), lineWidth: 1)
-                                )
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(Color.white.opacity(0.05))
+                                RoundedRectangle(cornerRadius: 12)
+                                    .strokeBorder(Color.white.opacity(0.2), lineWidth: 1)
+                            }
                         )
                         .foregroundColor(.white)
-                        .font(.body)
+                        .font(.system(.body, design: .monospaced))
                         .focused($isTextFieldFocused)
                         .accessibilityLabel("Task Name")
                         .accessibilityHint("Enter the name of the skill you want to track")
@@ -83,7 +106,7 @@ struct TaskAssignmentView: View {
                     HStack {
                         Spacer()
                         Text("\(taskInput.count)/100")
-                            .font(.caption)
+                            .font(.system(.caption, design: .monospaced))
                             .foregroundColor(taskInput.count >= 100 ? .red : (taskInput.count > 80 ? .yellow : .white.opacity(0.5)))
                             .accessibilityLabel("\(taskInput.count) of 100 characters")
                     }
@@ -98,6 +121,7 @@ struct TaskAssignmentView: View {
                 .foregroundColor(.white.opacity(0.5))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 40)
+                .lineSpacing(4)
 
                 Spacer()
 
@@ -105,23 +129,29 @@ struct TaskAssignmentView: View {
                 Button(action: assignTask) {
                     HStack {
                         Image(systemName: "arrow.right.circle.fill")
-                        Text("Begin")
+                        Text("BEGIN SEQUENCE")
                     }
-                    .font(.headline)
+                    .font(.system(.headline, design: .monospaced))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding()
                     .background(
-                        LinearGradient(
-                            colors: taskInput.isEmpty
-                                ? [Color.gray.opacity(0.5), Color.gray.opacity(0.3)]
-                                : [Color.green, Color.green.opacity(0.7)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(
+                                    LinearGradient(
+                                        colors: taskInput.isEmpty
+                                            ? [Color.gray.opacity(0.5), Color.gray.opacity(0.3)]
+                                            : [Color.green, Color.green.opacity(0.7)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Color.white.opacity(0.2), lineWidth: 1)
+                        }
                     )
-                    .cornerRadius(12)
-                    .shadow(radius: 4)
+                    .shadow(color: taskInput.isEmpty ? .clear : .green.opacity(0.4), radius: 8, x: 0, y: 4)
                 }
                 .disabled(taskInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityHint(taskInput.isEmpty ? "Enter a task name to enable this button" : "Starts tracking your new skill")
