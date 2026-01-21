@@ -204,7 +204,8 @@ struct SkillRowView: View {
     // OPTIMIZATION: Use computed property instead of @State to avoid stale data
     // and remove unnecessary view updates.
     private var todayCount: Int {
-        guard let lastDate = skill.lastActiveDay, Calendar.current.isDateInToday(lastDate) else {
+        // Use shared calendar to avoid expensive copy operations
+        guard let lastDate = skill.lastActiveDay, Formatters.calendar.isDateInToday(lastDate) else {
             return 0
         }
         return Int(skill.todayAttempts)
@@ -480,9 +481,6 @@ struct SkillHistoryList: View {
 
             // Sort keys in background to avoid main thread work
             let sortedKeys = groupedModels.keys.sorted(by: >)
-
-            // OPTIMIZATION: Sort keys on background thread to prevent blocking main thread
-            let sortedKeys = mappedGroups.keys.sorted(by: >)
 
             // Update UI on main thread
             DispatchQueue.main.async {
