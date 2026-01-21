@@ -111,6 +111,8 @@ struct ActiveLoggingView: View {
     @Environment(\.managedObjectContext) private var viewContext
     var onChangeSkill: () -> Void
 
+    @FocusState private var isNotesFocused: Bool
+
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
@@ -193,6 +195,14 @@ struct ActiveLoggingView: View {
                         }
                 }
                 .padding(.horizontal)
+            }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    isNotesFocused = false
+                }
             }
         }
     }
