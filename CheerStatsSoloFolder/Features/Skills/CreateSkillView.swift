@@ -14,6 +14,10 @@ struct CreateSkillView: View {
     
     // Color options
     private let colorOptions: [Color] = [.blue, .green, .orange, .purple, .pink, .red, .yellow, .cyan]
+
+    init(initialName: String? = nil) {
+        _skillName = State(initialValue: initialName ?? "")
+    }
     
     var body: some View {
         NavigationView {

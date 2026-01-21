@@ -149,12 +149,14 @@ struct SkillListContent: View {
     @FetchRequest var skills: FetchedResults<Skill>
     let onTap: (Skill) -> Void
     let onLongPress: (Skill) -> Void
+    let searchText: String
 
     @Environment(\.managedObjectContext) private var viewContext
 
     init(
         searchText: String, onTap: @escaping (Skill) -> Void, onLongPress: @escaping (Skill) -> Void
     ) {
+        self.searchText = searchText
         let predicate =
             searchText.isEmpty
             ? nil
@@ -177,7 +179,7 @@ struct SkillListContent: View {
 
     var body: some View {
         if skills.isEmpty {
-            EmptySkillsView()
+            EmptySkillsView(searchText: searchText)
         } else {
             List {
                 ForEach(skills) { skill in
@@ -287,41 +289,71 @@ struct SkillRowView: View {
 }
 
 struct EmptySkillsView: View {
+    var searchText: String = ""
     @State private var showingCreateSkill = false
 
     var body: some View {
         VStack(spacing: 20) {
-            Image(systemName: "figure.run")
-                .font(.system(size: 60))
-                .foregroundColor(.secondary)
+            if !searchText.isEmpty {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 60))
+                    .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
 
-            Text("No Skills Yet")
-                .font(.title2)
-                .bold()
+                Text("No results for \"\(searchText)\"")
+                    .font(.title2)
+                    .bold()
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
 
-            Text("Create your first skill to start tracking your progress!")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
-
-            Button(action: {
-                showingCreateSkill = true
-            }) {
-                HStack {
-                    Image(systemName: "plus.circle.fill")
-                    Text("Create Your First Skill")
+                Button(action: {
+                    showingCreateSkill = true
+                }) {
+                    HStack {
+                        Image(systemName: "plus.circle.fill")
+                        Text("Create \"\(searchText)\"")
+                    }
+                    .font(.headline)
+                    .foregroundColor(.white)
+                    .padding()
+                    .background(Color.blue)
+                    .cornerRadius(12)
                 }
-                .font(.headline)
-                .foregroundColor(.white)
-                .padding()
-                .background(Color.blue)
-                .cornerRadius(12)
+                .accessibilityLabel("Create new skill named \(searchText)")
+            } else {
+                Image(systemName: "figure.run")
+                    .font(.system(size: 60))
+                    .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
+
+                Text("No Skills Yet")
+                    .font(.title2)
+                    .bold()
+
+                Text("Create your first skill to start tracking your progress!")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 40)
+
+                Button(action: {
+                    showingCreateSkill = true
+                }) {
+                    HStack {
+                        Image(systemName: "plus.circle.fill")
+                        Text("Create Your First Skill")
+                    }
+                    .font(.headline)
+                    .foregroundColor(.white)
+                    .padding()
+                    .background(Color.blue)
+                    .cornerRadius(12)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .sheet(isPresented: $showingCreateSkill) {
-            CreateSkillView()
+            CreateSkillView(initialName: searchText.isEmpty ? nil : searchText)
         }
     }
 }
