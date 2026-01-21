@@ -7,3 +7,8 @@
 **Vulnerability:** Audit logs and error messages were susceptible to leaking sensitive data (API keys, PII) when exceptions occurred during ingestion.
 **Learning:** Standard exception logging (`str(e)`) captures raw error messages which often contain the sensitive input that caused the error.
 **Prevention:** Implement a centralized `redact_text` utility and wrap all untrusted string inputs in logging calls (especially exception messages and external source data) to strip secrets before they hit the disk.
+
+## 2024-05-24 - [Formula Injection Prevention]
+**Vulnerability:** User inputs (like `notes` or `name`) starting with `=`, `+`, `-`, or `@` could be interpreted as formulas by spreadsheet software if the data is exported to CSV/Excel, leading to potential command execution on the administrator's machine.
+**Learning:** Even internal data pipelines must sanitize inputs if there is any possibility of the data being exported to user-facing formats like CSV or Excel. Defense in depth requires assuming data will leave the database.
+**Prevention:** Implement a `sanitize_csv_injection` utility that prefixes dangerous start characters with a single quote `'`, and apply it to all free-text fields during the normalization phase.

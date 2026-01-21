@@ -16,14 +16,14 @@
         <attribute name="totalHits" optional="YES" attributeType="Integer 32" defaultValueString="0" usesScalarValueType="YES"/>
         <attribute name="category" optional="YES" attributeType="String"/>
         <attribute name="color" optional="YES" attributeType="String"/>
-        <attribute name="currentStreak" optional="YES" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="currentStreak" optional="YES" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES" indexed="YES"/>
         <attribute name="difficulty" optional="YES" attributeType="String"/>
         <attribute name="emoji" optional="YES" attributeType="String"/>
         <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
         <attribute name="isPinned" optional="YES" attributeType="Boolean" usesScalarValueType="YES" indexed="YES"/>
         <attribute name="lastActiveDay" optional="YES" attributeType="Date" usesScalarValueType="NO" indexed="YES"/>
         <attribute name="level" optional="YES" attributeType="Integer 16" defaultValueString="0" usesScalarValueType="YES"/>
-        <attribute name="name" optional="YES" attributeType="String"/>
+        <attribute name="name" optional="YES" attributeType="String" indexed="YES"/>
         <relationship name="attempts" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="Attempt" inverseName="skill" inverseEntity="Attempt"/>
     </entity>
 </model>

@@ -32,7 +32,7 @@ struct DashboardView: View {
                                 .frame(width: 80, height: 80)
                                 .foregroundColor(.blue)
                             
-                            Text("Welcome to CheerStats!")
+                            Text("Welcome to CheerStats Solo!")
                                 .font(.title2)
                                 .bold()
                             
@@ -40,7 +40,7 @@ struct DashboardView: View {
                                 .multilineTextAlignment(.center)
                                 .foregroundColor(.secondary)
                             
-                            Text("Go to the 'Log' tab to begin.")
+                            Text("Close this dashboard and press 'A' to log.")
                                 .font(.callout)
                                 .foregroundColor(.blue)
                                 .padding()

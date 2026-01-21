@@ -198,8 +198,15 @@ struct SkillRowView: View {
     let onLongPress: () -> Void
 
     @Environment(\.managedObjectContext) private var viewContext
-    @State private var todayCount: Int = 0
-    @State private var lastLoggedTime: Date?
+
+    // OPTIMIZATION: Use computed property instead of @State to avoid stale data
+    // and remove unnecessary view updates.
+    private var todayCount: Int {
+        guard let lastDate = skill.lastActiveDay, Calendar.current.isDateInToday(lastDate) else {
+            return 0
+        }
+        return Int(skill.todayAttempts)
+    }
 
     var body: some View {
         Button(action: onTap) {
@@ -228,7 +235,7 @@ struct SkillRowView: View {
                         }
 
                         // Last logged time
-                        if let lastTime = lastLoggedTime {
+                        if let lastTime = skill.lastActiveDay {
                             Text(relativeTimeString(from: lastTime))
                                 .font(.caption)
                                 .foregroundColor(.secondary)
@@ -256,27 +263,6 @@ struct SkillRowView: View {
         .onLongPressGesture {
             onLongPress()
         }
-        .onAppear {
-            updateStats()
-        }
-        .onChange(of: skill.objectID) { _, _ in
-            updateStats()
-        }
-    }
-
-    private func updateStats() {
-        // OPTIMIZATION: Use cached `lastActiveDay` from Skill entity to avoid a fetch.
-        // We only fetch today's count if the last activity was actually today.
-
-        lastLoggedTime = skill.lastActiveDay
-
-        guard let lastDate = skill.lastActiveDay, Calendar.current.isDateInToday(lastDate) else {
-            todayCount = 0
-            return
-        }
-
-        // OPTIMIZATION: Use `todayAttempts` property to avoid a background fetch.
-        todayCount = Int(skill.todayAttempts)
     }
 
     private func colorFromString(_ colorString: String?) -> Color {
@@ -295,6 +281,7 @@ struct SkillRowView: View {
     }
 
     private func relativeTimeString(from date: Date) -> String {
+        // OPTIMIZATION: Use shared formatter to avoid expensive instantiation per row
         return Formatters.relativeDateTimeFormatter.localizedString(for: date, relativeTo: Date())
     }
 }
@@ -461,6 +448,9 @@ struct SkillHistoryList: View {
 
             // Sort keys in background to avoid main thread work
             let sortedKeys = groupedModels.keys.sorted(by: >)
+
+            // OPTIMIZATION: Sort keys on background thread to prevent blocking main thread
+            let sortedKeys = mappedGroups.keys.sorted(by: >)
 
             // Update UI on main thread
             DispatchQueue.main.async {
