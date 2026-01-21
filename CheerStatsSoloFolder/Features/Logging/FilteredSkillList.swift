@@ -48,6 +48,7 @@ struct FilteredSkillList: View {
                             Image(systemName: "flame.fill")
                                 .font(.caption)
                                 .foregroundColor(.orange)
+                                .accessibilityHidden(true)
                             Text("\(skill.currentStreak)")
                                 .font(.caption)
                                 .foregroundColor(.orange)
@@ -55,6 +56,18 @@ struct FilteredSkillList: View {
                     }
                 }
             }
+            // UX: Improve VoiceOver experience by combining elements into a single clear label
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                [
+                    skill.name ?? "Unknown Skill",
+                    skill.category,
+                    skill.currentStreak > 0 ? "Streak of \(skill.currentStreak)" : nil,
+                ]
+                .compactMap { $0 }
+                .joined(separator: ", ")
+            )
+            .accessibilityHint("Double tap to log attempts")
         }
     }
 }
