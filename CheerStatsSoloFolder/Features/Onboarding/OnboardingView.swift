@@ -92,13 +92,14 @@ struct OnboardingView: View {
                             )
                         )
                         .cornerRadius(12)
-                        .shadow(radius: 4)
+                        .shadow(color: pages[currentPage].color.opacity(0.5), radius: 8, x: 0, y: 4)
                         .padding(.horizontal)
                 }
                 .buttonStyle(OnboardingButtonStyle())
                 .padding(.bottom, 20)
             }
         }
+        .preferredColorScheme(.dark) // Force dark mode for onboarding
     }
 
     private func completeOnboarding() {
@@ -177,11 +178,12 @@ struct OnboardingPageView: View {
             Text(page.title)
                 .font(.system(size: 32, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
+                .foregroundColor(.white)
                 .padding(.horizontal)
                 .foregroundColor(.white)
                 .accessibilityAddTraits(.isHeader)
 
-            // Using AttributedString for markdown parsing if needed, but Text supports markdown by default in SwiftUI
+            // Markdown-enabled text description
             Text(.init(page.description))
                 .font(.body)
                 .multilineTextAlignment(.center)
