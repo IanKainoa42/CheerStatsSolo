@@ -137,6 +137,19 @@ class Transformer:
             if 'outcome' in row and isinstance(row['outcome'], str) and len(row['outcome']) > 20:
                  issues.append(f"Outcome too long ({len(row['outcome'])} chars). Max 20.")
 
+            # Validate other string fields for excessive length (DoS / Storage Bloat prevention)
+            if 'user_id' in row and isinstance(row['user_id'], str) and len(row['user_id']) > 100:
+                issues.append(f"User ID too long ({len(row['user_id'])} chars). Max 100.")
+
+            if 'name' in row and isinstance(row['name'], str) and len(row['name']) > 100:
+                issues.append(f"Skill name too long ({len(row['name'])} chars). Max 100.")
+
+            if 'category' in row and isinstance(row['category'], str) and len(row['category']) > 50:
+                issues.append(f"Category too long ({len(row['category'])} chars). Max 50.")
+
+            if 'outcome' in row and isinstance(row['outcome'], str) and len(row['outcome']) > 20:
+                issues.append(f"Outcome too long ({len(row['outcome'])} chars). Max 20.")
+
             if issues:
                 anomalies.append({"index": index, "row": row.to_dict(), "issues": issues})
             else:
