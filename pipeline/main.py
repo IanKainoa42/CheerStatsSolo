@@ -16,6 +16,7 @@ from pipeline.ingestor import Ingestor
 from pipeline.transformer import Transformer
 from pipeline.loader import Loader
 from pipeline.reporter import Reporter
+from pipeline.security import sanitize_pii, sanitize_for_logging, redact_text
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -32,35 +33,6 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 def init_db():
     Base.metadata.create_all(bind=engine)
-
-def sanitize_pii(row_data):
-    """
-    Redacts sensitive PII fields from a row dictionary.
-    Returns a new dictionary with redacted values.
-    """
-    safe_row = row_data.copy()
-    # Redact sensitive fields
-    if 'user_id' in safe_row:
-        safe_row['user_id'] = "***REDACTED***"
-    if 'notes' in safe_row:
-        safe_row['notes'] = "***REDACTED***"
-    if 'user' in safe_row:
-        safe_row['user'] = "***REDACTED***"
-    return safe_row
-
-def sanitize_for_logging(anomalies):
-    """
-    Sanitize anomaly data for logging to prevent PII leakage.
-    Returns a list of sanitized anomaly dictionaries.
-    """
-    sanitized = []
-    # Only process the first few for examples
-    for anomaly in anomalies[:3]:
-        safe_anomaly = anomaly.copy()
-        if 'row' in safe_anomaly:
-            safe_anomaly['row'] = sanitize_pii(safe_anomaly['row'])
-        sanitized.append(safe_anomaly)
-    return sanitized
 
 def run_pipeline():
     run_id = str(uuid.uuid4())
@@ -143,8 +115,10 @@ def run_pipeline():
         reporter.check_health()
 
     except Exception as e:
-        logger.error(f"Pipeline failed: {e}", exc_info=True)
-        loader.log_audit(run_id, "failed", 0, str(e))
+        # Redact any sensitive info in the exception message before logging
+        safe_error_msg = redact_text(str(e))
+        logger.error(f"Pipeline failed: {safe_error_msg}", exc_info=True)
+        loader.log_audit(run_id, "failed", 0, safe_error_msg)
         # Trigger critical alert here
 
 if __name__ == "__main__":
