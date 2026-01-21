@@ -191,6 +191,7 @@ struct ActiveLoggingView: View {
                         .onChange(of: notes) { newValue in
                             if newValue.count > 500 {
                                 notes = String(newValue.prefix(500))
+                                UINotificationFeedbackGenerator().notificationOccurred(.error)
                             }
                         }
                 }
