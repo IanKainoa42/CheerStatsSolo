@@ -21,8 +21,8 @@ struct OnboardingView: View {
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "TACTILE CONTROL",
-            description: "Clicky D-Pad. Haptic Buttons. A physical feel for your digital progress. Press **'A'** to Log, **'B'** for Stats.",
+            title: "Retro Tactile Control",
+            description: "Use the **D-Pad** to explore. Press **'A'** to log attempts and **'B'** to view your dashboard. Feel every click with haptic feedback.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
@@ -77,6 +77,10 @@ struct OnboardingView: View {
 
                 // Navigation Button
                 Button(action: {
+                    // Haptic Feedback
+                    let generator = UIImpactFeedbackGenerator(style: .medium)
+                    generator.impactOccurred()
+
                     if currentPage < pages.count - 1 {
                         triggerHaptic(style: .medium)
                         withAnimation {
@@ -106,13 +110,15 @@ struct OnboardingView: View {
                                     .stroke(Color.white.opacity(0.3), lineWidth: 1)
                             }
                         )
+                        .cornerRadius(12)
                         .shadow(color: pages[currentPage].color.opacity(0.5), radius: 8, x: 0, y: 4)
-                        .padding(.horizontal, 30)
+                        .padding(.horizontal)
                 }
                 .buttonStyle(OnboardingButtonStyle())
-                .padding(.bottom, 40)
+                .padding(.bottom, 20)
             }
         }
+        .preferredColorScheme(.dark) // Force dark mode for onboarding
     }
 
     private func completeOnboarding() {
@@ -152,9 +158,10 @@ struct OnboardingPageView: View {
             ZStack {
                 // Glow
                 Circle()
-                    .fill(page.color.opacity(0.2))
-                    .frame(width: 220, height: 220)
-                    .blur(radius: 20)
+                    .fill(page.color.opacity(0.2)) // Increased opacity for dark mode
+                    .frame(width: 200, height: 200)
+                    .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
+                    .scaleEffect(isAnimating ? 1.05 : 1.0) // Gentle pulse
 
                 // Ring
                 Circle()
@@ -195,12 +202,13 @@ struct OnboardingPageView: View {
             Text(page.title)
                 .font(.system(size: 28, weight: .black, design: .monospaced))
                 .multilineTextAlignment(.center)
+                .foregroundColor(.white)
                 .padding(.horizontal)
                 .foregroundColor(.white)
                 .shadow(color: page.color.opacity(0.5), radius: 5)
                 .accessibilityAddTraits(.isHeader)
 
-            // Description
+            // Markdown-enabled text description
             Text(.init(page.description))
                 .font(.body)
                 .multilineTextAlignment(.center)
@@ -209,6 +217,14 @@ struct OnboardingPageView: View {
                 .lineSpacing(6)
 
             Spacer()
+        }
+        .onAppear {
+            withAnimation(
+                .easeInOut(duration: 2.0)
+                .repeatForever(autoreverses: true)
+            ) {
+                isAnimating = true
+            }
         }
     }
 }
@@ -226,5 +242,6 @@ struct OnboardingButtonStyle: ButtonStyle {
 struct OnboardingView_Previews: PreviewProvider {
     static var previews: some View {
         OnboardingView()
+            .preferredColorScheme(.dark)
     }
 }

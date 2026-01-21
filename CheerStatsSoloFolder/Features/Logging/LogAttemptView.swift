@@ -111,6 +111,8 @@ struct ActiveLoggingView: View {
     @Environment(\.managedObjectContext) private var viewContext
     var onChangeSkill: () -> Void
 
+    @FocusState private var isNotesFocused: Bool
+
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
@@ -189,20 +191,27 @@ struct ActiveLoggingView: View {
                         .onChange(of: notes) { newValue in
                             if newValue.count > 500 {
                                 notes = String(newValue.prefix(500))
+                                UINotificationFeedbackGenerator().notificationOccurred(.error)
                             }
                         }
                 }
                 .padding(.horizontal)
             }
         }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    isNotesFocused = false
+                }
+            }
+        }
     }
 
     private func logOutcome(_ outcome: String) {
-        let repository = AttemptRepository(context: viewContext)
-        
-        // Use repository to log attempt - it handles counter and streak recalculation automatically
-        repository.logAttempt(
-            for: skill,
+        // Use repository to log attempt asynchronously to prevent main thread hitches
+        AttemptRepository.logAttemptAsync(
+            skillObjectID: skill.objectID,
             outcome: outcome,
             date: Date(),
             notes: notes.isEmpty ? nil : notes,
