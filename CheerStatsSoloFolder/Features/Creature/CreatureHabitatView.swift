@@ -73,7 +73,7 @@ struct CreatureHabitatView: View {
                     // Game Boy-style controls
                     GameBoyControlsView(
                         onDPadPress: { direction in
-                            moveCreature(direction: direction, in: geometry.size)
+                            moveCreature(direction: direction)
                         },
                         onAPress: {
                             showingLogSheet = true
@@ -125,23 +125,11 @@ struct CreatureHabitatView: View {
             // Random walk in a direction
             let randomDirection = Int.random(in: 0...3)
             let directions: [DPadDirection] = [.up, .down, .left, .right]
-
-            // Prefer a screen from the current window scene if available
-            let keyWindow = UIApplication.shared.connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .flatMap { $0.windows }
-                .first { $0.isKeyWindow }
-
-            if let screen = keyWindow?.windowScene?.screen {
-                moveCreature(direction: directions[randomDirection], in: screen.bounds.size)
-            } else {
-                // Fallback: use a neutral size; movement is in relative ratios so exact size is not critical
-                moveCreature(direction: directions[randomDirection], in: CGSize(width: 1, height: 1))
-            }
+            moveCreature(direction: directions[randomDirection])
         }
     }
 
-    private func moveCreature(direction: DPadDirection, in size: CGSize) {
+    private func moveCreature(direction: DPadDirection) {
         let step: CGFloat = 0.1
 
         withAnimation(.easeInOut(duration: 0.3)) {
@@ -166,30 +154,41 @@ struct CreatureHabitatView: View {
 
     /// Update creature evolution stage and mood based on skill progress
     private func updateCreatureState() {
-        guard !assignedTaskName.isEmpty else { return }
+        let taskName = assignedTaskName
+        guard !taskName.isEmpty else { return }
 
-        let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
-        fetchRequest.predicate = NSPredicate(format: "name == %@", assignedTaskName)
-        fetchRequest.fetchLimit = 1
+        // Offload fetch to background context to prevent main thread hitches
+        PersistenceController.shared.backgroundReadContext.perform {
+            let context = PersistenceController.shared.backgroundReadContext
+            let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
+            fetchRequest.predicate = NSPredicate(format: "name == %@", taskName)
+            fetchRequest.fetchLimit = 1
 
-        do {
-            let results = try viewContext.fetch(fetchRequest)
-            if let skill = results.first {
-                // Calculate evolution stage based on consecutive hits (streak)
-                let streak = Int(skill.currentStreak)
-                evolutionStage = calculateEvolutionStage(from: streak)
+            do {
+                let results = try context.fetch(fetchRequest)
+                if let skill = results.first {
+                    // Calculate evolution stage based on consecutive hits (streak)
+                    let streak = Int(skill.currentStreak)
+                    let newStage = Self.calculateEvolutionStage(from: streak)
 
-                // Calculate mood based on recent performance
-                mood = calculateMood(for: skill)
+                    // Calculate mood based on recent performance
+                    let newMood = Self.calculateMood(for: skill, context: context)
+
+                    // Update UI on main thread
+                    DispatchQueue.main.async {
+                        self.evolutionStage = newStage
+                        self.mood = newMood
+                    }
+                }
+            } catch {
+                print("Error fetching skill: \(error)")
             }
-        } catch {
-            print("Error fetching skill: \(error)")
         }
     }
 
     /// Calculate evolution stage from streak
     /// Stages: 0 (0-2), 1 (3-4), 2 (5-9), 3 (10-19), 4 (20-49), 5 (50+)
-    private func calculateEvolutionStage(from streak: Int) -> Int {
+    private static func calculateEvolutionStage(from streak: Int) -> Int {
         switch streak {
         case 0...2: return 0
         case 3...4: return 1
@@ -201,7 +200,7 @@ struct CreatureHabitatView: View {
     }
 
     /// Calculate mood based on recent skill performance
-    private func calculateMood(for skill: Skill) -> String {
+    private static func calculateMood(for skill: Skill, context: NSManagedObjectContext) -> String {
         // Check recent attempts to determine mood
         let fetchRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
         fetchRequest.predicate = NSPredicate(format: "skill == %@", skill)
@@ -209,7 +208,7 @@ struct CreatureHabitatView: View {
         fetchRequest.fetchLimit = 3
 
         do {
-            let recentAttempts = try viewContext.fetch(fetchRequest)
+            let recentAttempts = try context.fetch(fetchRequest)
             if recentAttempts.isEmpty {
                 return "neutral"
             }
@@ -342,46 +341,54 @@ struct LogAttemptSheet: View {
     }
 
     private func logOutcome(_ outcome: String) {
-        // Find or create the skill for this task
-        let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
-        fetchRequest.predicate = NSPredicate(format: "name == %@", taskName)
-        fetchRequest.fetchLimit = 1
+        let currentTaskName = taskName
 
-        do {
-            let results = try viewContext.fetch(fetchRequest)
-            let skill: Skill
+        // Use background task to prevent main thread blocking during save
+        PersistenceController.shared.container.performBackgroundTask { context in
+            // Find or create the skill for this task
+            let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
+            fetchRequest.predicate = NSPredicate(format: "name == %@", currentTaskName)
+            fetchRequest.fetchLimit = 1
 
-            if let existingSkill = results.first {
-                skill = existingSkill
-            } else {
-                // Create new skill for this task
-                skill = Skill(context: viewContext)
-                skill.id = UUID()
-                skill.name = taskName
-                skill.category = "Task"
-                skill.currentStreak = 0
-                skill.bestStreak = 0
-                skill.level = 0
+            do {
+                let results = try context.fetch(fetchRequest)
+                let skill: Skill
+
+                if let existingSkill = results.first {
+                    skill = existingSkill
+                } else {
+                    // Create new skill for this task
+                    skill = Skill(context: context)
+                    skill.id = UUID()
+                    skill.name = currentTaskName
+                    skill.category = "Task"
+                    skill.currentStreak = 0
+                    skill.bestStreak = 0
+                    skill.level = 0
+                }
+
+                // Log the attempt
+                let repository = AttemptRepository(context: context)
+                repository.logAttempt(
+                    for: skill,
+                    outcome: outcome,
+                    date: Date(),
+                    notes: nil,
+                    source: "habitat",
+                    countDelta: 1
+                )
+
+                // Dispatch UI updates to main thread
+                DispatchQueue.main.async {
+                    // Haptic feedback
+                    let generator = UINotificationFeedbackGenerator()
+                    generator.notificationOccurred(outcome == "Hit" ? .success : .warning)
+
+                    dismiss()
+                }
+            } catch {
+                print("Error logging outcome: \(error)")
             }
-
-            // Log the attempt
-            let repository = AttemptRepository(context: viewContext)
-            repository.logAttempt(
-                for: skill,
-                outcome: outcome,
-                date: Date(),
-                notes: nil,
-                source: "habitat",
-                countDelta: 1
-            )
-
-            // Haptic feedback
-            let generator = UINotificationFeedbackGenerator()
-            generator.notificationOccurred(outcome == "Hit" ? .success : .warning)
-
-            dismiss()
-        } catch {
-            print("Error logging outcome: \(error)")
         }
     }
 }

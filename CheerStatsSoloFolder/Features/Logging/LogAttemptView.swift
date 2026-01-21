@@ -122,6 +122,7 @@ struct ActiveLoggingView: View {
                     .scaledToFit()
                     .frame(height: 60)
                     .padding(.top, 8)
+                    .accessibilityHidden(true)
 
                 // Neon Scoreboard - Now reads directly from the skill
                 NeonTallyView(
@@ -170,15 +171,28 @@ struct ActiveLoggingView: View {
                 .padding(.horizontal)
 
                 // Notes
-                VStack(alignment: .leading) {
-                    Text("Notes")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .padding(.leading, 4)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Notes")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        Text("\(notes.count)/500")
+                            .font(.caption2)
+                            .foregroundColor(notes.count > 450 ? .red : .secondary)
+                            .accessibilityLabel("\(notes.count) of 500 characters")
+                    }
+                    .padding(.horizontal, 4)
 
                     TextField("Add details (optional)...", text: $notes)
                         .textFieldStyle(RoundedBorderTextFieldStyle())
-                        .focused($isNotesFocused)
+                        .accessibilityLabel("Notes")
+                        .submitLabel(.done)
+                        .onChange(of: notes) { newValue in
+                            if newValue.count > 500 {
+                                notes = String(newValue.prefix(500))
+                            }
+                        }
                 }
                 .padding(.horizontal)
             }
