@@ -111,6 +111,8 @@ struct ActiveLoggingView: View {
     @Environment(\.managedObjectContext) private var viewContext
     var onChangeSkill: () -> Void
 
+    @FocusState private var isNotesFocused: Bool
+
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
@@ -120,6 +122,7 @@ struct ActiveLoggingView: View {
                     .scaledToFit()
                     .frame(height: 60)
                     .padding(.top, 8)
+                    .accessibilityHidden(true)
 
                 // Neon Scoreboard - Now reads directly from the skill
                 NeonTallyView(
@@ -183,6 +186,8 @@ struct ActiveLoggingView: View {
 
                     TextField("Add details (optional)...", text: $notes)
                         .textFieldStyle(RoundedBorderTextFieldStyle())
+                        .accessibilityLabel("Notes")
+                        .submitLabel(.done)
                         .onChange(of: notes) { newValue in
                             if newValue.count > 500 {
                                 notes = String(newValue.prefix(500))
@@ -190,6 +195,14 @@ struct ActiveLoggingView: View {
                         }
                 }
                 .padding(.horizontal)
+            }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    isNotesFocused = false
+                }
             }
         }
     }
