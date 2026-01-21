@@ -19,6 +19,7 @@ struct AttemptRepository {
     ///   - notes: Optional user-provided notes.
     ///   - source: The origin of the log (e.g., "manual", "import").
     ///   - countDelta: The number of attempts this log represents (typically 1).
+    ///   - performSave: Whether to save the context immediately. Defaults to true.
     /// - Returns: The newly created `Attempt` object, or `nil` on failure.
     @discardableResult
     func logAttempt(
@@ -27,17 +28,96 @@ struct AttemptRepository {
         date: Date,
         notes: String?,
         source: String,
-        countDelta: Int
+        countDelta: Int,
+        performSave: Bool = true
     ) -> Attempt? {
+        // Use the internal helper to perform the logic
+        let newAttempt = Self.performLogLogic(
+            context: context,
+            skill: skill,
+            outcome: outcome,
+            date: date,
+            notes: notes,
+            source: source,
+            countDelta: countDelta
+        )
+
+        if performSave {
+            do {
+                try context.save()
+            } catch {
+                let nsError = error as NSError
+                print("Unresolved error \(nsError), \(nsError.userInfo)")
+                context.rollback()
+                return nil
+            }
+        }
+
+        return newAttempt
+    }
+
+    /// Logs a new attempt asynchronously on a background context to prevent main thread hangs.
+    ///
+    /// - Parameters:
+    ///   - skillObjectID: The `NSManagedObjectID` of the skill.
+    ///   - outcome: The result of the attempt.
+    ///   - date: The timestamp of the attempt.
+    ///   - notes: Optional user-provided notes.
+    ///   - source: The origin of the log.
+    ///   - countDelta: The number of attempts this log represents.
+    ///   - completion: Optional closure called on the main thread after completion.
+    static func logAttemptAsync(
+        skillObjectID: NSManagedObjectID,
+        outcome: String,
+        date: Date,
+        notes: String?,
+        source: String,
+        countDelta: Int,
+        completion: (() -> Void)? = nil
+    ) {
+        PersistenceController.shared.container.performBackgroundTask { backgroundContext in
+            backgroundContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+
+            do {
+                if let skill = try backgroundContext.existingObject(with: skillObjectID) as? Skill {
+                    Self.performLogLogic(
+                        context: backgroundContext,
+                        skill: skill,
+                        outcome: outcome,
+                        date: date,
+                        notes: notes,
+                        source: source,
+                        countDelta: countDelta
+                    )
+
+                    try backgroundContext.save()
+                }
+            } catch {
+                print("Error logging attempt async: \(error)")
+            }
+
+            if let completion = completion {
+                DispatchQueue.main.async {
+                    completion()
+                }
+            }
+        }
+    }
+
+    /// Internal helper containing the core business logic for logging an attempt.
+    /// This ensures consistency between sync and async versions.
+    private static func performLogLogic(
+        context: NSManagedObjectContext,
+        skill: Skill,
+        outcome: String,
+        date: Date,
+        notes: String?,
+        source: String,
+        countDelta: Int
+    ) -> Attempt {
         // SECURITY: Input Validation
-        // 1. Truncate notes to prevent database bloat and ensure consistency with UI limits
         let safeNotes = notes.map { String($0.prefix(500)) }
-
-        // 2. Validate and truncate source to prevent ingestion of malicious long strings
         let safeSource = String(source.prefix(50))
-
-        // 3. Validate outcome length to ensure data integrity
-        // While we expect specific strings (Hit, Bobble, etc.), truncating protects against unexpected massive inputs
         let safeOutcome = String(outcome.prefix(20))
 
         let newAttempt = Attempt(context: context)
@@ -48,16 +128,13 @@ struct AttemptRepository {
         newAttempt.source = safeSource
         newAttempt.skill = skill
 
-        // --- CRITICAL PERFORMANCE UPDATE ---
         // Increment the cached counters on the Skill entity directly
-        // instead of relying on expensive re-counts later.
         skill.totalAttempts += Int32(countDelta)
         if outcome == "Hit" {
             skill.totalHits += Int32(countDelta)
         }
 
         // Update streak logic
-        // (This logic should be reviewed to ensure it's correct)
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         let lastDay = skill.lastActiveDay.map { calendar.startOfDay(for: $0) }
@@ -89,17 +166,7 @@ struct AttemptRepository {
         // Mark the last active day
         skill.lastActiveDay = date
 
-        do {
-            try context.save()
-            return newAttempt
-        } catch {
-            let nsError = error as NSError
-            // In a real app, use a proper logging framework
-            print("Unresolved error \(nsError), \(nsError.userInfo)")
-            // To prevent data corruption, roll back the context
-            context.rollback()
-            return nil
-        }
+        return newAttempt
     }
 
     /// Returns the number of attempts for a skill today.

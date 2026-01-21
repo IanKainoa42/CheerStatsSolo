@@ -17,3 +17,7 @@
 ## 2024-05-27 - [Input Limit Feedback]
 **Learning:** Text fields with silent character truncation cause user frustration and confusion when the limit is reached without warning.
 **Action:** Always pair hard character limits with a visible "X/Y" counter and triggered haptic feedback (e.g., `UINotificationFeedbackGenerator(.warning)`) when the limit is hit.
+
+## 2026-01-02 - [Empty Search as Action]
+**Learning:** When a search yields no results, users often want to create the item they were looking for. A static "No results" message is a dead end.
+**Action:** Transform empty search states into actionable "Create [Search Term]" buttons to reduce friction and save user input.
