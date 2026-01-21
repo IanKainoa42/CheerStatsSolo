@@ -13,3 +13,7 @@
 ## 2024-05-26 - [Streamlined Onboarding Navigation]
 **Learning:** Decorative images in onboarding flows create noise for screen reader users, delaying access to critical value proposition text.
 **Action:** Apply `.accessibilityHidden(true)` to decorative illustrations and use `.accessibilityAddTraits(.isHeader)` on page titles to allow rapid navigation via headings.
+
+## 2024-05-27 - [Input Limit Feedback]
+**Learning:** Text fields with silent character truncation cause user frustration and confusion when the limit is reached without warning.
+**Action:** Always pair hard character limits with a visible "X/Y" counter and triggered haptic feedback (e.g., `UINotificationFeedbackGenerator(.warning)`) when the limit is hit.
