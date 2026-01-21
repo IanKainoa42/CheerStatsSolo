@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 import json
 import logging
+from pipeline.security import redact_text
 
 logger = logging.getLogger(__name__)
 
@@ -29,8 +30,10 @@ class Ingestor:
                 data = self._fetch_from_source_with_retry(source, date)
                 all_data.extend(data)
             except Exception as e:
-                logger.error(f"Failed to fetch from {source}: {e}")
-                errors.append(f"{source}: {str(e)}")
+                safe_source = redact_text(str(source))
+                safe_error = redact_text(str(e))
+                logger.error(f"Failed to fetch from {safe_source}: {safe_error}")
+                errors.append(f"{safe_source}: {safe_error}")
 
         return all_data, errors
 

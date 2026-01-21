@@ -48,6 +48,7 @@ struct FilteredSkillList: View {
                             Image(systemName: "flame.fill")
                                 .font(.caption)
                                 .foregroundColor(.orange)
+                                .accessibilityHidden(true)
                             Text("\(skill.currentStreak)")
                                 .font(.caption)
                                 .foregroundColor(.orange)

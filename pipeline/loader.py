@@ -3,6 +3,7 @@ from sqlalchemy import select, func, and_
 from pipeline.models import Skill, Attempt, DailyAggregate, IngestionAudit
 import logging
 from datetime import datetime, timedelta, timezone
+from pipeline.security import redact_text
 
 logger = logging.getLogger(__name__)
 
@@ -169,7 +170,7 @@ class Loader:
                 run_id=run_id,
                 status=status,
                 records_processed=records_processed,
-                errors=str(errors) if errors else None
+                errors=redact_text(str(errors)) if errors else None
             )
             session.add(audit)
             session.commit()
