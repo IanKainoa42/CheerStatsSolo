@@ -109,7 +109,7 @@ class Loader:
             logger.info(f"Processed {len(df)} records.")
         except Exception as e:
             session.rollback()
-            logger.error(f"Error loading data: {e}")
+            logger.error(f"Error loading data: {redact_text(str(e))}")
             raise
         finally:
             session.close()
@@ -158,7 +158,7 @@ class Loader:
 
         except Exception as e:
             session.rollback()
-            logger.error(f"Error updating aggregates: {e}")
+            logger.error(f"Error updating aggregates: {redact_text(str(e))}")
             raise
         finally:
             session.close()
@@ -175,7 +175,7 @@ class Loader:
             session.add(audit)
             session.commit()
         except Exception as e:
-            logger.error(f"Failed to write audit log: {e}")
+            logger.error(f"Failed to write audit log: {redact_text(str(e))}")
             session.rollback()
         finally:
             session.close()
