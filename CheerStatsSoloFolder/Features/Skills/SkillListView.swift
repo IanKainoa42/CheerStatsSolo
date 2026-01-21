@@ -56,47 +56,81 @@ struct SkillListView: View {
     }
 
     private func quickLogHit(for skill: Skill) {
-        let repository = AttemptRepository(context: viewContext)
-
-        // Haptic feedback
+        // Haptic feedback immediately for responsiveness
         let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
         impactFeedback.impactOccurred()
 
-        // Log the attempt
-        if let attempt = repository.logAttempt(
-            for: skill,
-            outcome: "Hit",
-            date: Date(),
-            notes: nil,
-            source: "quick",
-            countDelta: 1
-        ) {
-            lastLoggedSkill = skill
-            lastLoggedAttempt = attempt
+        let skillID = skill.objectID
 
-            // Show undo banner
-            withAnimation {
-                showingUndo = true
+        PersistenceController.shared.container.performBackgroundTask { context in
+            // Re-fetch skill in background context
+            guard let backgroundSkill = try? context.existingObject(with: skillID) as? Skill else {
+                return
+            }
+
+            let repository = AttemptRepository(context: context)
+
+            // Log the attempt
+            if let attempt = repository.logAttempt(
+                for: backgroundSkill,
+                outcome: "Hit",
+                date: Date(),
+                notes: nil,
+                source: "quick",
+                countDelta: 1
+            ) {
+                let attemptID = attempt.objectID
+
+                DispatchQueue.main.async {
+                    // Re-fetch object on main thread to keep state valid for Undo
+                    if let mainAttempt = try? self.viewContext.existingObject(with: attemptID) as? Attempt {
+                        self.lastLoggedSkill = skill
+                        self.lastLoggedAttempt = mainAttempt
+
+                        // Show undo banner
+                        withAnimation {
+                            self.showingUndo = true
+                        }
+                    }
+                }
             }
         }
     }
 
     private func undoLastLog() {
         guard let attempt = lastLoggedAttempt else { return }
+        let attemptID = attempt.objectID
 
-        // Delete the attempt and reverse the stats
-        if let skill = attempt.skill {
-            skill.totalAttempts -= 1
-            if attempt.outcome == "Hit" {
-                skill.totalHits -= 1
-                skill.currentStreak = max(0, skill.currentStreak - 1)
-            }
+        // Dismiss banner immediately
+        withAnimation {
+            showingUndo = false
         }
-        viewContext.delete(attempt)
-        try? viewContext.save()
 
         lastLoggedAttempt = nil
         lastLoggedSkill = nil
+
+        PersistenceController.shared.container.performBackgroundTask { context in
+            guard let backgroundAttempt = try? context.existingObject(with: attemptID) as? Attempt else {
+                return
+            }
+
+            // Delete the attempt and reverse the stats
+            if let skill = backgroundAttempt.skill {
+                skill.totalAttempts -= 1
+
+                // Reverse today's attempts count if applicable
+                if let date = backgroundAttempt.date, Calendar.current.isDateInToday(date) {
+                    skill.todayAttempts = max(0, skill.todayAttempts - 1)
+                }
+
+                if backgroundAttempt.outcome == "Hit" {
+                    skill.totalHits -= 1
+                    skill.currentStreak = max(0, skill.currentStreak - 1)
+                }
+            }
+            context.delete(backgroundAttempt)
+            try? context.save()
+        }
     }
 
     private func showQuickActions(for skill: Skill) {
@@ -126,16 +160,16 @@ struct SkillListContent: View {
             ? nil
             : NSPredicate(format: "name CONTAINS[cd] %@", searchText)
 
-        _skills = FetchRequest(
-            entity: Skill.entity(),
-            sortDescriptors: [
-                NSSortDescriptor(keyPath: \Skill.isPinned, ascending: false),
-                NSSortDescriptor(keyPath: \Skill.lastActiveDay, ascending: false),
-                NSSortDescriptor(keyPath: \Skill.name, ascending: true),
-            ],
-            predicate: predicate,
-            animation: .default
-        )
+        let request = NSFetchRequest<Skill>(entityName: "Skill")
+        request.sortDescriptors = [
+            NSSortDescriptor(keyPath: \Skill.isPinned, ascending: false),
+            NSSortDescriptor(keyPath: \Skill.lastActiveDay, ascending: false),
+            NSSortDescriptor(keyPath: \Skill.name, ascending: true),
+        ]
+        request.predicate = predicate
+        request.fetchBatchSize = 20
+
+        _skills = FetchRequest(fetchRequest: request, animation: .default)
 
         self.onTap = onTap
         self.onLongPress = onLongPress
@@ -164,8 +198,15 @@ struct SkillRowView: View {
     let onLongPress: () -> Void
 
     @Environment(\.managedObjectContext) private var viewContext
-    @State private var todayCount: Int = 0
-    @State private var lastLoggedTime: Date?
+
+    // OPTIMIZATION: Use computed property instead of @State to avoid stale data
+    // and remove unnecessary view updates.
+    private var todayCount: Int {
+        guard let lastDate = skill.lastActiveDay, Calendar.current.isDateInToday(lastDate) else {
+            return 0
+        }
+        return Int(skill.todayAttempts)
+    }
 
     var body: some View {
         Button(action: onTap) {
@@ -194,7 +235,7 @@ struct SkillRowView: View {
                         }
 
                         // Last logged time
-                        if let lastTime = lastLoggedTime {
+                        if let lastTime = skill.lastActiveDay {
                             Text(relativeTimeString(from: lastTime))
                                 .font(.caption)
                                 .foregroundColor(.secondary)
@@ -222,43 +263,6 @@ struct SkillRowView: View {
         .onLongPressGesture {
             onLongPress()
         }
-        .onAppear {
-            updateStats()
-        }
-        .onChange(of: skill.objectID) { _, _ in
-            updateStats()
-        }
-    }
-
-    private func updateStats() {
-        // OPTIMIZATION: Use cached `lastActiveDay` from Skill entity to avoid a fetch.
-        // We only fetch today's count if the last activity was actually today.
-
-        lastLoggedTime = skill.lastActiveDay
-
-        guard let lastDate = skill.lastActiveDay, Calendar.current.isDateInToday(lastDate) else {
-            todayCount = 0
-            return
-        }
-
-        // Perform fetch on background thread to prevent scrolling hitches
-        let objectID = skill.objectID
-        // Use the shared background context to avoid overhead of creating new contexts
-        PersistenceController.shared.backgroundReadContext.perform {
-            let context = PersistenceController.shared.backgroundReadContext
-            let repository = AttemptRepository(context: context)
-
-            // We must fetch the skill in the background context
-            guard let backgroundSkill = try? context.existingObject(with: objectID) as? Skill else {
-                return
-            }
-
-            let count = repository.getTodayAttemptCount(for: backgroundSkill)
-
-            DispatchQueue.main.async {
-                self.todayCount = count
-            }
-        }
     }
 
     private func colorFromString(_ colorString: String?) -> Color {
@@ -277,9 +281,8 @@ struct SkillRowView: View {
     }
 
     private func relativeTimeString(from date: Date) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        return formatter.localizedString(for: date, relativeTo: Date())
+        // OPTIMIZATION: Use shared formatter to avoid expensive instantiation per row
+        return Formatters.relativeDateTimeFormatter.localizedString(for: date, relativeTo: Date())
     }
 }
 
@@ -379,25 +382,16 @@ struct StatCard: View {
     }
 }
 
-/// A lightweight model for displaying attempts in the UI without holding Managed Objects on non-view threads
-struct AttemptDisplayModel: Identifiable {
-    let id: UUID
-    let date: Date
-    let outcome: String
-    let notes: String?
-}
-
 struct SkillHistoryList: View {
     @ObservedObject var skill: Skill
     @Environment(\.managedObjectContext) private var viewContext
 
     // Updated to use the display model
     @State private var groupedAttempts: [Date: [AttemptDisplayModel]] = [:]
+    @State private var sortedDays: [Date] = []
 
     var body: some View {
         LazyVStack {
-            let sortedDays = groupedAttempts.keys.sorted(by: >)
-
             ForEach(sortedDays, id: \.self) { day in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(day, style: .date)
@@ -449,26 +443,16 @@ struct SkillHistoryList: View {
             }
 
             // OPTIMIZATION: Limit to recent 500 attempts to prevent hanging on detail view while preserving reasonable history
-            // Fetch attempts (these are managed objects in background context)
-            let attemptsDict = repository.getAttemptsGroupedByDay(for: backgroundSkill, limit: 500)
+            // Repository now returns lightweight display models directly using optimized dictionary fetch
+            let groupedModels = repository.getAttemptsGroupedByDay(for: backgroundSkill, limit: 500)
 
-            // Map to display models (thread-safe structs)
-            var mappedGroups: [Date: [AttemptDisplayModel]] = [:]
-
-            for (date, attempts) in attemptsDict {
-                mappedGroups[date] = attempts.map { attempt in
-                    AttemptDisplayModel(
-                        id: attempt.id ?? UUID(),
-                        date: attempt.date ?? Date(),
-                        outcome: attempt.outcome ?? "-",
-                        notes: attempt.notes
-                    )
-                }
-            }
+            // Sort keys in background to avoid main thread work
+            let sortedKeys = groupedModels.keys.sorted(by: >)
 
             // Update UI on main thread
             DispatchQueue.main.async {
-                self.groupedAttempts = mappedGroups
+                self.groupedAttempts = groupedModels
+                self.sortedDays = sortedKeys
             }
         }
     }

@@ -29,15 +29,23 @@ struct AttemptRepository {
         source: String,
         countDelta: Int
     ) -> Attempt? {
-        // SECURITY: Truncate notes to prevent database bloat and ensure consistency with UI limits
+        // SECURITY: Input Validation
+        // 1. Truncate notes to prevent database bloat and ensure consistency with UI limits
         let safeNotes = notes.map { String($0.prefix(500)) }
+
+        // 2. Validate and truncate source to prevent ingestion of malicious long strings
+        let safeSource = String(source.prefix(50))
+
+        // 3. Validate outcome length to ensure data integrity
+        // While we expect specific strings (Hit, Bobble, etc.), truncating protects against unexpected massive inputs
+        let safeOutcome = String(outcome.prefix(20))
 
         let newAttempt = Attempt(context: context)
         newAttempt.id = UUID()
         newAttempt.date = date
-        newAttempt.outcome = outcome
+        newAttempt.outcome = safeOutcome
         newAttempt.notes = safeNotes
-        newAttempt.source = source
+        newAttempt.source = safeSource
         newAttempt.skill = skill
 
         // --- CRITICAL PERFORMANCE UPDATE ---
@@ -53,6 +61,14 @@ struct AttemptRepository {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         let lastDay = skill.lastActiveDay.map { calendar.startOfDay(for: $0) }
+
+        // Update today's attempt count
+        if let lastDay = lastDay, calendar.isDate(today, inSameDayAs: lastDay) {
+            skill.todayAttempts += Int32(countDelta)
+        } else {
+            // Reset count if it's a new day
+            skill.todayAttempts = Int32(countDelta)
+        }
 
         if outcome == "Hit" {
             if let lastDay = lastDay, calendar.isDate(today, inSameDayAs: lastDay) {
@@ -119,23 +135,38 @@ struct AttemptRepository {
     }
 
     /// Returns attempts for a skill grouped by day (start of day).
-    func getAttemptsGroupedByDay(for skill: Skill, limit: Int? = nil) -> [Date: [Attempt]] {
-        let request: NSFetchRequest<Attempt> = Attempt.fetchRequest()
+    /// Optimized to return lightweight models and perform grouping efficiently.
+    func getAttemptsGroupedByDay(for skill: Skill, limit: Int? = nil) -> [Date: [AttemptDisplayModel]] {
+        let request: NSFetchRequest<NSFetchRequestResult> = Attempt.fetchRequest()
         request.predicate = NSPredicate(format: "skill == %@", skill)
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)]
+        request.resultType = .dictionaryResultType
+
+        // Fetch only necessary properties to avoid overhead
+        request.propertiesToFetch = ["id", "date", "outcome", "notes"]
 
         if let limit = limit {
             request.fetchLimit = limit
         }
 
         do {
-            let attempts = try context.fetch(request)
+            let results = try context.fetch(request) as? [[String: Any]] ?? []
             let calendar = Calendar.current
 
+            // Convert to lightweight models
+            let models: [AttemptDisplayModel] = results.compactMap { dict in
+                guard let id = dict["id"] as? UUID,
+                      let date = dict["date"] as? Date,
+                      let outcome = dict["outcome"] as? String else {
+                    return nil
+                }
+                let notes = dict["notes"] as? String
+                return AttemptDisplayModel(id: id, date: date, outcome: outcome, notes: notes)
+            }
+
             // Group by start of day
-            let grouped = Dictionary(grouping: attempts) { (attempt: Attempt) -> Date in
-                guard let date = attempt.date else { return Date.distantPast }
-                return calendar.startOfDay(for: date)
+            let grouped = Dictionary(grouping: models) { (model: AttemptDisplayModel) -> Date in
+                return calendar.startOfDay(for: model.date)
             }
             return grouped
         } catch {

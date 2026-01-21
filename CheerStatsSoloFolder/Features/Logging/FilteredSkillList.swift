@@ -56,16 +56,18 @@ struct FilteredSkillList: View {
                     }
                 }
             }
+            // UX: Improve VoiceOver experience by combining elements into a single clear label
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(
                 [
-                    skill.name ?? "Unknown",
+                    skill.name ?? "Unknown Skill",
                     skill.category,
-                    skill.currentStreak > 0 ? "\(skill.currentStreak) streak" : nil,
+                    skill.currentStreak > 0 ? "Streak of \(skill.currentStreak)" : nil,
                 ]
                 .compactMap { $0 }
                 .joined(separator: ", ")
             )
-            .accessibilityHint("Double tap to select this skill")
+            .accessibilityHint("Double tap to log attempts")
         }
     }
 }
