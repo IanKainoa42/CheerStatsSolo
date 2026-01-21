@@ -4,6 +4,6 @@
 **Learning:** This journal tracks critical performance learnings.
 **Action:** Consult before starting optimizations.
 
-## 2024-05-24 - Main Thread Sorting
-**Learning:** Found data sorting operations happening inside `DispatchQueue.main.async` blocks. This blocks the main thread unnecessarily when the data is already available in a background thread.
-**Action:** Always perform sorting and data processing in the background context before dispatching to the main thread for UI updates.
+## 2024-05-23 - Shared Formatter Pattern
+**Learning:** `RelativeDateTimeFormatter` instantiation is expensive. `SkillRowView` was instantiating it per row. The memory suggested `Formatters.relativeDateTimeFormatter` existed, but it didn't. This indicates a gap between "expected" architecture and actual code.
+**Action:** When `RelativeDateTimeFormatter` is needed in a loop/list (and `Text(style: .relative)` isn't suitable), always check for or create a static shared instance in `Core/Utilities/Formatters.swift`.
