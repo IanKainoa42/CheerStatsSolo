@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// First-launch view to assign a task to the creature
 struct TaskAssignmentView: View {
@@ -30,6 +31,7 @@ struct TaskAssignmentView: View {
                     .scaledToFit()
                     .frame(width: 120, height: 120)
                     .shadow(color: .white.opacity(0.3), radius: 20)
+                    .accessibilityHidden(true)
 
                 // Welcome text
                 VStack(spacing: 12) {
@@ -63,10 +65,28 @@ struct TaskAssignmentView: View {
                         .foregroundColor(.white)
                         .font(.body)
                         .focused($isTextFieldFocused)
+                        .accessibilityLabel("Task Name")
+                        .accessibilityHint("Enter the name of the skill you want to track")
                         .submitLabel(.done)
+                        .onChange(of: taskInput) { newValue in
+                            if newValue.count > 100 {
+                                taskInput = String(newValue.prefix(100))
+                                let generator = UINotificationFeedbackGenerator()
+                                generator.notificationOccurred(.warning)
+                            }
+                        }
                         .onSubmit {
                             assignTask()
                         }
+
+                    // Character count
+                    HStack {
+                        Spacer()
+                        Text("\(taskInput.count)/100")
+                            .font(.caption)
+                            .foregroundColor(taskInput.count >= 100 ? .red : (taskInput.count > 80 ? .yellow : .white.opacity(0.5)))
+                            .accessibilityLabel("\(taskInput.count) of 100 characters")
+                    }
                 }
                 .padding(.horizontal, 30)
 
@@ -104,6 +124,7 @@ struct TaskAssignmentView: View {
                     .shadow(radius: 4)
                 }
                 .disabled(taskInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityHint(taskInput.isEmpty ? "Enter a task name to enable this button" : "Starts tracking your new skill")
                 .padding(.horizontal, 30)
                 .padding(.bottom, 40)
             }

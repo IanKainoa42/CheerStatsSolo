@@ -154,11 +154,10 @@ struct CreatureHabitatView: View {
 
     /// Update creature evolution stage and mood based on skill progress
     private func updateCreatureState() {
-        guard !assignedTaskName.isEmpty else { return }
-
         let taskName = assignedTaskName
+        guard !taskName.isEmpty else { return }
 
-        // PERFORMANCE: Perform fetch on background thread to prevent main thread hangs
+        // Offload fetch to background context to prevent main thread hitches
         PersistenceController.shared.backgroundReadContext.perform {
             let context = PersistenceController.shared.backgroundReadContext
             let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
@@ -170,11 +169,12 @@ struct CreatureHabitatView: View {
                 if let skill = results.first {
                     // Calculate evolution stage based on consecutive hits (streak)
                     let streak = Int(skill.currentStreak)
-                    let newStage = calculateEvolutionStage(from: streak)
+                    let newStage = Self.calculateEvolutionStage(from: streak)
 
                     // Calculate mood based on recent performance
-                    let newMood = calculateMood(for: skill, in: context)
+                    let newMood = Self.calculateMood(for: skill, context: context)
 
+                    // Update UI on main thread
                     DispatchQueue.main.async {
                         self.evolutionStage = newStage
                         self.mood = newMood
@@ -188,7 +188,7 @@ struct CreatureHabitatView: View {
 
     /// Calculate evolution stage from streak
     /// Stages: 0 (0-2), 1 (3-4), 2 (5-9), 3 (10-19), 4 (20-49), 5 (50+)
-    private func calculateEvolutionStage(from streak: Int) -> Int {
+    private static func calculateEvolutionStage(from streak: Int) -> Int {
         switch streak {
         case 0...2: return 0
         case 3...4: return 1
@@ -200,7 +200,7 @@ struct CreatureHabitatView: View {
     }
 
     /// Calculate mood based on recent skill performance
-    private func calculateMood(for skill: Skill, in context: NSManagedObjectContext) -> String {
+    private static func calculateMood(for skill: Skill, context: NSManagedObjectContext) -> String {
         // Check recent attempts to determine mood
         let fetchRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
         fetchRequest.predicate = NSPredicate(format: "skill == %@", skill)
@@ -341,13 +341,13 @@ struct LogAttemptSheet: View {
     }
 
     private func logOutcome(_ outcome: String) {
-        let taskName = self.taskName
+        let currentTaskName = taskName
 
-        // PERFORMANCE: Perform writes on background context to avoid main thread blocking
+        // Use background task to prevent main thread blocking during save
         PersistenceController.shared.container.performBackgroundTask { context in
             // Find or create the skill for this task
             let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
-            fetchRequest.predicate = NSPredicate(format: "name == %@", taskName)
+            fetchRequest.predicate = NSPredicate(format: "name == %@", currentTaskName)
             fetchRequest.fetchLimit = 1
 
             do {
@@ -360,7 +360,7 @@ struct LogAttemptSheet: View {
                     // Create new skill for this task
                     skill = Skill(context: context)
                     skill.id = UUID()
-                    skill.name = taskName
+                    skill.name = currentTaskName
                     skill.category = "Task"
                     skill.currentStreak = 0
                     skill.bestStreak = 0
@@ -378,6 +378,7 @@ struct LogAttemptSheet: View {
                     countDelta: 1
                 )
 
+                // Dispatch UI updates to main thread
                 DispatchQueue.main.async {
                     // Haptic feedback
                     let generator = UINotificationFeedbackGenerator()
