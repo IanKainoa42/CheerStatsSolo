@@ -93,7 +93,6 @@ struct OnboardingView: View {
                 }
                 .buttonStyle(OnboardingButtonStyle())
                 .padding(.bottom, 20)
-                .buttonStyle(OnboardingButtonStyle())
             }
         }
     }
@@ -116,15 +115,6 @@ struct OnboardingView: View {
     private func triggerSuccessHaptic() {
         let generator = UINotificationFeedbackGenerator()
         generator.notificationOccurred(.success)
-    }
-}
-
-struct OnboardingButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
-            .brightness(configuration.isPressed ? -0.05 : 0)
-            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
     }
 }
 
