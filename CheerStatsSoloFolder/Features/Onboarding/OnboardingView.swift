@@ -7,15 +7,15 @@ struct OnboardingView: View {
 
     let pages = [
         OnboardingPageData(
-            title: "Welcome to\nCheerStats Solo",
-            description: "The ultimate retro-styled companion for mastering any skill. Simple, focused, and satisfying.",
+            title: "ENTER THE HABITAT",
+            description: "Your retro pocket companion for skill mastery. Simple, focused, and satisfying.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "Hatch Your Companion",
-            description: "Choose a **single focus skill** to hatch your companion. Consistency fuels **evolution**, while accuracy shapes its **mood**.",
+            title: "FEED WITH FOCUS",
+            description: "Choose a **single skill**. Your consistency fuels **evolution**, while accuracy shapes **mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
@@ -28,8 +28,8 @@ struct OnboardingView: View {
             isSystemImage: true
         ),
         OnboardingPageData(
-            title: "Track & Grow",
-            description: "Log every attempt as **SUCCESS**, **Partial**, or **Missed**. Monitor your streaks and activity history on your personal **Dashboard**.",
+            title: "NEON ANALYTICS",
+            description: "Visualize your streaks and hits on a glowing industrial dashboard. Watch your numbers light up.",
             imageName: "chart.bar.xaxis",
             color: .orange,
             isSystemImage: true
@@ -38,15 +38,30 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            // Background
+            // Retro/Space Background
             LinearGradient(
                 colors: [
                     Color(red: 0.05, green: 0.1, blue: 0.15),
                     Color(red: 0.1, green: 0.15, blue: 0.2),
+                    Color(red: 0.05, green: 0.08, blue: 0.12),
                 ],
                 startPoint: .top,
                 endPoint: .bottom
             )
+            .ignoresSafeArea()
+
+            // Starfield Effect
+            GeometryReader { proxy in
+                ForEach(0..<20) { i in
+                    Circle()
+                        .fill(Color.white.opacity(Double.random(in: 0.1...0.5)))
+                        .frame(width: CGFloat.random(in: 1...3))
+                        .position(
+                            x: CGFloat.random(in: 0...proxy.size.width),
+                            y: CGFloat.random(in: 0...proxy.size.height)
+                        )
+                }
+            }
             .ignoresSafeArea()
 
             VStack {
@@ -71,25 +86,29 @@ struct OnboardingView: View {
                         withAnimation {
                             currentPage += 1
                         }
-                        // Haptic feedback for page turn
-                        let generator = UIImpactFeedbackGenerator(style: .light)
-                        generator.impactOccurred()
                     } else {
                         triggerSuccessHaptic()
                         completeOnboarding()
                     }
                 }) {
-                    Text(currentPage < pages.count - 1 ? "Next" : "Get Started")
-                        .font(.headline)
+                    Text(currentPage < pages.count - 1 ? "NEXT" : "INITIALIZE")
+                        .font(.system(.headline, design: .monospaced))
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
                         .padding()
                         .background(
-                            LinearGradient(
-                                gradient: Gradient(colors: [pages[currentPage].color, pages[currentPage].color.opacity(0.8)]),
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(
+                                        LinearGradient(
+                                            gradient: Gradient(colors: [pages[currentPage].color, pages[currentPage].color.opacity(0.6)]),
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                    )
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                            }
                         )
                         .cornerRadius(12)
                         .shadow(color: pages[currentPage].color.opacity(0.5), radius: 8, x: 0, y: 4)
@@ -103,10 +122,6 @@ struct OnboardingView: View {
     }
 
     private func completeOnboarding() {
-        // Haptic feedback for completion
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.success)
-
         withAnimation {
             hasSeenOnboarding = true
         }
@@ -136,60 +151,70 @@ struct OnboardingPageView: View {
     @State private var isAnimating = false
 
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 30) {
             Spacer()
 
-            // Icon with circle background
+            // Icon with glowing circle background
             ZStack {
+                // Glow
                 Circle()
                     .fill(page.color.opacity(0.2)) // Increased opacity for dark mode
                     .frame(width: 200, height: 200)
                     .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
                     .scaleEffect(isAnimating ? 1.05 : 1.0) // Gentle pulse
 
+                // Ring
+                Circle()
+                    .stroke(page.color.opacity(0.5), lineWidth: 2)
+                    .frame(width: 200, height: 200)
+
+                // Image
                 if page.isSystemImage {
                     Image(systemName: page.imageName)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 100, height: 100)
+                        .frame(width: 90, height: 90)
                         .foregroundColor(page.color)
-                        .scaleEffect(isAnimating ? 1.05 : 1.0)
-                        .offset(y: isAnimating ? -5 : 5)
+                        .shadow(color: page.color.opacity(0.8), radius: 10)
+                        .scaleEffect(isAnimating ? 1.1 : 1.0)
                 } else {
                     Image(page.imageName)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 120, height: 120) // Slightly larger for the sprite
+                        .frame(width: 120, height: 120)
+                        .shadow(color: page.color.opacity(0.5), radius: 10)
                         .scaleEffect(isAnimating ? 1.05 : 1.0)
-                        .offset(y: isAnimating ? -5 : 5)
+                        .offset(y: isAnimating ? -10 : 0)
                 }
             }
             .accessibilityHidden(true)
             .padding(.bottom, 20)
             .onAppear {
                 withAnimation(
-                    .easeInOut(duration: 2.0)
+                    .easeInOut(duration: 2.5)
                     .repeatForever(autoreverses: true)
                 ) {
                     isAnimating = true
                 }
             }
 
+            // Title
             Text(page.title)
-                .font(.system(size: 32, weight: .bold, design: .rounded))
+                .font(.system(size: 28, weight: .black, design: .monospaced))
                 .multilineTextAlignment(.center)
                 .foregroundColor(.white)
                 .padding(.horizontal)
                 .foregroundColor(.white)
+                .shadow(color: page.color.opacity(0.5), radius: 5)
                 .accessibilityAddTraits(.isHeader)
 
             // Markdown-enabled text description
             Text(.init(page.description))
                 .font(.body)
                 .multilineTextAlignment(.center)
-                .foregroundColor(.white.opacity(0.7))
-                .padding(.horizontal, 32)
-                .lineSpacing(4)
+                .foregroundColor(.white.opacity(0.8))
+                .padding(.horizontal, 40)
+                .lineSpacing(6)
 
             Spacer()
         }
