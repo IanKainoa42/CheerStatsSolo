@@ -62,6 +62,10 @@ struct OnboardingView: View {
 
                 // Navigation Button
                 Button(action: {
+                    // Haptic Feedback
+                    let generator = UIImpactFeedbackGenerator(style: .medium)
+                    generator.impactOccurred()
+
                     if currentPage < pages.count - 1 {
                         triggerHaptic(style: .medium)
                         withAnimation {
@@ -140,6 +144,7 @@ struct OnboardingPageView: View {
                     .fill(page.color.opacity(0.1))
                     .frame(width: 200, height: 200)
                     .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
+                    .scaleEffect(isAnimating ? 1.05 : 1.0) // Gentle pulse
 
                 if page.isSystemImage {
                     Image(systemName: page.imageName)
