@@ -22,7 +22,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "Retro Tactile Control",
-            description: "Navigate the habitat with the D-Pad. Press **'A'** to log attempts and **'B'** to view your dashboard. Feel every click with haptic feedback.",
+            description: "Use the **D-Pad** to explore. Press **'A'** to log attempts and **'B'** to view your dashboard. Feel every click with haptic feedback.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
