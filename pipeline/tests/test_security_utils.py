@@ -41,6 +41,26 @@ class TestSecurityUtils:
         assert "key=***REDACTED***" in redacted
         assert "super_secret_value" not in redacted
 
+    def test_redact_json_secrets(self):
+        # JSON style (double quotes)
+        text = '{"password": "MySecretPassword", "user": "admin"}'
+        redacted = redact_text(text)
+        assert '"password": "***REDACTED***"' in redacted
+        assert "MySecretPassword" not in redacted
+        assert '"user": "admin"' in redacted
+
+        # Python dict style (single quotes)
+        text2 = "{'token': 'abc-123', 'id': 5}"
+        redacted2 = redact_text(text2)
+        assert "'token': '***REDACTED***'" in redacted2
+        assert "abc-123" not in redacted2
+
+        # Mixed/Nested
+        text3 = '{"auth": {"api_key": "xyz-999"}}'
+        redacted3 = redact_text(text3)
+        assert '"api_key": "***REDACTED***"' in redacted3
+        assert "xyz-999" not in redacted3
+
     def test_sanitize_pii(self):
         row = {"user_id": "u123", "notes": "my secret note", "score": 10}
         clean = sanitize_pii(row)
