@@ -481,9 +481,6 @@ struct SkillHistoryList: View {
             // Sort keys in background to avoid main thread work
             let sortedKeys = groupedModels.keys.sorted(by: >)
 
-            // OPTIMIZATION: Sort keys on background thread to prevent blocking main thread
-            let sortedKeys = mappedGroups.keys.sorted(by: >)
-
             // Update UI on main thread
             DispatchQueue.main.async {
                 self.groupedAttempts = groupedModels
