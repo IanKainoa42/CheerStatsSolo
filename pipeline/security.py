@@ -68,6 +68,14 @@ def redact_text(text):
     pattern_key = r'((?:[?&]|^)key=)([^&\s]+)'
     text = re.sub(pattern_key, r'\1***REDACTED***', text, flags=re.IGNORECASE)
 
+    # 3. JSON/Dict style matching ("key": "value" or 'key': 'value')
+    # Matches: "password": "...", 'token': '...'
+    # Group 1: key (quoted) + colon + whitespace + opening quote of value
+    # Group 3: value content (non-greedy)
+    # Group 4: closing quote (matched by backref to \2)
+    pattern_json = r'((?:["\'])(?:api_key|token|secret|password|access_token)(?:["\'])\s*:\s*)(["\'])(.*?)\2'
+    text = re.sub(pattern_json, r'\1\2***REDACTED***\2', text, flags=re.IGNORECASE)
+
     # We could add more patterns here, e.g. for Authorization headers if they appear in logs
     # Authorization: Bearer <token>
     # Generalized to handle any scheme (Bearer, Basic, Digest, AWS, etc.)
