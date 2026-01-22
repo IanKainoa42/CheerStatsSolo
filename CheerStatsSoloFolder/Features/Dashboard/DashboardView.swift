@@ -131,7 +131,7 @@ struct DashboardView: View {
         switch outcome {
         case "Hit": return .green
         case "Bobble": return .yellow
-        case "Athlete Fall", "Building Fall": return .red
+        case "Miss": return .red
         default: return .gray
         }
     }
