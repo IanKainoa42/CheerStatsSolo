@@ -6,4 +6,8 @@ struct Formatters {
         formatter.unitsStyle = .abbreviated
         return formatter
     }()
+
+    static let calendar: Calendar = {
+        return Calendar.current
+    }()
 }
