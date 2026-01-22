@@ -262,9 +262,40 @@ struct SkillRowView: View {
             .padding(.vertical, 4)
         }
         .buttonStyle(PlainButtonStyle())
+        // ACCESSIBILITY: Combine child elements into a single meaningful label
+        .accessibilityLabel(accessibilityLabelString)
+        .accessibilityHint("Logs a hit.")
+        .accessibilityAction(named: "More options") {
+            onLongPress()
+        }
         .onLongPressGesture {
             onLongPress()
         }
+    }
+
+    // ACCESSIBILITY: Computed label to reduce VoiceOver swipe fatigue
+    private var accessibilityLabelString: String {
+        var components: [String] = []
+
+        // 1. Skill Name
+        components.append(skill.name ?? "Unknown skill")
+
+        // 2. Today's Count (if any)
+        if todayCount > 0 {
+            components.append("\(todayCount) attempts today")
+        }
+
+        // 3. Streak (if any)
+        if skill.currentStreak > 0 {
+            components.append("Streak of \(skill.currentStreak)")
+        }
+
+        // 4. Last Active
+        if let lastTime = skill.lastActiveDay {
+            components.append("Last active \(relativeTimeString(from: lastTime))")
+        }
+
+        return components.joined(separator: ", ")
     }
 
     private func colorFromString(_ colorString: String?) -> Color {
