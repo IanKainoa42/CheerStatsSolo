@@ -7,29 +7,29 @@ struct OnboardingView: View {
 
     let pages = [
         OnboardingPageData(
-            title: "ENTER THE HABITAT",
-            description: "Your retro pocket companion for skill mastery. Simple, focused, and satisfying.",
+            title: "INITIALIZE HABITAT",
+            description: "Initialize your pocket companion. Objective: Mastery through repetition.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "FEED WITH FOCUS",
-            description: "Choose a **single skill**. Your consistency fuels **evolution**, while accuracy shapes **mood**.",
+            title: "FEED THE SYSTEM",
+            description: "Designate a **single skill**. Consistency drives **evolution**. Accuracy determines **mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "Retro Tactile Control",
-            description: "Use the **D-Pad** to explore. Press **'A'** to log attempts and **'B'** to view your dashboard. Feel every click with haptic feedback.",
+            title: "TACTILE CONTROL",
+            description: "Navigate via **D-Pad**. Engage **'A'** to input data. Access **'B'** for telemetry.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
         ),
         OnboardingPageData(
-            title: "NEON ANALYTICS",
-            description: "Visualize your streaks and hits on a glowing industrial dashboard. Watch your numbers light up.",
+            title: "VISUAL TELEMETRY",
+            description: "Analyze performance metrics on the industrial dashboard. Visualize streaks and hit rates.",
             imageName: "chart.bar.xaxis",
             color: .orange,
             isSystemImage: true
