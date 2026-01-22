@@ -5,6 +5,17 @@ struct OnboardingView: View {
     @AppStorage("hasSeenOnboarding") var hasSeenOnboarding: Bool = false
     @State private var currentPage = 0
 
+    // OPTIMIZATION: Generate stars once to prevent flickering and layout thrashing on page change
+    private static let stars: [OnboardingStar] = (0..<20).map { i in
+        OnboardingStar(
+            id: i,
+            x: CGFloat.random(in: 0...1),
+            y: CGFloat.random(in: 0...1),
+            size: CGFloat.random(in: 1...3),
+            opacity: Double.random(in: 0.1...0.5)
+        )
+    }
+
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
@@ -51,18 +62,7 @@ struct OnboardingView: View {
             .ignoresSafeArea()
 
             // Starfield Effect
-            GeometryReader { proxy in
-                ForEach(0..<20) { i in
-                    Circle()
-                        .fill(Color.white.opacity(Double.random(in: 0.1...0.5)))
-                        .frame(width: CGFloat.random(in: 1...3))
-                        .position(
-                            x: CGFloat.random(in: 0...proxy.size.width),
-                            y: CGFloat.random(in: 0...proxy.size.height)
-                        )
-                }
-            }
-            .ignoresSafeArea()
+            OnboardingBackgroundView(stars: Self.stars)
 
             VStack {
                 // Pages
@@ -237,6 +237,35 @@ struct OnboardingButtonStyle: ButtonStyle {
             .brightness(configuration.isPressed ? 0.1 : 0.0)
             .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
     }
+}
+
+// OPTIMIZATION: Offload starfield rendering to Metal and avoid unnecessary layouts
+private struct OnboardingBackgroundView: View {
+    let stars: [OnboardingStar]
+
+    var body: some View {
+        GeometryReader { proxy in
+            ForEach(stars) { star in
+                Circle()
+                    .fill(Color.white.opacity(star.opacity))
+                    .frame(width: star.size)
+                    .position(
+                        x: star.x * proxy.size.width,
+                        y: star.y * proxy.size.height
+                    )
+            }
+        }
+        .drawingGroup()
+        .ignoresSafeArea()
+    }
+}
+
+private struct OnboardingStar: Identifiable {
+    let id: Int
+    let x: CGFloat
+    let y: CGFloat
+    let size: CGFloat
+    let opacity: Double
 }
 
 struct OnboardingView_Previews: PreviewProvider {
