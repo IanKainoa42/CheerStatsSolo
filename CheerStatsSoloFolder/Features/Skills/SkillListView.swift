@@ -443,6 +443,8 @@ struct StatCard: View {
         .padding()
         .background(Color.gray.opacity(0.1))
         .cornerRadius(12)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title): \(value)")
     }
 }
 
