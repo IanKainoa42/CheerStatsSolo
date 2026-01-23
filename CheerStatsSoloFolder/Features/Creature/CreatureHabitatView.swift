@@ -2,15 +2,6 @@ import CoreData
 import SwiftUI
 import UIKit
 
-/// Data model for stable star particle positions
-struct StarParticle: Identifiable {
-    let id: Int
-    let xRatio: CGFloat
-    let yRatio: CGFloat
-    let size: CGFloat
-    let opacity: Double
-}
-
 /// The main creature habitat view - shows the creature in its living environment
 struct CreatureHabitatView: View {
     @Environment(\.managedObjectContext) private var viewContext
@@ -39,8 +30,7 @@ struct CreatureHabitatView: View {
         GeometryReader { geometry in
             ZStack {
                 // Optimized Background Rendering
-                CreatureBackgroundView(size: geometry.size, stars: Self.stars)
-                    .ignoresSafeArea()
+                StarfieldBackgroundView(showGround: true)
 
                 VStack {
                     // Task name header
@@ -228,68 +218,6 @@ struct CreatureHabitatView: View {
         }
     }
 
-    // Pre-generated stable star positions
-    private static let stars: [StarParticle] = (0..<20).map { i in
-        // Use deterministic seed based on index for stable positions
-        srand48(i * 12345)
-        return StarParticle(
-            id: i,
-            xRatio: CGFloat(drand48()),
-            yRatio: CGFloat(drand48()),
-            size: CGFloat(1 + drand48() * 2),
-            opacity: 0.3 + drand48() * 0.4
-        )
-    }
-}
-
-/// A static background view optimized for performance
-private struct CreatureBackgroundView: View {
-    let size: CGSize
-    let stars: [StarParticle]
-
-    var body: some View {
-        ZStack {
-            // Living Environment Background
-            LinearGradient(
-                colors: [
-                    Color(red: 0.05, green: 0.1, blue: 0.15),
-                    Color(red: 0.1, green: 0.15, blue: 0.2),
-                    Color(red: 0.05, green: 0.08, blue: 0.12),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            // Ground texture
-            VStack {
-                Spacer()
-                Rectangle()
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.15, green: 0.2, blue: 0.15),
-                                Color(red: 0.1, green: 0.15, blue: 0.1),
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .frame(height: size.height * 0.3)
-            }
-
-            // Stars / ambient particles (stable positions)
-            ForEach(stars) { star in
-                Circle()
-                    .fill(Color.white.opacity(star.opacity))
-                    .frame(width: star.size)
-                    .position(
-                        x: star.xRatio * size.width,
-                        y: star.yRatio * (size.height * 0.6)
-                    )
-            }
-        }
-        .drawingGroup() // OPTIMIZATION: Rasterize static background
-    }
 }
 
 // MARK: - Log Attempt Sheet (simplified for single task)

@@ -11,31 +11,8 @@ struct TaskAssignmentView: View {
 
     var body: some View {
         ZStack {
-            // Retro/Space Background
-            LinearGradient(
-                colors: [
-                    Color(red: 0.05, green: 0.1, blue: 0.15),
-                    Color(red: 0.1, green: 0.15, blue: 0.2),
-                    Color(red: 0.05, green: 0.08, blue: 0.12),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-
-            // Starfield Effect
-            GeometryReader { proxy in
-                ForEach(0..<20) { i in
-                    Circle()
-                        .fill(Color.white.opacity(Double.random(in: 0.1...0.5)))
-                        .frame(width: CGFloat.random(in: 1...3))
-                        .position(
-                            x: CGFloat.random(in: 0...proxy.size.width),
-                            y: CGFloat.random(in: 0...proxy.size.height)
-                        )
-                }
-            }
-            .ignoresSafeArea()
+            // Optimized Background Rendering
+            StarfieldBackgroundView(showGround: false)
 
             VStack(spacing: 30) {
                 Spacer()

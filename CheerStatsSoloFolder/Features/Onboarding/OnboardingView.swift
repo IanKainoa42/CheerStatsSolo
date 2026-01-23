@@ -15,14 +15,14 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "FEED THE SYSTEM",
-            description: "Designate a **single skill**. Consistency drives **evolution**. Accuracy determines **mood**.",
+            description: "Designate a **single skill**. Log outcomes: **Success**, **Partial**, or **Missed**. Consistency drives **evolution**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "TACTILE CONTROL",
-            description: "Navigate via **D-Pad**. Engage **'A'** to input data. Access **'B'** for telemetry.",
+            description: "Navigate via **D-Pad**. Engage **'A'** to **Log Attempt**. Access **'B'** for **Dashboard**.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
@@ -38,31 +38,8 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            // Retro/Space Background
-            LinearGradient(
-                colors: [
-                    Color(red: 0.05, green: 0.1, blue: 0.15),
-                    Color(red: 0.1, green: 0.15, blue: 0.2),
-                    Color(red: 0.05, green: 0.08, blue: 0.12),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-
-            // Starfield Effect
-            GeometryReader { proxy in
-                ForEach(0..<20) { i in
-                    Circle()
-                        .fill(Color.white.opacity(Double.random(in: 0.1...0.5)))
-                        .frame(width: CGFloat.random(in: 1...3))
-                        .position(
-                            x: CGFloat.random(in: 0...proxy.size.width),
-                            y: CGFloat.random(in: 0...proxy.size.height)
-                        )
-                }
-            }
-            .ignoresSafeArea()
+            // Optimized Background Rendering
+            StarfieldBackgroundView(showGround: false)
 
             VStack {
                 // Pages
