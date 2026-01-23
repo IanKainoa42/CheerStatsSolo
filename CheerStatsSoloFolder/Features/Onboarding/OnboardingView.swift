@@ -51,18 +51,8 @@ struct OnboardingView: View {
             .ignoresSafeArea()
 
             // Starfield Effect
-            GeometryReader { proxy in
-                ForEach(0..<20) { i in
-                    Circle()
-                        .fill(Color.white.opacity(Double.random(in: 0.1...0.5)))
-                        .frame(width: CGFloat.random(in: 1...3))
-                        .position(
-                            x: CGFloat.random(in: 0...proxy.size.width),
-                            y: CGFloat.random(in: 0...proxy.size.height)
-                        )
-                }
-            }
-            .ignoresSafeArea()
+            StarfieldView()
+                .ignoresSafeArea()
 
             VStack {
                 // Pages
@@ -189,14 +179,6 @@ struct OnboardingPageView: View {
             }
             .accessibilityHidden(true)
             .padding(.bottom, 20)
-            .onAppear {
-                withAnimation(
-                    .easeInOut(duration: 2.5)
-                    .repeatForever(autoreverses: true)
-                ) {
-                    isAnimating = true
-                }
-            }
 
             // Title
             Text(page.title)
@@ -219,8 +201,9 @@ struct OnboardingPageView: View {
             Spacer()
         }
         .onAppear {
+            // OPTIMIZATION: Consolidated animations to prevent conflict and glitches
             withAnimation(
-                .easeInOut(duration: 2.0)
+                .easeInOut(duration: 2.5)
                 .repeatForever(autoreverses: true)
             ) {
                 isAnimating = true
