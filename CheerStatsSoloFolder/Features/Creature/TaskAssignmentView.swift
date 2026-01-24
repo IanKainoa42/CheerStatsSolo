@@ -24,18 +24,8 @@ struct TaskAssignmentView: View {
             .ignoresSafeArea()
 
             // Starfield Effect
-            GeometryReader { proxy in
-                ForEach(0..<20) { i in
-                    Circle()
-                        .fill(Color.white.opacity(Double.random(in: 0.1...0.5)))
-                        .frame(width: CGFloat.random(in: 1...3))
-                        .position(
-                            x: CGFloat.random(in: 0...proxy.size.width),
-                            y: CGFloat.random(in: 0...proxy.size.height)
-                        )
-                }
-            }
-            .ignoresSafeArea()
+            StarfieldView()
+                .ignoresSafeArea()
 
             VStack(spacing: 30) {
                 Spacer()

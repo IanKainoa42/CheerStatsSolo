@@ -179,14 +179,6 @@ struct OnboardingPageView: View {
             }
             .accessibilityHidden(true)
             .padding(.bottom, 20)
-            .onAppear {
-                withAnimation(
-                    .easeInOut(duration: 2.5)
-                    .repeatForever(autoreverses: true)
-                ) {
-                    isAnimating = true
-                }
-            }
 
             // Title
             Text(page.title)
@@ -209,8 +201,9 @@ struct OnboardingPageView: View {
             Spacer()
         }
         .onAppear {
+            // OPTIMIZATION: Consolidated animations to prevent conflict and glitches
             withAnimation(
-                .easeInOut(duration: 2.0)
+                .easeInOut(duration: 2.5)
                 .repeatForever(autoreverses: true)
             ) {
                 isAnimating = true
