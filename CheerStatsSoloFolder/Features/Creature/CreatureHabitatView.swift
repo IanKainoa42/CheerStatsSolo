@@ -21,6 +21,9 @@ struct CreatureHabitatView: View {
     // Creature idle bobbing animation
     @State private var idleOffset: CGFloat = 0
 
+    // Performance: Reuse haptic generator
+    @State private var impactGenerator = UIImpactFeedbackGenerator(style: .light)
+
     /// Dynamic sprite name based on evolution stage and mood
     private var creatureSpriteName: String {
         "creature_stage\(evolutionStage)_\(mood)"
@@ -73,19 +76,36 @@ struct CreatureHabitatView: View {
                             showingDashboard = true
                         },
                         aButtonDesc: "Log Attempt",
-                        bButtonDesc: "Dashboard"
+                        bButtonDesc: "Dashboard",
+                        aButtonLabel: "LOG",
+                        bButtonLabel: "STATS"
                     )
                     .padding(.bottom, 40)
                 }
             }
         }
         .onAppear {
+            impactGenerator.prepare()
             startIdleAnimation()
             startAutoWalk()
             updateCreatureState()
         }
         .onDisappear {
-            walkTimer?.invalidate()
+            stopAutoWalk()
+        }
+        .onChange(of: showingDashboard) { isShowing in
+            if isShowing {
+                stopAutoWalk()
+            } else {
+                startAutoWalk()
+            }
+        }
+        .onChange(of: showingLogSheet) { isShowing in
+            if isShowing {
+                stopAutoWalk()
+            } else {
+                startAutoWalk()
+            }
         }
         .sheet(isPresented: $showingDashboard) {
             NavigationView {
@@ -111,7 +131,13 @@ struct CreatureHabitatView: View {
         }
     }
 
+    private func stopAutoWalk() {
+        walkTimer?.invalidate()
+        walkTimer = nil
+    }
+
     private func startAutoWalk() {
+        stopAutoWalk() // Ensure any existing timer is invalidated
         walkTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { _ in
             // Random walk in a direction
             let randomDirection = Int.random(in: 0...3)
@@ -139,8 +165,7 @@ struct CreatureHabitatView: View {
         }
 
         // Haptic feedback
-        let generator = UIImpactFeedbackGenerator(style: .light)
-        generator.impactOccurred()
+        impactGenerator.impactOccurred()
     }
 
     /// Update creature evolution stage and mood based on skill progress
@@ -256,12 +281,9 @@ private struct CreatureBackgroundView: View {
             }
 
             // Stars / ambient particles (stable positions)
-            // Restricted to top 60% of screen (sky area)
-            VStack {
-                StarfieldView()
-                    .frame(height: size.height * 0.6)
-                Spacer()
-            }
+            StarfieldView()
+                .frame(height: size.height * 0.6)
+                .position(x: size.width / 2, y: size.height * 0.3)
         }
         .drawingGroup() // OPTIMIZATION: Rasterize static background
     }

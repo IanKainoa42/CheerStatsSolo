@@ -14,6 +14,8 @@ struct GameBoyControlsView: View {
     let onBPress: () -> Void
     var aButtonDesc: String? = nil
     var bButtonDesc: String? = nil
+    var aButtonLabel: String? = nil
+    var bButtonLabel: String? = nil
 
     var body: some View {
         HStack(spacing: 60) {
@@ -22,22 +24,40 @@ struct GameBoyControlsView: View {
 
             // A/B Buttons
             HStack(spacing: 20) {
-                // B Button
-                GameBoyButton(
-                    label: "B",
-                    color: .gray,
-                    accessibilityLabel: bButtonDesc
-                ) {
-                    onBPress()
+                // B Button Group
+                VStack(spacing: 4) {
+                    GameBoyButton(
+                        label: "B",
+                        color: .gray,
+                        accessibilityLabel: bButtonDesc
+                    ) {
+                        onBPress()
+                    }
+
+                    if let label = bButtonLabel {
+                        Text(label)
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.6))
+                            .accessibilityHidden(true)
+                    }
                 }
 
-                // A Button (slightly higher)
-                GameBoyButton(
-                    label: "A",
-                    color: .green,
-                    accessibilityLabel: aButtonDesc
-                ) {
-                    onAPress()
+                // A Button Group (slightly higher)
+                VStack(spacing: 4) {
+                    GameBoyButton(
+                        label: "A",
+                        color: .green,
+                        accessibilityLabel: aButtonDesc
+                    ) {
+                        onAPress()
+                    }
+
+                    if let label = aButtonLabel {
+                        Text(label)
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.6))
+                            .accessibilityHidden(true)
+                    }
                 }
                 .offset(y: -20)
             }

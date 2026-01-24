@@ -35,6 +35,36 @@ class TestSecurityUtils:
         assert "Authorization: Digest ***REDACTED***" in redacted
         assert "username=Mufasa" not in redacted
 
+    def test_redact_connection_strings(self):
+        # Postgres style
+        text = "Connection failed: postgres://user:password123@localhost:5432/db"
+        redacted = redact_text(text)
+        assert "postgres://user:***REDACTED***@localhost:5432/db" in redacted
+        assert "password123" not in redacted
+
+        # MySQL/Generic style
+        text2 = "mysql://admin:secret-pass@127.0.0.1/mydb"
+        redacted2 = redact_text(text2)
+        assert "mysql://admin:***REDACTED***@127.0.0.1/mydb" in redacted2
+        assert "secret-pass" not in redacted2
+
+        # Redis style (often just password@host)
+        text3 = "redis://:complex-password@redis-server:6379/0"
+        redacted3 = redact_text(text3)
+        assert "redis://:***REDACTED***@redis-server:6379/0" in redacted3
+        assert "complex-password" not in redacted3
+
+    def test_redact_spaced_assignment(self):
+        text = "password = supersecret"
+        redacted = redact_text(text)
+        assert "password = ***REDACTED***" in redacted
+        assert "supersecret" not in redacted
+
+        text2 = "api_key   =   abcd-1234"
+        redacted2 = redact_text(text2)
+        assert "api_key   =   ***REDACTED***" in redacted2
+        assert "abcd-1234" not in redacted2
+
     def test_redact_key_start_of_string(self):
         text = "key=super_secret_value"
         redacted = redact_text(text)
