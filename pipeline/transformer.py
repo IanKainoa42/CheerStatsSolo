@@ -110,57 +110,26 @@ class Transformer:
 
             # SECURITY: Input Length Validation (DoS Prevention)
             # Enforce limits on string fields to prevent DB bloat, memory exhaustion, or UI issues.
-            if 'notes' in row and isinstance(row['notes'], str) and len(row['notes']) > 500:
-                issues.append(f"Notes too long ({len(row['notes'])} chars). Max 500.")
-            if 'user_id' in row and isinstance(row['user_id'], str) and len(row['user_id']) > 100:
-                issues.append(f"User ID too long ({len(row['user_id'])} chars). Max 100.")
-            if 'name' in row and isinstance(row['name'], str) and len(row['name']) > 100:
-                issues.append(f"Skill name too long ({len(row['name'])} chars). Max 100.")
-            if 'category' in row and isinstance(row['category'], str) and len(row['category']) > 50:
-                issues.append(f"Category too long ({len(row['category'])} chars). Max 50.")
-            if 'outcome' in row and isinstance(row['outcome'], str) and len(row['outcome']) > 20:
-                issues.append(f"Outcome too long ({len(row['outcome'])} chars). Max 20.")
+            # Define limits for string fields
+            field_limits = {
+                'notes': 500,
+                'user_id': 100,
+                'name': 100,      # Skill name
+                'category': 50,
+                'outcome': 20
+            }
 
-            # Limit 'user_id' to 100 characters
-            if 'user_id' in row and isinstance(row['user_id'], str) and len(row['user_id']) > 100:
-                 issues.append(f"User ID too long ({len(row['user_id'])} chars). Max 100.")
+            for field, limit in field_limits.items():
+                if field in row and isinstance(row[field], str) and len(row[field]) > limit:
+                    # Map 'name' back to 'Skill name' for consistent error message with previous version
+                    if field == 'name':
+                        display_field = "Skill name"
+                    elif field == 'user_id':
+                        display_field = "User ID"
+                    else:
+                        display_field = field.replace('_', ' ').title()
 
-            # Limit 'name' (skill name) to 100 characters
-            if 'name' in row and isinstance(row['name'], str) and len(row['name']) > 100:
-                 issues.append(f"Skill name too long ({len(row['name'])} chars). Max 100.")
-
-            # Limit 'category' to 50 characters
-            if 'category' in row and isinstance(row['category'], str) and len(row['category']) > 50:
-                 issues.append(f"Category too long ({len(row['category'])} chars). Max 50.")
-
-            # Limit 'outcome' to 20 characters
-            if 'outcome' in row and isinstance(row['outcome'], str) and len(row['outcome']) > 20:
-                 issues.append(f"Outcome too long ({len(row['outcome'])} chars). Max 20.")
-
-            # Validate other string fields for excessive length (DoS / Storage Bloat prevention)
-            if 'user_id' in row and isinstance(row['user_id'], str) and len(row['user_id']) > 100:
-                issues.append(f"User ID too long ({len(row['user_id'])} chars). Max 100.")
-
-            if 'name' in row and isinstance(row['name'], str) and len(row['name']) > 100:
-                issues.append(f"Skill name too long ({len(row['name'])} chars). Max 100.")
-
-            if 'category' in row and isinstance(row['category'], str) and len(row['category']) > 50:
-                issues.append(f"Category too long ({len(row['category'])} chars). Max 50.")
-
-            if 'outcome' in row and isinstance(row['outcome'], str) and len(row['outcome']) > 20:
-                issues.append(f"Outcome too long ({len(row['outcome'])} chars). Max 20.")
-
-            if 'user_id' in row and isinstance(row['user_id'], str) and len(row['user_id']) > 100:
-                issues.append(f"User ID too long ({len(row['user_id'])} chars). Max 100.")
-
-            if 'name' in row and isinstance(row['name'], str) and len(row['name']) > 100:
-                issues.append(f"Skill name too long ({len(row['name'])} chars). Max 100.")
-
-            if 'category' in row and isinstance(row['category'], str) and len(row['category']) > 50:
-                issues.append(f"Category too long ({len(row['category'])} chars). Max 50.")
-
-            if 'outcome' in row and isinstance(row['outcome'], str) and len(row['outcome']) > 20:
-                issues.append(f"Outcome too long ({len(row['outcome'])} chars). Max 20.")
+                    issues.append(f"{display_field} too long ({len(row[field])} chars). Max {limit}.")
 
             if issues:
                 anomalies.append({"index": index, "row": row.to_dict(), "issues": issues})

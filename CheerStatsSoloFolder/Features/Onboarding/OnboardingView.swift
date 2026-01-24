@@ -8,28 +8,28 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
-            description: "Initialize your pocket companion. Objective: Mastery through repetition.",
+            description: "Booting up companion protocol. Objective: Mastery through consistent repetition.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "FEED THE SYSTEM",
-            description: "Designate a **single skill**. Consistency drives **evolution**. Accuracy determines **mood**.",
+            title: "MISSION ASSIGNMENT",
+            description: "Assign a **Mission Objective**. Consistency fuels **evolution**. Precision shapes **mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "TACTILE CONTROL",
-            description: "Navigate via **D-Pad**. Engage **'A'** to input data. Access **'B'** for telemetry.",
+            title: "MANUAL CONTROLS",
+            description: "Use **D-Pad** to explore. Press **'A'** to log **Success**, **Partial**, or **Miss**. Press **'B'** for Dashboard.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
         ),
         OnboardingPageData(
-            title: "VISUAL TELEMETRY",
-            description: "Analyze performance metrics on the industrial dashboard. Visualize streaks and hit rates.",
+            title: "DATA ANALYSIS",
+            description: "Monitor **Streaks** and **Recent Activity**. Visualizing progress is essential for survival.",
             imageName: "chart.bar.xaxis",
             color: .orange,
             isSystemImage: true
@@ -51,18 +51,8 @@ struct OnboardingView: View {
             .ignoresSafeArea()
 
             // Starfield Effect
-            GeometryReader { proxy in
-                ForEach(0..<20) { i in
-                    Circle()
-                        .fill(Color.white.opacity(Double.random(in: 0.1...0.5)))
-                        .frame(width: CGFloat.random(in: 1...3))
-                        .position(
-                            x: CGFloat.random(in: 0...proxy.size.width),
-                            y: CGFloat.random(in: 0...proxy.size.height)
-                        )
-                }
-            }
-            .ignoresSafeArea()
+            StarfieldView()
+                .ignoresSafeArea()
 
             VStack {
                 // Pages
