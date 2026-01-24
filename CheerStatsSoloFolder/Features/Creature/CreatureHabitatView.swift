@@ -21,6 +21,9 @@ struct CreatureHabitatView: View {
     // Creature idle bobbing animation
     @State private var idleOffset: CGFloat = 0
 
+    // Performance: Reuse haptic generator
+    @State private var impactGenerator = UIImpactFeedbackGenerator(style: .light)
+
     /// Dynamic sprite name based on evolution stage and mood
     private var creatureSpriteName: String {
         "creature_stage\(evolutionStage)_\(mood)"
@@ -30,7 +33,8 @@ struct CreatureHabitatView: View {
         GeometryReader { geometry in
             ZStack {
                 // Optimized Background Rendering
-                StarfieldBackgroundView(showGround: true)
+                CreatureBackgroundView(size: geometry.size)
+                    .ignoresSafeArea()
 
                 VStack {
                     // Task name header
@@ -72,19 +76,36 @@ struct CreatureHabitatView: View {
                             showingDashboard = true
                         },
                         aButtonDesc: "Log Attempt",
-                        bButtonDesc: "Dashboard"
+                        bButtonDesc: "Dashboard",
+                        aButtonLabel: "LOG",
+                        bButtonLabel: "STATS"
                     )
                     .padding(.bottom, 40)
                 }
             }
         }
         .onAppear {
+            impactGenerator.prepare()
             startIdleAnimation()
             startAutoWalk()
             updateCreatureState()
         }
         .onDisappear {
-            walkTimer?.invalidate()
+            stopAutoWalk()
+        }
+        .onChange(of: showingDashboard) { isShowing in
+            if isShowing {
+                stopAutoWalk()
+            } else {
+                startAutoWalk()
+            }
+        }
+        .onChange(of: showingLogSheet) { isShowing in
+            if isShowing {
+                stopAutoWalk()
+            } else {
+                startAutoWalk()
+            }
         }
         .sheet(isPresented: $showingDashboard) {
             NavigationView {
@@ -110,7 +131,13 @@ struct CreatureHabitatView: View {
         }
     }
 
+    private func stopAutoWalk() {
+        walkTimer?.invalidate()
+        walkTimer = nil
+    }
+
     private func startAutoWalk() {
+        stopAutoWalk() // Ensure any existing timer is invalidated
         walkTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { _ in
             // Random walk in a direction
             let randomDirection = Int.random(in: 0...3)
@@ -138,8 +165,7 @@ struct CreatureHabitatView: View {
         }
 
         // Haptic feedback
-        let generator = UIImpactFeedbackGenerator(style: .light)
-        generator.impactOccurred()
+        impactGenerator.impactOccurred()
     }
 
     /// Update creature evolution stage and mood based on skill progress
@@ -218,6 +244,49 @@ struct CreatureHabitatView: View {
         }
     }
 
+}
+
+/// A static background view optimized for performance
+private struct CreatureBackgroundView: View {
+    let size: CGSize
+
+    var body: some View {
+        ZStack {
+            // Living Environment Background
+            LinearGradient(
+                colors: [
+                    Color(red: 0.05, green: 0.1, blue: 0.15),
+                    Color(red: 0.1, green: 0.15, blue: 0.2),
+                    Color(red: 0.05, green: 0.08, blue: 0.12),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            // Ground texture
+            VStack {
+                Spacer()
+                Rectangle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.15, green: 0.2, blue: 0.15),
+                                Color(red: 0.1, green: 0.15, blue: 0.1),
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(height: size.height * 0.3)
+            }
+
+            // Stars / ambient particles (stable positions)
+            StarfieldView()
+                .frame(height: size.height * 0.6)
+                .position(x: size.width / 2, y: size.height * 0.3)
+        }
+        .drawingGroup() // OPTIMIZATION: Rasterize static background
+    }
 }
 
 // MARK: - Log Attempt Sheet (simplified for single task)

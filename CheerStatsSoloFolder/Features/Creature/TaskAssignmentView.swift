@@ -11,8 +11,21 @@ struct TaskAssignmentView: View {
 
     var body: some View {
         ZStack {
-            // Optimized Background Rendering
-            StarfieldBackgroundView(showGround: false)
+            // Retro/Space Background
+            LinearGradient(
+                colors: [
+                    Color(red: 0.05, green: 0.1, blue: 0.15),
+                    Color(red: 0.1, green: 0.15, blue: 0.2),
+                    Color(red: 0.05, green: 0.08, blue: 0.12),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
+            // Starfield Effect
+            StarfieldView()
+                .ignoresSafeArea()
 
             VStack(spacing: 30) {
                 Spacer()

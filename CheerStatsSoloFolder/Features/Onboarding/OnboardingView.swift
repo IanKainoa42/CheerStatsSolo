@@ -8,28 +8,28 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
-            description: "Initialize your pocket companion. Objective: Mastery through repetition.",
+            description: "Booting up companion protocol. Objective: Mastery through consistent repetition.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "FEED THE SYSTEM",
-            description: "Designate a **single skill**. Log outcomes: **Success**, **Partial**, or **Missed**. Consistency drives **evolution**.",
+            title: "MISSION ASSIGNMENT",
+            description: "Assign a **Mission Objective**. Consistency fuels **evolution**. Precision shapes **mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "TACTILE CONTROL",
-            description: "Navigate via **D-Pad**. Engage **'A'** to **Log Attempt**. Access **'B'** for **Dashboard**.",
+            title: "MANUAL CONTROLS",
+            description: "Use **D-Pad** to explore. Press **'A'** to log **Success**, **Partial**, or **Miss**. Press **'B'** for Dashboard.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
         ),
         OnboardingPageData(
-            title: "VISUAL TELEMETRY",
-            description: "Analyze performance metrics on the industrial dashboard. Visualize streaks and hit rates.",
+            title: "DATA ANALYSIS",
+            description: "Monitor **Streaks** and **Recent Activity**. Visualizing progress is essential for survival.",
             imageName: "chart.bar.xaxis",
             color: .orange,
             isSystemImage: true
@@ -38,8 +38,21 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            // Optimized Background Rendering
-            StarfieldBackgroundView(showGround: false)
+            // Retro/Space Background
+            LinearGradient(
+                colors: [
+                    Color(red: 0.05, green: 0.1, blue: 0.15),
+                    Color(red: 0.1, green: 0.15, blue: 0.2),
+                    Color(red: 0.05, green: 0.08, blue: 0.12),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
+            // Starfield Effect
+            StarfieldView()
+                .ignoresSafeArea()
 
             VStack {
                 // Pages
@@ -166,14 +179,6 @@ struct OnboardingPageView: View {
             }
             .accessibilityHidden(true)
             .padding(.bottom, 20)
-            .onAppear {
-                withAnimation(
-                    .easeInOut(duration: 2.5)
-                    .repeatForever(autoreverses: true)
-                ) {
-                    isAnimating = true
-                }
-            }
 
             // Title
             Text(page.title)
@@ -196,8 +201,9 @@ struct OnboardingPageView: View {
             Spacer()
         }
         .onAppear {
+            // OPTIMIZATION: Consolidated animations to prevent conflict and glitches
             withAnimation(
-                .easeInOut(duration: 2.0)
+                .easeInOut(duration: 2.5)
                 .repeatForever(autoreverses: true)
             ) {
                 isAnimating = true

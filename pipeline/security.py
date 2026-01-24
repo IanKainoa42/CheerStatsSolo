@@ -60,15 +60,25 @@ def redact_text(text):
     # Note: 'key' is common so I removed it from the loose match.
     # But I will add a specific one for URL params ?key= or &key=
 
-    # 1. High confidence keys (token, secret, password) - loose matching
-    pattern_high = r'((?:[?&\s]|^)(?:api_key|token|secret|password|access_token)=)([^&\s]+)'
+    # 1. URI / Connection Strings (scheme://user:password@host)
+    # Matches: postgres://user:pass@host, redis://:pass@host
+    # Group 1: scheme:// + user + :
+    # Group 2: password (anything until @ or whitespace)
+    # Group 3: @
+    uri_pattern = r'([a-zA-Z][a-zA-Z0-9+\-.]*://[^:@\s]*:)([^@\s]+)(@)'
+    text = re.sub(uri_pattern, r'\1***REDACTED***\3', text)
+
+    # 2. High confidence keys (token, secret, password) - loose matching
+    # Updated to handle optional whitespace around equals sign: key = value
+    pattern_high = r'((?:[?&\s]|^)(?:api_key|token|secret|password|access_token)\s*=\s*)([^&\s]+)'
     text = re.sub(pattern_high, r'\1***REDACTED***', text, flags=re.IGNORECASE)
 
-    # 2. Generic 'key' - strict URL param matching (?key= or &key= or start of string)
-    pattern_key = r'((?:[?&]|^)key=)([^&\s]+)'
+    # 3. Generic 'key' - strict URL param matching (?key= or &key= or start of string)
+    # Also handles whitespace: ?key = value
+    pattern_key = r'((?:[?&]|^)key\s*=\s*)([^&\s]+)'
     text = re.sub(pattern_key, r'\1***REDACTED***', text, flags=re.IGNORECASE)
 
-    # 3. JSON/Dict style matching ("key": "value" or 'key': 'value')
+    # 4. JSON/Dict style matching ("key": "value" or 'key': 'value')
     # Matches: "password": "...", 'token': '...'
     # Group 1: key (quoted) + colon + whitespace + opening quote of value
     # Group 3: value content (non-greedy)
