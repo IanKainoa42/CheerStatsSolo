@@ -19,6 +19,10 @@ struct TactileButton: View {
 
     @State private var isPressed: Bool = false
 
+    #if canImport(UIKit)
+    @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .heavy)
+    #endif
+
     var body: some View {
         Button(action: {
             triggerHapticsAndSound()
@@ -83,14 +87,17 @@ struct TactileButton: View {
             .offset(y: isPressed ? depth : 0)  // Move down when pressed
         }
         .buttonStyle(TactileButtonStyle(isPressed: $isPressed))
+        .onAppear {
+            #if canImport(UIKit)
+            feedbackGenerator.prepare()
+            #endif
+        }
     }
 
     private func triggerHapticsAndSound() {
         // Haptics
         #if canImport(UIKit)
-            let generator = UIImpactFeedbackGenerator(style: .heavy)
-            generator.prepare()
-            generator.impactOccurred()
+            feedbackGenerator.impactOccurred()
         #elseif canImport(AppKit)
             NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .default)
         #endif

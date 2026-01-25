@@ -5,6 +5,10 @@ struct OnboardingView: View {
     @AppStorage("hasSeenOnboarding") var hasSeenOnboarding: Bool = false
     @State private var currentPage = 0
 
+    // Performance: Reuse haptic generators
+    @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .medium)
+    @State private var successGenerator = UINotificationFeedbackGenerator()
+
     // OPTIMIZATION: Generate stars once to prevent flickering and layout thrashing on page change
     private static let stars: [OnboardingStar] = (0..<20).map { i in
         OnboardingStar(
@@ -79,11 +83,10 @@ struct OnboardingView: View {
                 // Navigation Button
                 Button(action: {
                     // Haptic Feedback
-                    let generator = UIImpactFeedbackGenerator(style: .medium)
-                    generator.impactOccurred()
+                    feedbackGenerator.impactOccurred()
 
                     if currentPage < pages.count - 1 {
-                        triggerHaptic(style: .medium)
+                        triggerHaptic()
                         withAnimation {
                             currentPage += 1
                         }
@@ -120,6 +123,10 @@ struct OnboardingView: View {
             }
         }
         .preferredColorScheme(.dark) // Force dark mode for onboarding
+        .onAppear {
+            feedbackGenerator.prepare()
+            successGenerator.prepare()
+        }
     }
 
     private func completeOnboarding() {
@@ -128,14 +135,12 @@ struct OnboardingView: View {
         }
     }
 
-    private func triggerHaptic(style: UIImpactFeedbackGenerator.FeedbackStyle) {
-        let generator = UIImpactFeedbackGenerator(style: style)
-        generator.impactOccurred()
+    private func triggerHaptic() {
+        feedbackGenerator.impactOccurred()
     }
 
     private func triggerSuccessHaptic() {
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.success)
+        successGenerator.notificationOccurred(.success)
     }
 }
 
