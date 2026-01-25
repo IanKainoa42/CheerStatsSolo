@@ -2,6 +2,7 @@ import logging
 from sqlalchemy import select, func, desc
 from pipeline.models import IngestionAudit, DailyAggregate
 from datetime import datetime, timezone
+from pipeline.security import redact_text
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ class Reporter:
             return report
 
         except Exception as e:
-            logger.error(f"Error generating report: {e}")
+            logger.error(f"Error generating report: {redact_text(str(e))}")
         finally:
             session.close()
 
@@ -92,7 +93,7 @@ class Reporter:
             return True
 
         except Exception as e:
-            logger.error(f"HEALTH CHECK FAILED: {e}")
+            logger.error(f"HEALTH CHECK FAILED: {redact_text(str(e))}")
             return False
         finally:
             session.close()
