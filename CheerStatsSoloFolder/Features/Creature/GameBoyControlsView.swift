@@ -29,7 +29,8 @@ struct GameBoyControlsView: View {
                     GameBoyButton(
                         label: "B",
                         color: .gray,
-                        accessibilityLabel: bButtonDesc
+                        accessibilityLabel: bButtonDesc,
+                        shortcut: "b"
                     ) {
                         onBPress()
                     }
@@ -47,7 +48,8 @@ struct GameBoyControlsView: View {
                     GameBoyButton(
                         label: "A",
                         color: .green,
-                        accessibilityLabel: aButtonDesc
+                        accessibilityLabel: aButtonDesc,
+                        shortcut: "a"
                     ) {
                         onAPress()
                     }
@@ -161,7 +163,17 @@ struct DPadArrowButton: View {
             }
         }
         .accessibilityLabel(directionDescription)
+        .keyboardShortcut(shortcut, modifiers: [])
         .buttonStyle(DPadButtonStyle(isPressed: $isPressed))
+    }
+
+    private var shortcut: KeyEquivalent {
+        switch direction {
+        case .up: return .upArrow
+        case .down: return .downArrow
+        case .left: return .leftArrow
+        case .right: return .rightArrow
+        }
     }
 
     private var directionDescription: String {
@@ -199,6 +211,7 @@ struct GameBoyButton: View {
     let label: String
     let color: Color
     var accessibilityLabel: String? = nil
+    var shortcut: KeyEquivalent? = nil
     let action: () -> Void
 
     @State private var isPressed = false
@@ -206,7 +219,13 @@ struct GameBoyButton: View {
     private let buttonSize: CGFloat = 50
 
     var body: some View {
-        Button(action: {
+        buttonContent
+            .buttonStyle(GameBoyButtonStyle(isPressed: $isPressed))
+    }
+
+    @ViewBuilder
+    private var buttonContent: some View {
+        let btn = Button(action: {
             triggerHaptic()
             action()
         }) {
@@ -253,7 +272,12 @@ struct GameBoyButton: View {
             }
         }
         .accessibilityLabel(accessibilityLabel ?? label)
-        .buttonStyle(GameBoyButtonStyle(isPressed: $isPressed))
+
+        if let shortcut = shortcut {
+            btn.keyboardShortcut(shortcut, modifiers: [])
+        } else {
+            btn
+        }
     }
 
     private func triggerHaptic() {
