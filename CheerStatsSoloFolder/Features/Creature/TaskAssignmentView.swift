@@ -7,6 +7,11 @@ struct TaskAssignmentView: View {
     @State private var taskInput: String = ""
     @FocusState private var isTextFieldFocused: Bool
 
+    // Performance: Reuse haptic generator
+    #if canImport(UIKit)
+    @State private var notificationGenerator = UINotificationFeedbackGenerator()
+    #endif
+
     let onComplete: () -> Void
 
     var body: some View {
@@ -84,8 +89,9 @@ struct TaskAssignmentView: View {
                         .onChange(of: taskInput) { newValue in
                             if newValue.count > 100 {
                                 taskInput = String(newValue.prefix(100))
-                                let generator = UINotificationFeedbackGenerator()
-                                generator.notificationOccurred(.warning)
+                                #if canImport(UIKit)
+                                notificationGenerator.notificationOccurred(.warning)
+                                #endif
                             }
                         }
                         .onSubmit {
@@ -150,6 +156,9 @@ struct TaskAssignmentView: View {
             }
         }
         .onAppear {
+            #if canImport(UIKit)
+            notificationGenerator.prepare()
+            #endif
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 isTextFieldFocused = true
             }
@@ -164,8 +173,9 @@ struct TaskAssignmentView: View {
         assignedTaskName = String(trimmed.prefix(100))  // Limit to 100 chars
 
         // Haptic feedback
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.success)
+        #if canImport(UIKit)
+        notificationGenerator.notificationOccurred(.success)
+        #endif
 
         onComplete()
     }

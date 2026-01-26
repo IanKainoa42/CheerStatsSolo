@@ -5,6 +5,12 @@ struct OnboardingView: View {
     @AppStorage("hasSeenOnboarding") var hasSeenOnboarding: Bool = false
     @State private var currentPage = 0
 
+    // Performance: Reuse haptic generators
+    #if canImport(UIKit)
+    @State private var impactGenerator = UIImpactFeedbackGenerator(style: .medium)
+    @State private var notificationGenerator = UINotificationFeedbackGenerator()
+    #endif
+
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
@@ -68,16 +74,21 @@ struct OnboardingView: View {
                 // Navigation Button
                 Button(action: {
                     // Haptic Feedback
-                    let generator = UIImpactFeedbackGenerator(style: .medium)
-                    generator.impactOccurred()
+                    #if canImport(UIKit)
+                    impactGenerator.impactOccurred()
+                    #endif
 
                     if currentPage < pages.count - 1 {
-                        triggerHaptic(style: .medium)
+                        #if canImport(UIKit)
+                        impactGenerator.impactOccurred()
+                        #endif
                         withAnimation {
                             currentPage += 1
                         }
                     } else {
-                        triggerSuccessHaptic()
+                        #if canImport(UIKit)
+                        notificationGenerator.notificationOccurred(.success)
+                        #endif
                         completeOnboarding()
                     }
                 }) {
@@ -109,22 +120,18 @@ struct OnboardingView: View {
             }
         }
         .preferredColorScheme(.dark) // Force dark mode for onboarding
+        .onAppear {
+            #if canImport(UIKit)
+            impactGenerator.prepare()
+            notificationGenerator.prepare()
+            #endif
+        }
     }
 
     private func completeOnboarding() {
         withAnimation {
             hasSeenOnboarding = true
         }
-    }
-
-    private func triggerHaptic(style: UIImpactFeedbackGenerator.FeedbackStyle) {
-        let generator = UIImpactFeedbackGenerator(style: style)
-        generator.impactOccurred()
-    }
-
-    private func triggerSuccessHaptic() {
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.success)
     }
 }
 
