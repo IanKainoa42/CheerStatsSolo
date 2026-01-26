@@ -70,7 +70,8 @@ def redact_text(text):
 
     # 2. High confidence keys (token, secret, password) - loose matching
     # Updated to handle optional whitespace around equals sign: key = value
-    pattern_high = r'((?:[?&\s]|^)(?:api_key|token|secret|password|access_token)\s*=\s*)([^&\s]+)'
+    # Added client_secret, auth_token, api_secret, private_key
+    pattern_high = r'((?:[?&\s]|^)(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key)\s*=\s*)([^&\s]+)'
     text = re.sub(pattern_high, r'\1***REDACTED***', text, flags=re.IGNORECASE)
 
     # 3. Generic 'key' - strict URL param matching (?key= or &key= or start of string)
@@ -83,7 +84,7 @@ def redact_text(text):
     # Group 1: key (quoted) + colon + whitespace + opening quote of value
     # Group 3: value content (non-greedy)
     # Group 4: closing quote (matched by backref to \2)
-    pattern_json = r'((?:["\'])(?:api_key|token|secret|password|access_token)(?:["\'])\s*:\s*)(["\'])(.*?)\2'
+    pattern_json = r'((?:["\'])(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key)(?:["\'])\s*:\s*)(["\'])(.*?)\2'
     text = re.sub(pattern_json, r'\1\2***REDACTED***\2', text, flags=re.IGNORECASE)
 
     # We could add more patterns here, e.g. for Authorization headers if they appear in logs
