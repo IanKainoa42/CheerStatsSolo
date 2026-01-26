@@ -93,7 +93,7 @@ def run_pipeline():
                 session.commit()
                 logger.info(f"Inserted {len(anomalies)} anomalies into review queue.")
             except Exception as e:
-                logger.error(f"Failed to insert anomalies into review queue: {e}")
+                logger.error(f"Failed to insert anomalies into review queue: {redact_text(str(e))}")
                 session.rollback()
             finally:
                 session.close()
