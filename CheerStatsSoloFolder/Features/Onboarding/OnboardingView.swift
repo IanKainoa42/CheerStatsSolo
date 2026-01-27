@@ -15,14 +15,14 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION ASSIGNMENT",
-            description: "Assign a **Mission Objective**. Consistency fuels **evolution**. Precision shapes **mood**.",
+            description: "Define your **Single Mission**. Focus is absolute. Consistency fuels **evolution**. Precision shapes **mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to explore. Press **'A'** (LOG) to track progress. Only **Success** builds streaks. Press **'B'** (STATS) for Dashboard.",
+            description: "Use **D-Pad** to roam. Press **'A'** (LOG) to track. **Success** builds streaks. **Misses** reset them. Press **'B'** (STATS) for Data.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
