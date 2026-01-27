@@ -17,105 +17,80 @@ struct DataMigrator {
 
     /// Executes the one-time backfill operation for skill counters if it has not been run before.
     func run() {
-        runSkillCountersMigration()
-        runTodayAttemptsMigration()
+        runConsolidatedMigrations()
     }
 
-    private func runSkillCountersMigration() {
-        // --- SAFETY CHECK ---
-        // Ensure this migration only runs once.
-        guard !userDefaults.bool(forKey: migrationKey) else {
-            // print("Migration for skill counters has already been completed. Skipping.")
+    private func runConsolidatedMigrations() {
+        // Check which migrations are needed
+        let needsSkillCounters = !userDefaults.bool(forKey: migrationKey)
+        let needsTodayAttempts = !userDefaults.bool(forKey: todayMigrationKey)
+
+        // If no migrations are needed, exit early
+        guard needsSkillCounters || needsTodayAttempts else {
             return
         }
         
-        print("Starting one-time data migration for skill counters...")
+        print("Starting consolidated data migration...")
         
-        let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
-        
-        // Perform the migration on a background thread to avoid blocking the UI.
+        // Perform the migration on the context's queue (background or main depending on context)
         context.perform {
             do {
+                let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
                 let skills = try context.fetch(fetchRequest)
                 
-                guard !skills.isEmpty else {
-                    print("No skills found to migrate. Marking migration as complete.")
-                    self.userDefaults.set(true, forKey: self.migrationKey)
-                    return
-                }
-                
-                // --- Backfill Logic ---
-                // For each skill, count its existing attempts and populate the new properties.
-                for skill in skills {
-                    let attempts = skill.attempts as? Set<Attempt> ?? []
-                    
-                    let totalAttempts = attempts.count
-                    let totalHits = attempts.filter { $0.outcome == "Hit" }.count
-                    
-                    skill.totalAttempts = Int32(totalAttempts)
-                    skill.totalHits = Int32(totalHits)
-                }
-                
-                // Save the updated context.
-                if context.hasChanges {
-                    try context.save()
-                }
-                
-                // Mark the migration as complete on success.
-                self.userDefaults.set(true, forKey: self.migrationKey)
-                print("Successfully migrated \(skills.count) skills.")
-                
-            } catch {
-                // In a production app, this error should be reported to an analytics service.
-                print("Failed to perform data migration. Error: \(error.localizedDescription)")
-                // Do not mark migration as complete, so it can be retried on next launch.
-            }
-        }
-    }
-
-    private func runTodayAttemptsMigration() {
-        guard !userDefaults.bool(forKey: todayMigrationKey) else {
-            return
-        }
-
-        print("Starting one-time data migration for todayAttempts...")
-
-        let fetchRequest = NSFetchRequest<Skill>(entityName: "Skill")
-
-        context.perform {
-            do {
-                let skills = try context.fetch(fetchRequest)
-
                 if skills.isEmpty {
-                    self.userDefaults.set(true, forKey: self.todayMigrationKey)
+                    print("No skills found to migrate. Marking migrations as complete.")
+                    self.markMigrationsComplete(counters: needsSkillCounters, today: needsTodayAttempts)
                     return
                 }
-
+                
                 let calendar = Calendar.current
                 let today = calendar.startOfDay(for: Date())
 
+                // Iterate once through all skills
                 for skill in skills {
                     let attempts = skill.attempts as? Set<Attempt> ?? []
+                    
+                    // Migration 1: Skill Counters (Total Attempts, Total Hits)
+                    if needsSkillCounters {
+                        let totalAttempts = attempts.count
+                        let totalHits = attempts.filter { $0.outcome == "Hit" }.count
 
-                    // Filter attempts for today
-                    let todayCount = attempts.filter { attempt in
-                        guard let date = attempt.date else { return false }
-                        return calendar.isDate(today, inSameDayAs: date)
-                    }.count
+                        skill.totalAttempts = Int32(totalAttempts)
+                        skill.totalHits = Int32(totalHits)
+                    }
+                    
+                    // Migration 2: Today Attempts
+                    if needsTodayAttempts {
+                        let todayCount = attempts.filter { attempt in
+                            guard let date = attempt.date else { return false }
+                            return calendar.isDate(today, inSameDayAs: date)
+                        }.count
 
-                    skill.todayAttempts = Int32(todayCount)
+                        skill.todayAttempts = Int32(todayCount)
+                    }
                 }
-
+                
+                // Save changes if any
                 if context.hasChanges {
                     try context.save()
                 }
-
-                self.userDefaults.set(true, forKey: self.todayMigrationKey)
-                print("Successfully migrated todayAttempts for \(skills.count) skills.")
-
+                
+                self.markMigrationsComplete(counters: needsSkillCounters, today: needsTodayAttempts)
+                print("Successfully migrated \(skills.count) skills.")
+                
             } catch {
-                print("Failed to perform todayAttempts migration: \(error)")
+                print("Failed to perform data migration. Error: \(error.localizedDescription)")
             }
+        }
+    }
+
+    private func markMigrationsComplete(counters: Bool, today: Bool) {
+        if counters {
+            self.userDefaults.set(true, forKey: self.migrationKey)
+        }
+        if today {
+            self.userDefaults.set(true, forKey: self.todayMigrationKey)
         }
     }
 }
