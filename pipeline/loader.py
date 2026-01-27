@@ -3,7 +3,7 @@ from sqlalchemy import select, func, and_
 from pipeline.models import Skill, Attempt, DailyAggregate, IngestionAudit
 import logging
 from datetime import datetime, timedelta, timezone
-from pipeline.security import redact_text
+from pipeline.security import redact_text, sanitize_csv_injection
 
 logger = logging.getLogger(__name__)
 
@@ -166,11 +166,17 @@ class Loader:
     def log_audit(self, run_id, status, records_processed, errors):
         session = self.Session()
         try:
+            # Redact secrets, then sanitize for CSV injection as the audit log might be exported
+            safe_errors = None
+            if errors:
+                redacted = redact_text(str(errors))
+                safe_errors = sanitize_csv_injection(redacted)
+
             audit = IngestionAudit(
                 run_id=run_id,
                 status=status,
                 records_processed=records_processed,
-                errors=redact_text(str(errors)) if errors else None
+                errors=safe_errors
             )
             session.add(audit)
             session.commit()
