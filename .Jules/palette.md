@@ -21,3 +21,7 @@
 ## 2026-01-02 - [Empty Search as Action]
 **Learning:** When a search yields no results, users often want to create the item they were looking for. A static "No results" message is a dead end.
 **Action:** Transform empty search states into actionable "Create [Search Term]" buttons to reduce friction and save user input.
+
+## 2026-01-02 - [Haptic Latency & Feel]
+**Learning:** Initializing haptic generators on every tap causes perceptible lag and missed beats, especially in rapid sequences.
+**Action:** Always store `UIImpactFeedbackGenerator` in `@State` and call `.prepare()` on view appearance to ensure instant, crisp feedback.
