@@ -5,6 +5,10 @@ struct OnboardingView: View {
     @AppStorage("hasSeenOnboarding") var hasSeenOnboarding: Bool = false
     @State private var currentPage = 0
 
+    // Optimization: Store generators to reduce latency
+    @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .medium)
+    @State private var successGenerator = UINotificationFeedbackGenerator()
+
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
@@ -15,14 +19,14 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION ASSIGNMENT",
-            description: "Assign a **Mission Objective**. Consistency fuels **evolution**. Precision shapes **mood**.",
+            description: "Define your **Single Mission**. Focus is absolute. Consistency fuels **evolution**. Precision shapes **mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to explore. Press **'A'** (LOG) to track progress. Only **Success** builds streaks. Press **'B'** (STATS) for Dashboard.",
+            description: "Use **D-Pad** to roam. Press **'A'** (LOG) to track. **Success** builds streaks. **Misses** reset them. Press **'B'** (STATS) for Data.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
@@ -67,12 +71,8 @@ struct OnboardingView: View {
 
                 // Navigation Button
                 Button(action: {
-                    // Haptic Feedback
-                    let generator = UIImpactFeedbackGenerator(style: .medium)
-                    generator.impactOccurred()
-
                     if currentPage < pages.count - 1 {
-                        triggerHaptic(style: .medium)
+                        triggerHaptic()
                         withAnimation {
                             currentPage += 1
                         }
@@ -109,6 +109,10 @@ struct OnboardingView: View {
             }
         }
         .preferredColorScheme(.dark) // Force dark mode for onboarding
+        .onAppear {
+            feedbackGenerator.prepare()
+            successGenerator.prepare()
+        }
     }
 
     private func completeOnboarding() {
@@ -117,14 +121,13 @@ struct OnboardingView: View {
         }
     }
 
-    private func triggerHaptic(style: UIImpactFeedbackGenerator.FeedbackStyle) {
-        let generator = UIImpactFeedbackGenerator(style: style)
-        generator.impactOccurred()
+    private func triggerHaptic() {
+        feedbackGenerator.impactOccurred()
+        feedbackGenerator.prepare() // Prepare for next tap
     }
 
     private func triggerSuccessHaptic() {
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.success)
+        successGenerator.notificationOccurred(.success)
     }
 }
 

@@ -12,3 +12,8 @@
 **Vulnerability:** User inputs (like `notes` or `name`) starting with `=`, `+`, `-`, or `@` could be interpreted as formulas by spreadsheet software if the data is exported to CSV/Excel, leading to potential command execution on the administrator's machine.
 **Learning:** Even internal data pipelines must sanitize inputs if there is any possibility of the data being exported to user-facing formats like CSV or Excel. Defense in depth requires assuming data will leave the database.
 **Prevention:** Implement a `sanitize_csv_injection` utility that prefixes dangerous start characters with a single quote `'`, and apply it to all free-text fields during the normalization phase.
+
+## 2025-02-23 - [Expanded Secret Redaction Patterns]
+**Vulnerability:** The existing redaction utility missed common secret patterns like `client_secret`, `auth_token`, `api_secret`, and `private_key`, potentially leaving them exposed in logs.
+**Learning:** Regex-based redaction is brittle if the pattern list is not comprehensive. Common variations (e.g., `client_secret` vs `secret`) are easy to miss.
+**Prevention:** Regularly audit redaction lists against industry-standard secret patterns and ensure test coverage for various key formats (snake_case, camelCase, etc.).

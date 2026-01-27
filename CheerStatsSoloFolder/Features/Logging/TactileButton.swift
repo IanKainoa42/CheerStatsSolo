@@ -20,7 +20,7 @@ struct TactileButton: View {
     @State private var isPressed: Bool = false
 
     #if canImport(UIKit)
-    // Performance: Reuse generator to reduce latency
+    // Optimize latency by keeping the generator ready
     @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .heavy)
     #endif
 
@@ -99,6 +99,8 @@ struct TactileButton: View {
         // Haptics
         #if canImport(UIKit)
             feedbackGenerator.impactOccurred()
+            // Keep it prepared for rapid repetitive taps
+            feedbackGenerator.prepare()
         #elseif canImport(AppKit)
             NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .default)
         #endif
