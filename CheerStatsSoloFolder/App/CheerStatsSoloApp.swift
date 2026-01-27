@@ -9,7 +9,8 @@ struct CheerStatsSoloApp: App {
     init() {
         // --- Run Data Migration ---
         // On app start, check if the data migration needs to be performed.
-        let migrator = DataMigrator(context: persistenceController.container.viewContext)
+        // Use a background context to avoid blocking the main thread during startup.
+        let migrator = DataMigrator(context: persistenceController.container.newBackgroundContext())
         migrator.run()
     }
 
