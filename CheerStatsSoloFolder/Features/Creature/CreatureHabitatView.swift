@@ -20,6 +20,7 @@ struct CreatureHabitatView: View {
 
     // Creature idle bobbing animation
     @State private var idleOffset: CGFloat = 0
+    @State private var jumpOffset: CGFloat = 0
 
     // Performance: Reuse haptic generator
     @State private var impactGenerator = UIImpactFeedbackGenerator(style: .light)
@@ -53,14 +54,17 @@ struct CreatureHabitatView: View {
                         .scaledToFit()
                         .frame(width: 100, height: 100)
                         .scaleEffect(x: creatureDirection, y: 1)
-                        .offset(y: idleOffset)
+                        .offset(y: idleOffset + jumpOffset)
                         .position(
                             x: geometry.size.width * creaturePosition.x,
                             y: geometry.size.height * 0.55
                         )
                         .accessibilityLabel("Creature")
                         .accessibilityValue("\(mood) mood, evolution stage \(evolutionStage)")
-                        .accessibilityHint("Use the D-Pad below to move the creature.")
+                        .accessibilityHint("Double tap to Log Attempt. Swipe up or down for more actions.")
+                        .onTapGesture { showingLogSheet = true }
+                        .accessibilityAction(named: "Log Attempt") { showingLogSheet = true }
+                        .accessibilityAction(named: "Show Stats") { showingDashboard = true }
 
                     Spacer()
 
@@ -105,7 +109,21 @@ struct CreatureHabitatView: View {
                 stopAutoWalk()
             } else {
                 startAutoWalk()
+                updateCreatureState()
+
+                // Visual feedback: Jump for joy (or just to say hello)
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                    jumpOffset = -20
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                        jumpOffset = 0
+                    }
+                }
             }
+        }
+        .accessibilityAction(.magicTap) {
+            showingLogSheet = true
         }
         .sheet(isPresented: $showingDashboard) {
             NavigationView {
