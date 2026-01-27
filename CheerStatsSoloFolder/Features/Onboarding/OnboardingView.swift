@@ -5,16 +5,9 @@ struct OnboardingView: View {
     @AppStorage("hasSeenOnboarding") var hasSeenOnboarding: Bool = false
     @State private var currentPage = 0
 
-    // OPTIMIZATION: Generate stars once to prevent flickering and layout thrashing on page change
-    private static let stars: [OnboardingStar] = (0..<20).map { i in
-        OnboardingStar(
-            id: i,
-            x: CGFloat.random(in: 0...1),
-            y: CGFloat.random(in: 0...1),
-            size: CGFloat.random(in: 1...3),
-            opacity: Double.random(in: 0.1...0.5)
-        )
-    }
+    // Optimization: Store generators to reduce latency
+    @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .medium)
+    @State private var successGenerator = UINotificationFeedbackGenerator()
 
     let pages = [
         OnboardingPageData(
@@ -26,14 +19,14 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION ASSIGNMENT",
-            description: "Assign a **Mission Objective**. Consistency fuels **evolution**. Precision shapes **mood**.",
+            description: "Define your **Single Mission**. Focus is absolute. Consistency fuels **evolution**. Precision shapes **mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to explore. Press **'A'** to log **Success**, **Partial**, or **Miss**. Press **'B'** for Dashboard.",
+            description: "Use **D-Pad** to roam. Press **'A'** (LOG) to track. **Success** builds streaks. **Misses** reset them. Press **'B'** (STATS) for Data.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
@@ -78,12 +71,8 @@ struct OnboardingView: View {
 
                 // Navigation Button
                 Button(action: {
-                    // Haptic Feedback
-                    let generator = UIImpactFeedbackGenerator(style: .medium)
-                    generator.impactOccurred()
-
                     if currentPage < pages.count - 1 {
-                        triggerHaptic(style: .medium)
+                        triggerHaptic()
                         withAnimation {
                             currentPage += 1
                         }
@@ -120,6 +109,10 @@ struct OnboardingView: View {
             }
         }
         .preferredColorScheme(.dark) // Force dark mode for onboarding
+        .onAppear {
+            feedbackGenerator.prepare()
+            successGenerator.prepare()
+        }
     }
 
     private func completeOnboarding() {
@@ -128,14 +121,13 @@ struct OnboardingView: View {
         }
     }
 
-    private func triggerHaptic(style: UIImpactFeedbackGenerator.FeedbackStyle) {
-        let generator = UIImpactFeedbackGenerator(style: style)
-        generator.impactOccurred()
+    private func triggerHaptic() {
+        feedbackGenerator.impactOccurred()
+        feedbackGenerator.prepare() // Prepare for next tap
     }
 
     private func triggerSuccessHaptic() {
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.success)
+        successGenerator.notificationOccurred(.success)
     }
 }
 
@@ -231,35 +223,6 @@ struct OnboardingButtonStyle: ButtonStyle {
             .brightness(configuration.isPressed ? 0.1 : 0.0)
             .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
     }
-}
-
-// OPTIMIZATION: Offload starfield rendering to Metal and avoid unnecessary layouts
-private struct OnboardingBackgroundView: View {
-    let stars: [OnboardingStar]
-
-    var body: some View {
-        GeometryReader { proxy in
-            ForEach(stars) { star in
-                Circle()
-                    .fill(Color.white.opacity(star.opacity))
-                    .frame(width: star.size)
-                    .position(
-                        x: star.x * proxy.size.width,
-                        y: star.y * proxy.size.height
-                    )
-            }
-        }
-        .drawingGroup()
-        .ignoresSafeArea()
-    }
-}
-
-private struct OnboardingStar: Identifiable {
-    let id: Int
-    let x: CGFloat
-    let y: CGFloat
-    let size: CGFloat
-    let opacity: Double
 }
 
 struct OnboardingView_Previews: PreviewProvider {

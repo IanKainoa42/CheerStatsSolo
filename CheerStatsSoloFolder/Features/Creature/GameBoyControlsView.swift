@@ -117,6 +117,8 @@ struct DPadArrowButton: View {
     let action: () -> Void
 
     @State private var isPressed = false
+    // Performance: Reuse generator to reduce latency
+    @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .medium)
 
     private var rotation: Double {
         switch direction {
@@ -165,6 +167,9 @@ struct DPadArrowButton: View {
         .accessibilityLabel(directionDescription)
         .keyboardShortcut(shortcut, modifiers: [])
         .buttonStyle(DPadButtonStyle(isPressed: $isPressed))
+        .onAppear {
+            feedbackGenerator.prepare()
+        }
     }
 
     private var shortcut: KeyEquivalent {
@@ -186,8 +191,7 @@ struct DPadArrowButton: View {
     }
 
     private func triggerHaptic() {
-        let generator = UIImpactFeedbackGenerator(style: .medium)
-        generator.impactOccurred()
+        feedbackGenerator.impactOccurred()
         AudioServicesPlaySystemSound(1104)
     }
 }
@@ -215,6 +219,8 @@ struct GameBoyButton: View {
     let action: () -> Void
 
     @State private var isPressed = false
+    // Performance: Reuse generator to reduce latency
+    @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .heavy)
 
     private let buttonSize: CGFloat = 50
 
@@ -272,17 +278,14 @@ struct GameBoyButton: View {
             }
         }
         .accessibilityLabel(accessibilityLabel ?? label)
-
-        if let shortcut = shortcut {
-            btn.keyboardShortcut(shortcut, modifiers: [])
-        } else {
-            btn
+        .buttonStyle(GameBoyButtonStyle(isPressed: $isPressed))
+        .onAppear {
+            feedbackGenerator.prepare()
         }
     }
 
     private func triggerHaptic() {
-        let generator = UIImpactFeedbackGenerator(style: .heavy)
-        generator.impactOccurred()
+        feedbackGenerator.impactOccurred()
         AudioServicesPlaySystemSound(1104)
     }
 }

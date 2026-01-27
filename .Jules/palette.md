@@ -22,6 +22,6 @@
 **Learning:** When a search yields no results, users often want to create the item they were looking for. A static "No results" message is a dead end.
 **Action:** Transform empty search states into actionable "Create [Search Term]" buttons to reduce friction and save user input.
 
-## 2024-05-28 - [Keyboard Mapping for Custom Hardware UI]
-**Learning:** Custom UI components that mimic hardware (e.g., Game Boy controls) are highly intuitive for touch but inaccessible to keyboard users (iPad/Mac).
-**Action:** Map physical hardware metaphors directly to keyboard keys (e.g., A button -> 'a' key, D-Pad -> Arrow keys) using `.keyboardShortcut` to support power users and accessibility without UI clutter.
+## 2026-01-02 - [Haptic Latency & Feel]
+**Learning:** Initializing haptic generators on every tap causes perceptible lag and missed beats, especially in rapid sequences.
+**Action:** Always store `UIImpactFeedbackGenerator` in `@State` and call `.prepare()` on view appearance to ensure instant, crisp feedback.

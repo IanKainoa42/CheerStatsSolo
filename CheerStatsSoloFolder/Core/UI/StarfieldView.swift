@@ -38,5 +38,6 @@ struct StarfieldView: View {
         }
         .drawingGroup() // OPTIMIZATION: Rasterize static background
         .allowsHitTesting(false) // Background should not capture touches
+        .accessibilityHidden(true)
     }
 }
