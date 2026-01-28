@@ -65,7 +65,9 @@ def redact_text(text):
     # Group 1: scheme:// + user + :
     # Group 2: password (anything until @ or whitespace)
     # Group 3: @
-    uri_pattern = r'([a-zA-Z][a-zA-Z0-9+\-.]*://[^:@\s]*:)([^@\s]+)(@)'
+    # Security Enhancement: Use non-greedy match that respects URI boundaries (://) to avoid
+    # swallowing multiple URIs or leaking passwords containing raw '@' characters.
+    uri_pattern = r'([a-zA-Z][a-zA-Z0-9+\-.]*://[^:@\s]*:)((?:(?!://)[^\s])*)(@)'
     text = re.sub(uri_pattern, r'\1***REDACTED***\3', text)
 
     # 2. High confidence keys (token, secret, password) - loose matching
