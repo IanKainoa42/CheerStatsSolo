@@ -226,12 +226,11 @@ struct GameBoyButton: View {
 
     var body: some View {
         buttonContent
-            .buttonStyle(GameBoyButtonStyle(isPressed: $isPressed))
     }
 
     @ViewBuilder
     private var buttonContent: some View {
-        let btn = Button(action: {
+        Button(action: {
             triggerHaptic()
             action()
         }) {
