@@ -11,3 +11,7 @@
 ## 2024-05-24 - Calendar Instance Caching
 **Learning:** `Calendar.current` returns a copy of the calendar, making it expensive to access in tight loops (like `List` rows). `SkillRowView` was accessing it in a computed property.
 **Action:** Use a shared static instance (e.g., `Formatters.calendar`) for read-only calendar operations in lists, accepting that it captures the locale at launch time (or use `autoupdatingCurrent` if dynamic updates are strictly required, but be recursive of its own overhead).
+
+## 2024-05-25 - Redundant ButtonStyle Application
+**Learning:** `GameBoyControlsView` applied `.buttonStyle` both in the `buttonContent` builder and in the `body`. Since the style binds to `@State`, this caused double state updates and likely double animations for every press. Also, `let btn =` assignment in a `@ViewBuilder` resulted in invisible buttons (or at least confusing code).
+**Action:** When extracting subviews or using builders, ensure modifiers (especially those with state bindings) are applied only once. Check that builders actually return their content (avoid `let` without usage).
