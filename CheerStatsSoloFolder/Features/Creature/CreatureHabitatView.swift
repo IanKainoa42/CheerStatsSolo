@@ -1,3 +1,4 @@
+import Combine
 import CoreData
 import SwiftUI
 import UIKit
@@ -14,7 +15,7 @@ struct CreatureHabitatView: View {
     @State private var creaturePosition: CGPoint = CGPoint(x: 0.5, y: 0.5)
     @State private var creatureDirection: CGFloat = 1  // 1 = right, -1 = left
     @State private var isWalking: Bool = false
-    @State private var walkTimer: Timer?
+    @State private var walkTimer = Timer.publish(every: 3.0, on: .main, in: .common).autoconnect()
     @State private var showingDashboard: Bool = false
     @State private var showingLogSheet: Bool = false
 
@@ -91,24 +92,18 @@ struct CreatureHabitatView: View {
         .onAppear {
             impactGenerator.prepare()
             startIdleAnimation()
-            startAutoWalk()
             updateCreatureState()
         }
-        .onDisappear {
-            stopAutoWalk()
-        }
-        .onChange(of: showingDashboard) { isShowing in
-            if isShowing {
-                stopAutoWalk()
-            } else {
-                startAutoWalk()
-            }
+        .onReceive(walkTimer) { _ in
+            guard !showingDashboard && !showingLogSheet else { return }
+
+            // Random walk in a direction
+            let randomDirection = Int.random(in: 0...3)
+            let directions: [DPadDirection] = [.up, .down, .left, .right]
+            moveCreature(direction: directions[randomDirection], triggerHaptic: false)
         }
         .onChange(of: showingLogSheet) { isShowing in
-            if isShowing {
-                stopAutoWalk()
-            } else {
-                startAutoWalk()
+            if !isShowing {
                 updateCreatureState()
 
                 // Visual feedback: Jump for joy (or just to say hello)
@@ -149,22 +144,7 @@ struct CreatureHabitatView: View {
         }
     }
 
-    private func stopAutoWalk() {
-        walkTimer?.invalidate()
-        walkTimer = nil
-    }
-
-    private func startAutoWalk() {
-        stopAutoWalk() // Ensure any existing timer is invalidated
-        walkTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { _ in
-            // Random walk in a direction
-            let randomDirection = Int.random(in: 0...3)
-            let directions: [DPadDirection] = [.up, .down, .left, .right]
-            moveCreature(direction: directions[randomDirection])
-        }
-    }
-
-    private func moveCreature(direction: DPadDirection) {
+    private func moveCreature(direction: DPadDirection, triggerHaptic: Bool = true) {
         let step: CGFloat = 0.1
 
         withAnimation(.easeInOut(duration: 0.3)) {
@@ -183,7 +163,9 @@ struct CreatureHabitatView: View {
         }
 
         // Haptic feedback
-        impactGenerator.impactOccurred()
+        if triggerHaptic {
+            impactGenerator.impactOccurred()
+        }
     }
 
     /// Update creature evolution stage and mood based on skill progress
