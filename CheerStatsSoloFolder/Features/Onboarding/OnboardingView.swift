@@ -19,14 +19,21 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION ASSIGNMENT",
-            description: "Define your **Single Mission**. Your companion feeds on **Consistency**. Precision shapes its **Mood**.",
+            description: "Define your **Single Mission**. Consistency drives **Growth**. Precision shapes **Mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
+            title: "EVOLUTIONARY GROWTH",
+            description: "As your streak increases, your companion **Evolves**. Maintain the protocol to unlock new forms.",
+            imageName: "creature_stage5_happy",
+            color: .cyan,
+            isSystemImage: false
+        ),
+        OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to roam. Press **'A'** (LOG) to track. Only **Success** builds streaks. **Partial** or **Miss** resets them. Press **'B'** (STATS) for Data.",
+            description: "Use **D-Pad** to roam. **'A'** to Log. **'B'** for Data. **Success** builds streaks. **Misses** reset them.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
