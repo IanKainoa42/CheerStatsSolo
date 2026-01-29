@@ -12,21 +12,21 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
-            description: "Booting up companion protocol. Objective: Mastery through consistent repetition.",
+            description: "Booting up companion protocol. Your creature awaits its **Directive**.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "MISSION ASSIGNMENT",
-            description: "Define your **Single Mission**. Focus is absolute. Consistency fuels **evolution**. Precision shapes **mood**.",
+            description: "Define your **Single Mission**. Your companion feeds on **Consistency**. Precision shapes its **Mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to roam. Press **'A'** (LOG) to track. **Success** builds streaks. **Misses** reset them. Press **'B'** (STATS) for Data.",
+            description: "Use **D-Pad** to roam. Press **'A'** (LOG) to track. Only **Success** builds streaks. **Partial** or **Miss** resets them. Press **'B'** (STATS) for Data.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
