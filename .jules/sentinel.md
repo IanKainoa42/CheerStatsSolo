@@ -17,3 +17,8 @@
 **Vulnerability:** The existing redaction utility missed common secret patterns like `client_secret`, `auth_token`, `api_secret`, and `private_key`, potentially leaving them exposed in logs.
 **Learning:** Regex-based redaction is brittle if the pattern list is not comprehensive. Common variations (e.g., `client_secret` vs `secret`) are easy to miss.
 **Prevention:** Regularly audit redaction lists against industry-standard secret patterns and ensure test coverage for various key formats (snake_case, camelCase, etc.).
+
+## 2025-02-23 - [Complex Header Redaction]
+**Vulnerability:** Standard key-value regexes failed to redact `Authorization` tokens lacking a scheme (e.g., `Authorization: <token>`) and sensitive Cookies due to missing delimiter handling (semicolons vs. ampersands).
+**Learning:** Security headers often deviate from standard "key=value" formats. `Authorization` headers require context-aware parsing (scheme preservation vs. raw token redaction), and Cookies use `;` delimiters which generic URL parsers miss.
+**Prevention:** Use callback-based regex replacements for complex headers like `Authorization` to handle state (scheme presence), and explicitly include `;` as a delimiter in generic key-value matchers.

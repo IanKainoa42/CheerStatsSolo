@@ -72,8 +72,9 @@ def redact_text(text):
 
     # 2. High confidence keys (token, secret, password) - loose matching
     # Updated to handle optional whitespace around equals sign: key = value
-    # Added client_secret, auth_token, api_secret, private_key
-    pattern_high = r'((?:[?&\s]|^)(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key)\s*=\s*)([^&\s]+)'
+    # Added client_secret, auth_token, api_secret, private_key, session_id, sid
+    # Added ';' as delimiter for cookie support
+    pattern_high = r'((?:[?&;\s]|^)(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key|session_id|sid)\s*=\s*)([^&;\s]+)'
     text = re.sub(pattern_high, r'\1***REDACTED***', text, flags=re.IGNORECASE)
 
     # 3. Generic 'key' - strict URL param matching (?key= or &key= or start of string)
@@ -86,14 +87,35 @@ def redact_text(text):
     # Group 1: key (quoted) + colon + whitespace + opening quote of value
     # Group 3: value content (non-greedy)
     # Group 4: closing quote (matched by backref to \2)
-    pattern_json = r'((?:["\'])(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key)(?:["\'])\s*:\s*)(["\'])(.*?)\2'
+    # Added session_id, sid
+    pattern_json = r'((?:["\'])(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key|session_id|sid)(?:["\'])\s*:\s*)(["\'])(.*?)\2'
     text = re.sub(pattern_json, r'\1\2***REDACTED***\2', text, flags=re.IGNORECASE)
 
-    # We could add more patterns here, e.g. for Authorization headers if they appear in logs
-    # Authorization: Bearer <token>
-    # Generalized to handle any scheme (Bearer, Basic, Digest, AWS, etc.)
-    auth_pattern = r'(Authorization:\s*[^\s]+\s+)[^\s]+'
-    text = re.sub(auth_pattern, r'\1***REDACTED***', text, flags=re.IGNORECASE)
+    # 5. Security Headers (X-Api-Key, etc.)
+    # Matches X-Api-Key: value
+    # Added [\t ]* to allow indentation in logs
+    header_pattern = r'((?:^|[\r\n])[\t ]*(?:X-Api-Key|X-Auth-Token|X-Secret-Key|X-Access-Token)\s*:\s*)([^\r\n]+)'
+    text = re.sub(header_pattern, r'\1***REDACTED***', text, flags=re.IGNORECASE)
+
+    # 6. Authorization Headers
+    # Handles:
+    # Authorization: Bearer <token> -> Authorization: Bearer ***REDACTED***
+    # Authorization: <token>        -> Authorization: ***REDACTED***
+    def redact_auth_callback(match):
+        prefix = match.group(1) # "Authorization: " (captured space)
+        value = match.group(2)
+        # Check if value has scheme (Two parts: Scheme Token)
+        # We assume scheme is a single word without spaces.
+        parts = value.strip().split()
+        if len(parts) >= 2:
+            # Keep scheme (parts[0]), redact rest
+            return f"{prefix}{parts[0]} ***REDACTED***"
+        else:
+            # No scheme, redact everything
+            return f"{prefix}***REDACTED***"
+
+    auth_pattern = r'(Authorization:\s*)([^\r\n]*)'
+    text = re.sub(auth_pattern, redact_auth_callback, text, flags=re.IGNORECASE)
 
     return text
 
