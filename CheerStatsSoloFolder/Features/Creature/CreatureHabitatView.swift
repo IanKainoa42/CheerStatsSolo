@@ -22,9 +22,6 @@ struct CreatureHabitatView: View {
     @State private var idleOffset: CGFloat = 0
     @State private var jumpOffset: CGFloat = 0
 
-    // Performance: Reuse haptic generator
-    @State private var impactGenerator = UIImpactFeedbackGenerator(style: .light)
-
     /// Dynamic sprite name based on evolution stage and mood
     private var creatureSpriteName: String {
         "creature_stage\(evolutionStage)_\(mood)"
@@ -89,7 +86,6 @@ struct CreatureHabitatView: View {
             }
         }
         .onAppear {
-            impactGenerator.prepare()
             startIdleAnimation()
             startAutoWalk()
             updateCreatureState()
@@ -181,9 +177,6 @@ struct CreatureHabitatView: View {
                 creaturePosition.x = min(0.85, creaturePosition.x + step)
             }
         }
-
-        // Haptic feedback
-        impactGenerator.impactOccurred()
     }
 
     /// Update creature evolution stage and mood based on skill progress
