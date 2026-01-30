@@ -25,6 +25,13 @@ struct OnboardingView: View {
             isSystemImage: false
         ),
         OnboardingPageData(
+            title: "EVOLUTIONARY GROWTH",
+            description: "Maintain your streak to trigger **Evolution**. Witness your companion transform as you master your craft.",
+            imageName: "creature_stage5_happy",
+            color: .pink,
+            isSystemImage: false
+        ),
+        OnboardingPageData(
             title: "MANUAL CONTROLS",
             description: "Use **D-Pad** to roam. Press **'A'** (LOG) to track. Only **Success** builds streaks. **Partial** or **Miss** resets them. Press **'B'** (STATS) for Data.",
             imageName: "gamecontroller.fill",
