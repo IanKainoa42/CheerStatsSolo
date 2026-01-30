@@ -11,6 +11,7 @@ struct TactileButton: View {
     let title: String
     let icon: String  // System Image Name
     let color: Color
+    var accessibilityHint: String? = nil
     let action: () -> Void
 
     // Physical properties
@@ -88,6 +89,7 @@ struct TactileButton: View {
             .offset(y: isPressed ? depth : 0)  // Move down when pressed
         }
         .buttonStyle(TactileButtonStyle(isPressed: $isPressed))
+        .accessibilityHint(accessibilityHint ?? "")
         .onAppear {
             #if canImport(UIKit)
             feedbackGenerator.prepare()
