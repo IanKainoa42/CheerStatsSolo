@@ -88,30 +88,37 @@ struct OnboardingView: View {
                         completeOnboarding()
                     }
                 }) {
-                    Text(currentPage < pages.count - 1 ? "NEXT" : "INITIALIZE")
-                        .font(.system(.headline, design: .monospaced))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(
-                                        LinearGradient(
-                                            gradient: Gradient(colors: [pages[currentPage].color, pages[currentPage].color.opacity(0.6)]),
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        )
+                    HStack {
+                        Text(currentPage < pages.count - 1 ? "NEXT" : "INITIALIZE")
+                            .fontWeight(.bold)
+                        Image(systemName: currentPage < pages.count - 1 ? "arrow.right" : "checkmark")
+                            .fontWeight(.bold)
+                    }
+                    .font(.system(.headline, design: .monospaced))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(
+                                    LinearGradient(
+                                        gradient: Gradient(colors: [pages[currentPage].color, pages[currentPage].color.opacity(0.6)]),
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
                                     )
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(Color.white.opacity(0.3), lineWidth: 1)
-                            }
-                        )
-                        .cornerRadius(12)
-                        .shadow(color: pages[currentPage].color.opacity(0.5), radius: 8, x: 0, y: 4)
-                        .padding(.horizontal)
+                                )
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                        }
+                    )
+                    .cornerRadius(12)
+                    .shadow(color: pages[currentPage].color.opacity(0.5), radius: 8, x: 0, y: 4)
+                    .padding(.horizontal)
                 }
                 .buttonStyle(OnboardingButtonStyle())
+                .accessibilityLabel(currentPage < pages.count - 1 ? "Next Step" : "Initialize Habitat")
+                .accessibilityHint(currentPage < pages.count - 1 ? "Proceeds to the next onboarding screen" : "Completes setup and enters the main app")
                 .padding(.bottom, 20)
             }
         }
