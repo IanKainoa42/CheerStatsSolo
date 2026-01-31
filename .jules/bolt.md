@@ -15,3 +15,7 @@
 ## 2024-05-25 - Redundant ButtonStyle Application
 **Learning:** `GameBoyControlsView` applied `.buttonStyle` both in the `buttonContent` builder and in the `body`. Since the style binds to `@State`, this caused double state updates and likely double animations for every press. Also, `let btn =` assignment in a `@ViewBuilder` resulted in invisible buttons (or at least confusing code).
 **Action:** When extracting subviews or using builders, ensure modifiers (especially those with state bindings) are applied only once. Check that builders actually return their content (avoid `let` without usage).
+
+## 2024-05-26 - Double Haptics & Loop Haptics
+**Learning:** `CreatureHabitatView` was triggering haptics in an auto-walk timer (battery drain) and also in response to `GameBoyControlsView` callbacks. Since `GameBoyControlsView` already handled haptics, the manual press resulted in a double-vibration.
+**Action:** Always check if a reusable control component handles its own haptics before adding them to the parent's callback handler. Avoid haptics in automated loops (timers) unless explicitly intended as an alarm/notification.
