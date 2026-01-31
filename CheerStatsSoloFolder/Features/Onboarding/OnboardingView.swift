@@ -219,6 +219,10 @@ struct OnboardingPageView: View {
                 isAnimating = true
             }
         }
+        .onDisappear {
+            // Stop animation when page is not visible to save resources
+            isAnimating = false
+        }
     }
 }
 
