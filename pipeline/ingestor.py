@@ -45,10 +45,12 @@ class Ingestor:
             except Exception as e:
                 attempt += 1
                 wait_time = 2 ** attempt # Exponential backoff
-                logger.warning(f"Error fetching from {source}, retrying in {wait_time}s... ({attempt}/{max_retries})")
+                safe_source = redact_text(str(source))
+                logger.warning(f"Error fetching from {safe_source}, retrying in {wait_time}s... ({attempt}/{max_retries})")
                 time.sleep(wait_time)
 
-        raise Exception(f"Max retries exceeded for {source}")
+        safe_source = redact_text(str(source))
+        raise Exception(f"Max retries exceeded for {safe_source}")
 
     def _mock_api_call(self, source, date):
         # Simulate network delay
