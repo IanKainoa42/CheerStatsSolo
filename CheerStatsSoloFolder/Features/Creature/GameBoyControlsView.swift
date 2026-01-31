@@ -116,7 +116,6 @@ struct DPadArrowButton: View {
     let size: CGFloat
     let action: () -> Void
 
-    @State private var isPressed = false
     // Performance: Reuse generator to reduce latency
     @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .medium)
 
@@ -166,7 +165,7 @@ struct DPadArrowButton: View {
         }
         .accessibilityLabel(directionDescription)
         .keyboardShortcut(shortcut, modifiers: [])
-        .buttonStyle(DPadButtonStyle(isPressed: $isPressed))
+        .buttonStyle(DPadButtonStyle())
         .onAppear {
             feedbackGenerator.prepare()
         }
@@ -197,16 +196,11 @@ struct DPadArrowButton: View {
 }
 
 struct DPadButtonStyle: ButtonStyle {
-    @Binding var isPressed: Bool
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
             .brightness(configuration.isPressed ? -0.1 : 0)
             .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
-            .onChange(of: configuration.isPressed) { newValue in
-                isPressed = newValue
-            }
     }
 }
 
