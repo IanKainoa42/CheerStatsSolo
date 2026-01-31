@@ -5,12 +5,17 @@ import UIKit
 struct TaskAssignmentView: View {
     @AppStorage("assignedTaskName") private var assignedTaskName: String = ""
     @State private var taskInput: String = ""
+    @State private var showError: Bool = false
     @FocusState private var isTextFieldFocused: Bool
 
     // Optimize haptic latency
     @State private var feedbackGenerator = UINotificationFeedbackGenerator()
 
     let onComplete: () -> Void
+
+    private var isValid: Bool {
+        !taskInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     var body: some View {
         ZStack {
@@ -75,7 +80,7 @@ struct TaskAssignmentView: View {
                                 RoundedRectangle(cornerRadius: 12)
                                     .fill(Color.white.opacity(0.05))
                                 RoundedRectangle(cornerRadius: 12)
-                                    .strokeBorder(Color.white.opacity(0.2), lineWidth: 1)
+                                    .strokeBorder(showError ? Color.red : Color.white.opacity(0.2), lineWidth: 1)
                             }
                         )
                         .foregroundColor(.white)
@@ -132,7 +137,7 @@ struct TaskAssignmentView: View {
                             RoundedRectangle(cornerRadius: 12)
                                 .fill(
                                     LinearGradient(
-                                        colors: taskInput.isEmpty
+                                        colors: !isValid
                                             ? [Color.gray.opacity(0.5), Color.gray.opacity(0.3)]
                                             : [Color.green, Color.green.opacity(0.7)],
                                         startPoint: .topLeading,
@@ -143,10 +148,10 @@ struct TaskAssignmentView: View {
                                 .stroke(Color.white.opacity(0.2), lineWidth: 1)
                         }
                     )
-                    .shadow(color: taskInput.isEmpty ? .clear : .green.opacity(0.4), radius: 8, x: 0, y: 4)
+                    .shadow(color: !isValid ? .clear : .green.opacity(0.4), radius: 8, x: 0, y: 4)
                 }
-                .disabled(taskInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .accessibilityHint(taskInput.isEmpty ? "Enter a task name to enable this button" : "Starts tracking your new skill")
+                .disabled(!isValid)
+                .accessibilityHint(!isValid ? "Enter a task name to enable this button" : "Starts tracking your new skill")
                 .padding(.horizontal, 30)
                 .padding(.bottom, 40)
             }
@@ -161,7 +166,15 @@ struct TaskAssignmentView: View {
 
     private func assignTask() {
         let trimmed = taskInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+
+        guard isValid else {
+            feedbackGenerator.notificationOccurred(.error)
+            withAnimation { showError = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                withAnimation { showError = false }
+            }
+            return
+        }
 
         // Save the task name
         assignedTaskName = String(trimmed.prefix(100))  // Limit to 100 chars
