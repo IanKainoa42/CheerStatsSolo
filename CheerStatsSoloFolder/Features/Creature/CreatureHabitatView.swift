@@ -319,18 +319,31 @@ struct LogAttemptSheet: View {
 
                 // Outcome buttons
                 VStack(spacing: 16) {
-                    TactileButton(title: "SUCCESS", icon: "checkmark.circle.fill", color: .green) {
+                    TactileButton(
+                        title: "SUCCESS",
+                        icon: "checkmark.circle.fill",
+                        color: .green,
+                        accessibilityHint: "Maintains and builds your streak."
+                    ) {
                         logOutcome("Hit")
                     }
 
                     HStack(spacing: 16) {
                         TactileButton(
-                            title: "Partial", icon: "exclamationmark.triangle.fill", color: .yellow
+                            title: "Partial",
+                            icon: "exclamationmark.triangle.fill",
+                            color: .yellow,
+                            accessibilityHint: "Resets your current streak to zero."
                         ) {
                             logOutcome("Bobble")
                         }
 
-                        TactileButton(title: "Missed", icon: "xmark.circle.fill", color: .red) {
+                        TactileButton(
+                            title: "Missed",
+                            icon: "xmark.circle.fill",
+                            color: .red,
+                            accessibilityHint: "Resets your current streak to zero."
+                        ) {
                             logOutcome("Miss")
                         }
                     }

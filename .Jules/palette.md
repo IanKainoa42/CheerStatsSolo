@@ -25,3 +25,7 @@
 ## 2026-01-02 - [Haptic Latency & Feel]
 **Learning:** Initializing haptic generators on every tap causes perceptible lag and missed beats, especially in rapid sequences.
 **Action:** Always store `UIImpactFeedbackGenerator` in `@State` and call `.prepare()` on view appearance to ensure instant, crisp feedback.
+
+## 2026-01-03 - [Consequence Clarity]
+**Learning:** Buttons like "Partial" or "Missed" are ambiguous to screen reader users regarding their effect on critical stats like streaks.
+**Action:** Use `.accessibilityHint` to explicitly state the consequence of the action (e.g., "Resets your current streak to zero") when the label alone implies a neutral outcome.
