@@ -22,3 +22,8 @@
 **Vulnerability:** Standard key-value regexes failed to redact `Authorization` tokens lacking a scheme (e.g., `Authorization: <token>`) and sensitive Cookies due to missing delimiter handling (semicolons vs. ampersands).
 **Learning:** Security headers often deviate from standard "key=value" formats. `Authorization` headers require context-aware parsing (scheme preservation vs. raw token redaction), and Cookies use `;` delimiters which generic URL parsers miss.
 **Prevention:** Use callback-based regex replacements for complex headers like `Authorization` to handle state (scheme presence), and explicitly include `;` as a delimiter in generic key-value matchers.
+
+## 2025-05-30 - [CSV Injection Bypass & Unanticipated Fields]
+**Vulnerability:** The CSV injection sanitizer (`startswith`) was bypassed by leading whitespace, and `Transformer` only sanitized a hardcoded list of columns, missing dynamic fields like `source_id`.
+**Learning:** Security controls based on "known bad" lists (blacklist of chars, whitelist of columns) are often incomplete. Attackers can find variations (whitespace) or bypass scopes (new fields).
+**Prevention:** Sanitize ALL potentially dangerous fields (e.g. all object columns) using broad selection, and ensure sanitizers handle obfuscation (strip whitespace).
