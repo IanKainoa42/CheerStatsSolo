@@ -19,7 +19,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION ASSIGNMENT",
-            description: "Define your **Single Mission**. Your companion feeds on **Consistency**. Precision shapes its **Mood**.",
+            description: "After initialization, define your **Single Mission**. Your companion feeds on **Consistency**. Precision shapes its **Mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
@@ -33,7 +33,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to roam. Press **'A'** (LOG) to track. Only **Success** builds streaks. **Partial** or **Miss** resets them. Press **'B'** (STATS) for Data.",
+            description: "Use **D-Pad** to roam. Press **'A'** (LOG) or **Tap Companion** to track. Only **Success** builds streaks. **Partial** or **Miss** resets them. Press **'B'** (STATS) for Data.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
