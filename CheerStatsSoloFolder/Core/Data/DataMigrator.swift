@@ -46,15 +46,20 @@ struct DataMigrator {
                 
                 let calendar = Calendar.current
                 let today = calendar.startOfDay(for: Date())
+                let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? Date()
 
                 // Iterate once through all skills
                 for skill in skills {
-                    let attempts = skill.attempts as? Set<Attempt> ?? []
-                    
                     // Migration 1: Skill Counters (Total Attempts, Total Hits)
                     if needsSkillCounters {
-                        let totalAttempts = attempts.count
-                        let totalHits = attempts.filter { $0.outcome == "Hit" }.count
+                        // Use count queries to avoid loading all Attempt objects into memory
+                        let attemptsRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
+                        attemptsRequest.predicate = NSPredicate(format: "skill == %@", skill)
+                        let totalAttempts = try context.count(for: attemptsRequest)
+
+                        let hitsRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
+                        hitsRequest.predicate = NSPredicate(format: "skill == %@ AND outcome == %@", skill, "Hit")
+                        let totalHits = try context.count(for: hitsRequest)
 
                         skill.totalAttempts = Int32(totalAttempts)
                         skill.totalHits = Int32(totalHits)
@@ -62,10 +67,9 @@ struct DataMigrator {
                     
                     // Migration 2: Today Attempts
                     if needsTodayAttempts {
-                        let todayCount = attempts.filter { attempt in
-                            guard let date = attempt.date else { return false }
-                            return calendar.isDate(today, inSameDayAs: date)
-                        }.count
+                        let todayRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
+                        todayRequest.predicate = NSPredicate(format: "skill == %@ AND date >= %@ AND date < %@", skill, today as NSDate, tomorrow as NSDate)
+                        let todayCount = try context.count(for: todayRequest)
 
                         skill.todayAttempts = Int32(todayCount)
                     }
