@@ -33,7 +33,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to roam. Press **'A'** (LOG) to track. Only **Success** builds streaks. **Partial** or **Miss** resets them. Press **'B'** (STATS) for Data.",
+            description: "Use **D-Pad** to roam. Press **'A'** (LOG) or **Tap Companion** to track. Only **Success** builds streaks. **Partial** or **Missed** resets them. Press **'B'** (STATS) for Data.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
@@ -225,6 +225,10 @@ struct OnboardingPageView: View {
             ) {
                 isAnimating = true
             }
+        }
+        .onDisappear {
+            // Stop animation when page is not visible to save resources
+            isAnimating = false
         }
     }
 }
