@@ -27,3 +27,8 @@
 **Vulnerability:** The CSV injection sanitizer (`startswith`) was bypassed by leading whitespace, and `Transformer` only sanitized a hardcoded list of columns, missing dynamic fields like `source_id`.
 **Learning:** Security controls based on "known bad" lists (blacklist of chars, whitelist of columns) are often incomplete. Attackers can find variations (whitespace) or bypass scopes (new fields).
 **Prevention:** Sanitize ALL potentially dangerous fields (e.g. all object columns) using broad selection, and ensure sanitizers handle obfuscation (strip whitespace).
+
+## 2025-05-31 - [JSON Redaction Bypass via Escaped Quotes]
+**Vulnerability:** The regex-based JSON redaction utility failed to handle escaped quotes correctly (e.g., `"key": "val\"suffix"`), causing it to terminate matching early and leak the suffix of the sensitive string.
+**Learning:** Simple non-greedy regex matchers (e.g., `.*?`) are insufficient for parsing quoted strings that support escaping. Regex must explicitly account for escaped characters (e.g., `(?:[^"\\]|\\.)*`) to avoid premature termination.
+**Prevention:** When sanitizing structured data formats like JSON or SQL with regex, always implement full string literal parsing logic (handling escapes) or use a proper parser instead of simple pattern matching.

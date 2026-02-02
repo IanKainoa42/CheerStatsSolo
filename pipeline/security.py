@@ -83,13 +83,33 @@ def redact_text(text):
     text = re.sub(pattern_key, r'\1***REDACTED***', text, flags=re.IGNORECASE)
 
     # 4. JSON/Dict style matching ("key": "value" or 'key': 'value')
+    # Updated to handle escaped quotes correctly to prevent redaction bypass and log corruption.
     # Matches: "password": "...", 'token': '...'
-    # Group 1: key (quoted) + colon + whitespace + opening quote of value
-    # Group 3: value content (non-greedy)
-    # Group 4: closing quote (matched by backref to \2)
-    # Added session_id, sid
-    pattern_json = r'((?:["\'])(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key|session_id|sid)(?:["\'])\s*:\s*)(["\'])(.*?)\2'
-    text = re.sub(pattern_json, r'\1\2***REDACTED***\2', text, flags=re.IGNORECASE)
+
+    # List of sensitive keys
+    keys_pattern = r'(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key|session_id|sid)'
+
+    # Regex Explanation:
+    # Group 1: Key part including quotes and colon (e.g., "password": )
+    # Alternation for Value:
+    #   Option A (Double Quotes):
+    #     Group 2: Opening "
+    #     Group 3: Content (non-greedy, matches any char that is NOT " or is an escaped char)
+    #   Option B (Single Quotes):
+    #     Group 4: Opening '
+    #     Group 5: Content (non-greedy, matches any char that is NOT ' or is an escaped char)
+
+    pattern_json = r'((?:["\'])' + keys_pattern + r'(?:["\'])\s*:\s*)(?:(")((?:[^"\\]|\\.)*?)"|(\')((?:[^\'\\]|\\.)*?)\')'
+
+    def redact_json_callback(match):
+        prefix = match.group(1)
+        if match.group(2): # Double quote matched
+            quote = '"'
+        else: # Single quote matched (Group 4)
+            quote = "'"
+        return f"{prefix}{quote}***REDACTED***{quote}"
+
+    text = re.sub(pattern_json, redact_json_callback, text, flags=re.IGNORECASE)
 
     # 5. Security Headers (X-Api-Key, etc.)
     # Matches X-Api-Key: value
