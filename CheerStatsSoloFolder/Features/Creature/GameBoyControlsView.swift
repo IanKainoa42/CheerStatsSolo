@@ -17,10 +17,14 @@ struct GameBoyControlsView: View {
     var aButtonLabel: String? = nil
     var bButtonLabel: String? = nil
 
+    // Performance: Shared generators to reduce resource usage
+    @State private var dpadFeedback = UIImpactFeedbackGenerator(style: .medium)
+    @State private var buttonFeedback = UIImpactFeedbackGenerator(style: .heavy)
+
     var body: some View {
         HStack(spacing: 60) {
             // D-Pad
-            DPadView(onPress: onDPadPress)
+            DPadView(onPress: onDPadPress, feedback: dpadFeedback)
 
             // A/B Buttons
             HStack(spacing: 20) {
@@ -30,7 +34,8 @@ struct GameBoyControlsView: View {
                         label: "B",
                         color: .gray,
                         accessibilityLabel: bButtonDesc,
-                        shortcut: "b"
+                        shortcut: "b",
+                        feedback: buttonFeedback
                     ) {
                         onBPress()
                     }
@@ -49,7 +54,8 @@ struct GameBoyControlsView: View {
                         label: "A",
                         color: .green,
                         accessibilityLabel: aButtonDesc,
-                        shortcut: "a"
+                        shortcut: "a",
+                        feedback: buttonFeedback
                     ) {
                         onAPress()
                     }
@@ -70,12 +76,17 @@ struct GameBoyControlsView: View {
                 .fill(Color(white: 0.15))
                 .shadow(color: .black.opacity(0.5), radius: 10, y: 5)
         )
+        .onAppear {
+            dpadFeedback.prepare()
+            buttonFeedback.prepare()
+        }
     }
 }
 
 // MARK: - D-Pad
 struct DPadView: View {
     let onPress: (DPadDirection) -> Void
+    let feedback: UIImpactFeedbackGenerator
 
     private let buttonSize: CGFloat = 40
     private let centerSize: CGFloat = 30
@@ -84,12 +95,12 @@ struct DPadView: View {
         ZStack {
             // Background cross shape
             VStack(spacing: 0) {
-                DPadArrowButton(direction: .up, size: buttonSize) {
+                DPadArrowButton(direction: .up, size: buttonSize, feedback: feedback) {
                     onPress(.up)
                 }
 
                 HStack(spacing: 0) {
-                    DPadArrowButton(direction: .left, size: buttonSize) {
+                    DPadArrowButton(direction: .left, size: buttonSize, feedback: feedback) {
                         onPress(.left)
                     }
 
@@ -98,12 +109,12 @@ struct DPadView: View {
                         .fill(Color(white: 0.25))
                         .frame(width: centerSize, height: centerSize)
 
-                    DPadArrowButton(direction: .right, size: buttonSize) {
+                    DPadArrowButton(direction: .right, size: buttonSize, feedback: feedback) {
                         onPress(.right)
                     }
                 }
 
-                DPadArrowButton(direction: .down, size: buttonSize) {
+                DPadArrowButton(direction: .down, size: buttonSize, feedback: feedback) {
                     onPress(.down)
                 }
             }
@@ -114,6 +125,7 @@ struct DPadView: View {
 struct DPadArrowButton: View {
     let direction: DPadDirection
     let size: CGFloat
+    let feedback: UIImpactFeedbackGenerator
     let action: () -> Void
 
     // Performance: Shared generator to reduce memory overhead
@@ -210,6 +222,7 @@ struct GameBoyButton: View {
     let color: Color
     var accessibilityLabel: String? = nil
     var shortcut: KeyEquivalent? = nil
+    let feedback: UIImpactFeedbackGenerator
     let action: () -> Void
 
     // Performance: Shared generator to reduce memory overhead
