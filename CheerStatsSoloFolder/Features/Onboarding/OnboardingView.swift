@@ -19,7 +19,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION ASSIGNMENT",
-            description: "Define your **Single Mission**. Your companion feeds on **Consistency**. Precision shapes its **Mood**.",
+            description: "After initialization, define your **Single Mission**. Your companion feeds on **Consistency**. Precision shapes its **Mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
