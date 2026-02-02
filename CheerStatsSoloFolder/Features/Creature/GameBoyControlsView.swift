@@ -128,6 +128,9 @@ struct DPadArrowButton: View {
     let feedback: UIImpactFeedbackGenerator
     let action: () -> Void
 
+    // Performance: Shared generator to reduce memory overhead
+    private static let feedbackGenerator = UIImpactFeedbackGenerator(style: .medium)
+
     private var rotation: Double {
         switch direction {
         case .up: return 0
@@ -175,6 +178,9 @@ struct DPadArrowButton: View {
         .accessibilityLabel(directionDescription)
         .keyboardShortcut(shortcut, modifiers: [])
         .buttonStyle(DPadButtonStyle())
+        .onAppear {
+            Self.feedbackGenerator.prepare()
+        }
     }
 
     private var shortcut: KeyEquivalent {
@@ -196,7 +202,7 @@ struct DPadArrowButton: View {
     }
 
     private func triggerHaptic() {
-        feedback.impactOccurred()
+        Self.feedbackGenerator.impactOccurred()
         AudioServicesPlaySystemSound(1104)
     }
 }
@@ -219,38 +225,40 @@ struct GameBoyButton: View {
     let feedback: UIImpactFeedbackGenerator
     let action: () -> Void
 
-    private let buttonSize: CGFloat = 50
+    // Performance: Shared generator to reduce memory overhead
+    private static let feedbackGenerator = UIImpactFeedbackGenerator(style: .heavy)
 
     var body: some View {
         Button(action: {
             triggerHaptic()
             action()
         }) {
-            // Hit area - invisible but preserves layout size if needed?
-            // Actually, we want the visual to be the hit area.
-            // Using Color.clear with frame makes the hit area that size.
-            Color.clear.frame(width: buttonSize, height: buttonSize)
+            Text(label)
+                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+                .shadow(radius: 1)
         }
         .accessibilityLabel(accessibilityLabel ?? label)
-        .buttonStyle(GameBoyButtonStyle(label: label, color: color))
-        // Preserving property but not using it to match original behavior
+        .buttonStyle(GameBoyButtonStyle(color: color))
+        .onAppear {
+            Self.feedbackGenerator.prepare()
+        }
     }
 
     private func triggerHaptic() {
-        feedback.impactOccurred()
+        Self.feedbackGenerator.impactOccurred()
         AudioServicesPlaySystemSound(1104)
     }
 }
 
 struct GameBoyButtonStyle: ButtonStyle {
-    let label: String
     let color: Color
     private let buttonSize: CGFloat = 50
 
     func makeBody(configuration: Configuration) -> some View {
         let isPressed = configuration.isPressed
 
-        return ZStack {
+        ZStack {
             // Shadow/depth
             Circle()
                 .fill(Color.black.opacity(0.5))
@@ -282,13 +290,7 @@ struct GameBoyButtonStyle: ButtonStyle {
                             lineWidth: 2
                         )
                 )
-                .offset(y: isPressed ? 3 : 0)
-
-            // Label
-            Text(label)
-                .font(.system(size: 18, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
-                .shadow(radius: 1)
+                .overlay(configuration.label)
                 .offset(y: isPressed ? 3 : 0)
         }
         .animation(.spring(response: 0.1, dampingFraction: 0.6), value: isPressed)

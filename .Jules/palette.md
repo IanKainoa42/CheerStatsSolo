@@ -29,3 +29,7 @@
 ## 2026-01-03 - [Consequence Clarity]
 **Learning:** Buttons like "Partial" or "Missed" are ambiguous to screen reader users regarding their effect on critical stats like streaks.
 **Action:** Use `.accessibilityHint` to explicitly state the consequence of the action (e.g., "Resets your current streak to zero") when the label alone implies a neutral outcome.
+
+## 2026-05-21 - [Affordance in Navigation]
+**Learning:** Text-only buttons like "NEXT" can feel flat and disconnected from the forward motion of onboarding flows.
+**Action:** Pair action verbs with directional icons (e.g., `arrow.right`) to create a stronger sense of progression and visual affordance, matching the button style to other primary actions in the app.
