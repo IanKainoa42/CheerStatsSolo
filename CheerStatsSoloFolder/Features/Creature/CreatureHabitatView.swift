@@ -96,15 +96,19 @@ struct CreatureHabitatView: View {
         .onChange(of: showingDashboard) { isShowing in
             if isShowing {
                 stopAutoWalk()
+                stopIdleAnimation()
             } else {
                 startAutoWalk()
+                startIdleAnimation()
             }
         }
         .onChange(of: showingLogSheet) { isShowing in
             if isShowing {
                 stopAutoWalk()
+                stopIdleAnimation()
             } else {
                 startAutoWalk()
+                startIdleAnimation()
                 updateCreatureState()
 
                 // Visual feedback: Jump for joy (or just to say hello)
@@ -142,6 +146,13 @@ struct CreatureHabitatView: View {
                 .repeatForever(autoreverses: true)
         ) {
             idleOffset = -8
+        }
+    }
+
+    private func stopIdleAnimation() {
+        // Reset animation state smoothly to stop the loop
+        withAnimation(.linear(duration: 0.2)) {
+            idleOffset = 0
         }
     }
 
