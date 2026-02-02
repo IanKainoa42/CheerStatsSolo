@@ -23,7 +23,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION ASSIGNMENT",
-            description: "Define your **Single Mission**. Your companion feeds on **Consistency**. Precision shapes its **Mood**.",
+            description: "After initialization, define your **Single Mission**. Your companion feeds on **Consistency**. Precision shapes its **Mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
@@ -37,7 +37,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to roam. Press **'A'** (LOG) to track. Only **Success** builds streaks. **Partial** or **Miss** resets them. Press **'B'** (STATS) for Data.",
+            description: "Use **D-Pad** to roam. Press **'A'** (LOG) or **Tap Companion** to track. Only **Success** builds streaks. **Partial** or **Missed** resets them. Press **'B'** (STATS) for Data.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
@@ -93,13 +93,10 @@ struct OnboardingView: View {
                     }
                 }) {
                     HStack {
-                        if !isLastPage {
-                            Text("NEXT")
-                            Image(systemName: "arrow.right")
-                        } else {
-                            Image(systemName: "checkmark")
-                            Text("INITIALIZE")
-                        }
+                        Text(currentPage < pages.count - 1 ? "NEXT" : "INITIALIZE")
+                            .fontWeight(.bold)
+                        Image(systemName: currentPage < pages.count - 1 ? "arrow.right" : "checkmark")
+                            .fontWeight(.bold)
                     }
                     .font(.system(.headline, design: .monospaced))
                     .foregroundColor(.white)
@@ -124,6 +121,8 @@ struct OnboardingView: View {
                     .padding(.horizontal)
                 }
                 .buttonStyle(OnboardingButtonStyle())
+                .accessibilityLabel(currentPage < pages.count - 1 ? "Next Step" : "Initialize Habitat")
+                .accessibilityHint(currentPage < pages.count - 1 ? "Proceeds to the next onboarding screen" : "Completes setup and enters the main app")
                 .padding(.bottom, 20)
                 .accessibilityLabel(!isLastPage ? "Next Page" : "Initialize Habitat")
                 .accessibilityHint(!isLastPage ? "Moves to the next step of onboarding" : "Completes setup and enters the app")
@@ -232,6 +231,10 @@ struct OnboardingPageView: View {
             ) {
                 isAnimating = true
             }
+        }
+        .onDisappear {
+            // Stop animation when page is not visible to save resources
+            isAnimating = false
         }
     }
 }

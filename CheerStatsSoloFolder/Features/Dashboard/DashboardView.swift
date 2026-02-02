@@ -21,10 +21,9 @@ struct DashboardView: View {
     private var recentAttempts: FetchedResults<Attempt>
     
     var body: some View {
-        NavigationView {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    if topStreakSkills.isEmpty && recentAttempts.isEmpty {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                if topStreakSkills.isEmpty && recentAttempts.isEmpty {
                         VStack(spacing: 20) {
                             Image("SpriteCreature")
                                 .resizable()
@@ -124,7 +123,6 @@ struct DashboardView: View {
             }
             .background(Color(UIColor.systemGroupedBackground))
             .navigationTitle("CheerStats Solo")
-        }
     }
     
     func outcomeColor(_ outcome: String?) -> Color {
