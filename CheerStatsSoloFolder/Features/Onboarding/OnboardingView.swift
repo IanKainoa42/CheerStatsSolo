@@ -9,6 +9,10 @@ struct OnboardingView: View {
     @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .medium)
     @State private var successGenerator = UINotificationFeedbackGenerator()
 
+    private var isLastPage: Bool {
+        currentPage == pages.count - 1
+    }
+
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
@@ -78,7 +82,7 @@ struct OnboardingView: View {
 
                 // Navigation Button
                 Button(action: {
-                    if currentPage < pages.count - 1 {
+                    if !isLastPage {
                         triggerHaptic()
                         withAnimation {
                             currentPage += 1
@@ -120,6 +124,8 @@ struct OnboardingView: View {
                 .accessibilityLabel(currentPage < pages.count - 1 ? "Next Step" : "Initialize Habitat")
                 .accessibilityHint(currentPage < pages.count - 1 ? "Proceeds to the next onboarding screen" : "Completes setup and enters the main app")
                 .padding(.bottom, 20)
+                .accessibilityLabel(!isLastPage ? "Next Page" : "Initialize Habitat")
+                .accessibilityHint(!isLastPage ? "Moves to the next step of onboarding" : "Completes setup and enters the app")
             }
         }
         .preferredColorScheme(.dark) // Force dark mode for onboarding
