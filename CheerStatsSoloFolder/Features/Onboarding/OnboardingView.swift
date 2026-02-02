@@ -30,7 +30,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "EVOLUTIONARY GROWTH",
-            description: "Maintain your streak to trigger **Evolution**. Witness your companion transform as you master your craft.",
+            description: "Streaks of **3, 5, 10, 20, and 50** trigger Evolution. Precision determines **Mood**—only perfect execution keeps it Happy.",
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false
@@ -44,7 +44,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "DATA ANALYSIS",
-            description: "Monitor **Streaks** and **Recent Activity**. Visualizing progress is essential for survival.",
+            description: "Press **'B'** (STATS) to access. Monitor **Streaks** and **Recent Activity**. Visualizing progress is essential for survival.",
             imageName: "chart.bar.xaxis",
             color: .orange,
             isSystemImage: true
