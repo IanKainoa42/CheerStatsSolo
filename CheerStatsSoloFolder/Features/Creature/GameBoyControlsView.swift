@@ -17,10 +17,14 @@ struct GameBoyControlsView: View {
     var aButtonLabel: String? = nil
     var bButtonLabel: String? = nil
 
+    // Performance: Shared generators to reduce resource usage
+    @State private var dpadFeedback = UIImpactFeedbackGenerator(style: .medium)
+    @State private var buttonFeedback = UIImpactFeedbackGenerator(style: .heavy)
+
     var body: some View {
         HStack(spacing: 60) {
             // D-Pad
-            DPadView(onPress: onDPadPress)
+            DPadView(onPress: onDPadPress, feedback: dpadFeedback)
 
             // A/B Buttons
             HStack(spacing: 20) {
@@ -30,7 +34,8 @@ struct GameBoyControlsView: View {
                         label: "B",
                         color: .gray,
                         accessibilityLabel: bButtonDesc,
-                        shortcut: "b"
+                        shortcut: "b",
+                        feedback: buttonFeedback
                     ) {
                         onBPress()
                     }
@@ -49,7 +54,8 @@ struct GameBoyControlsView: View {
                         label: "A",
                         color: .green,
                         accessibilityLabel: aButtonDesc,
-                        shortcut: "a"
+                        shortcut: "a",
+                        feedback: buttonFeedback
                     ) {
                         onAPress()
                     }
@@ -70,12 +76,17 @@ struct GameBoyControlsView: View {
                 .fill(Color(white: 0.15))
                 .shadow(color: .black.opacity(0.5), radius: 10, y: 5)
         )
+        .onAppear {
+            dpadFeedback.prepare()
+            buttonFeedback.prepare()
+        }
     }
 }
 
 // MARK: - D-Pad
 struct DPadView: View {
     let onPress: (DPadDirection) -> Void
+    let feedback: UIImpactFeedbackGenerator
 
     private let buttonSize: CGFloat = 40
     private let centerSize: CGFloat = 30
@@ -84,12 +95,12 @@ struct DPadView: View {
         ZStack {
             // Background cross shape
             VStack(spacing: 0) {
-                DPadArrowButton(direction: .up, size: buttonSize) {
+                DPadArrowButton(direction: .up, size: buttonSize, feedback: feedback) {
                     onPress(.up)
                 }
 
                 HStack(spacing: 0) {
-                    DPadArrowButton(direction: .left, size: buttonSize) {
+                    DPadArrowButton(direction: .left, size: buttonSize, feedback: feedback) {
                         onPress(.left)
                     }
 
@@ -98,12 +109,12 @@ struct DPadView: View {
                         .fill(Color(white: 0.25))
                         .frame(width: centerSize, height: centerSize)
 
-                    DPadArrowButton(direction: .right, size: buttonSize) {
+                    DPadArrowButton(direction: .right, size: buttonSize, feedback: feedback) {
                         onPress(.right)
                     }
                 }
 
-                DPadArrowButton(direction: .down, size: buttonSize) {
+                DPadArrowButton(direction: .down, size: buttonSize, feedback: feedback) {
                     onPress(.down)
                 }
             }
@@ -114,11 +125,11 @@ struct DPadView: View {
 struct DPadArrowButton: View {
     let direction: DPadDirection
     let size: CGFloat
+    let feedback: UIImpactFeedbackGenerator
     let action: () -> Void
 
-    @State private var isPressed = false
-    // Performance: Reuse generator to reduce latency
-    @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .medium)
+    // Performance: Shared generator to reduce memory overhead
+    private static let feedbackGenerator = UIImpactFeedbackGenerator(style: .medium)
 
     private var rotation: Double {
         switch direction {
@@ -166,9 +177,9 @@ struct DPadArrowButton: View {
         }
         .accessibilityLabel(directionDescription)
         .keyboardShortcut(shortcut, modifiers: [])
-        .buttonStyle(DPadButtonStyle(isPressed: $isPressed))
+        .buttonStyle(DPadButtonStyle())
         .onAppear {
-            feedbackGenerator.prepare()
+            Self.feedbackGenerator.prepare()
         }
     }
 
@@ -191,22 +202,18 @@ struct DPadArrowButton: View {
     }
 
     private func triggerHaptic() {
-        feedbackGenerator.impactOccurred()
+        Self.feedbackGenerator.impactOccurred()
         AudioServicesPlaySystemSound(1104)
+        feedbackGenerator.prepare()
     }
 }
 
 struct DPadButtonStyle: ButtonStyle {
-    @Binding var isPressed: Bool
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
             .brightness(configuration.isPressed ? -0.1 : 0)
             .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
-            .onChange(of: configuration.isPressed) { newValue in
-                isPressed = newValue
-            }
     }
 }
 
@@ -216,89 +223,79 @@ struct GameBoyButton: View {
     let color: Color
     var accessibilityLabel: String? = nil
     var shortcut: KeyEquivalent? = nil
+    let feedback: UIImpactFeedbackGenerator
     let action: () -> Void
 
-    @State private var isPressed = false
-    // Performance: Reuse generator to reduce latency
-    @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .heavy)
-
-    private let buttonSize: CGFloat = 50
+    // Performance: Shared generator to reduce memory overhead
+    private static let feedbackGenerator = UIImpactFeedbackGenerator(style: .heavy)
 
     var body: some View {
-        buttonContent
-    }
-
-    @ViewBuilder
-    private var buttonContent: some View {
         Button(action: {
             triggerHaptic()
             action()
         }) {
-            ZStack {
-                // Shadow/depth
-                Circle()
-                    .fill(Color.black.opacity(0.5))
-                    .frame(width: buttonSize, height: buttonSize)
-                    .offset(y: isPressed ? 0 : 3)
-
-                // Button face
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                color.opacity(0.8),
-                                color,
-                                color.opacity(0.6),
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: buttonSize, height: buttonSize)
-                    .overlay(
-                        Circle()
-                            .strokeBorder(
-                                LinearGradient(
-                                    colors: [.white.opacity(0.4), .black.opacity(0.2)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 2
-                            )
-                    )
-                    .offset(y: isPressed ? 3 : 0)
-
-                // Label
-                Text(label)
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
-                    .shadow(radius: 1)
-                    .offset(y: isPressed ? 3 : 0)
-            }
+            Text(label)
+                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+                .shadow(radius: 1)
         }
         .accessibilityLabel(accessibilityLabel ?? label)
-        .buttonStyle(GameBoyButtonStyle(isPressed: $isPressed))
+        .buttonStyle(GameBoyButtonStyle(color: color))
         .onAppear {
-            feedbackGenerator.prepare()
+            Self.feedbackGenerator.prepare()
         }
     }
 
     private func triggerHaptic() {
-        feedbackGenerator.impactOccurred()
+        Self.feedbackGenerator.impactOccurred()
         AudioServicesPlaySystemSound(1104)
+        feedbackGenerator.prepare()
     }
 }
 
 struct GameBoyButtonStyle: ButtonStyle {
-    @Binding var isPressed: Bool
+    let color: Color
+    private let buttonSize: CGFloat = 50
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .onChange(of: configuration.isPressed) { newValue in
-                withAnimation(.spring(response: 0.1, dampingFraction: 0.6)) {
-                    isPressed = newValue
-                }
-            }
+        let isPressed = configuration.isPressed
+
+        ZStack {
+            // Shadow/depth
+            Circle()
+                .fill(Color.black.opacity(0.5))
+                .frame(width: buttonSize, height: buttonSize)
+                .offset(y: isPressed ? 0 : 3)
+
+            // Button face
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            color.opacity(0.8),
+                            color,
+                            color.opacity(0.6),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: buttonSize, height: buttonSize)
+                .overlay(
+                    Circle()
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [.white.opacity(0.4), .black.opacity(0.2)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 2
+                        )
+                )
+                .overlay(configuration.label)
+                .offset(y: isPressed ? 3 : 0)
+        }
+        .animation(.spring(response: 0.1, dampingFraction: 0.6), value: isPressed)
     }
 }
 

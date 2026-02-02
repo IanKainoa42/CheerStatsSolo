@@ -133,7 +133,8 @@ def sanitize_csv_injection(text):
     # Dangerous start characters for CSV injection
     dangerous_starts = ('=', '+', '-', '@')
 
-    if text.startswith(dangerous_starts):
+    # Check if text starts with dangerous char, ignoring leading whitespace/control chars
+    if text.strip().startswith(dangerous_starts):
         return f"'{text}"
 
     return text

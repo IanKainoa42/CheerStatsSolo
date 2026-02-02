@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Data model for stable star particle positions
-struct StarParticle: Identifiable {
+private struct StarParticle: Identifiable {
     let id: Int
     let xRatio: CGFloat
     let yRatio: CGFloat
