@@ -88,55 +88,75 @@ class Transformer:
         if df.empty:
             return df, []
 
-        anomalies = []
-        valid_indices = []
-
         now = datetime.now(timezone.utc)
 
-        for index, row in df.iterrows():
-            issues = []
+        # 1. Vectorized checks for validity to avoid iterating over valid rows
+        # Missing fields
+        missing_user = df['user_id'].isna()
+        missing_name = df['name'].isna()
 
-            # Check required fields
-            if pd.isna(row['user_id']):
-                issues.append("Missing user_id")
-            if pd.isna(row['name']):
-                issues.append("Missing skill name")
+        # Value ranges
+        # between() returns False for NaN, so ~False becomes True (Invalid), which matches original logic
+        invalid_level = ~df['level'].between(1, 10)
 
-            # Value ranges
-            if not (1 <= row['level'] <= 10): # Assuming level 1-10
-                issues.append(f"Level {row['level']} out of bounds")
+        # Future timestamp
+        future_time = df['timestamp'] > now
 
-            # Timestamp check (not in future)
-            if row['timestamp'] > now:
-                issues.append(f"Future timestamp: {row['timestamp']}")
+        # String length checks
+        field_limits = {
+            'notes': 500,
+            'user_id': 100,
+            'name': 100,      # Skill name
+            'category': 50,
+            'outcome': 20
+        }
 
-            # SECURITY: Input Length Validation (DoS Prevention)
-            # Enforce limits on string fields to prevent DB bloat, memory exhaustion, or UI issues.
-            # Define limits for string fields
-            field_limits = {
-                'notes': 500,
-                'user_id': 100,
-                'name': 100,      # Skill name
-                'category': 50,
-                'outcome': 20
-            }
+        long_strings_mask = pd.Series(False, index=df.index)
+        for field, limit in field_limits.items():
+            if field in df.columns:
+                # Use map for safe type checking (handles mixed types better than .str accessor)
+                # Only flag if it IS a string and IS too long
+                field_too_long = df[field].map(lambda x: isinstance(x, str) and len(x) > limit)
+                long_strings_mask |= field_too_long
 
-            for field, limit in field_limits.items():
-                if field in row and isinstance(row[field], str) and len(row[field]) > limit:
-                    # Map 'name' back to 'Skill name' for consistent error message with previous version
-                    if field == 'name':
-                        display_field = "Skill name"
-                    elif field == 'user_id':
-                        display_field = "User ID"
-                    else:
-                        display_field = field.replace('_', ' ').title()
+        # Combine all invalid conditions
+        is_invalid = missing_user | missing_name | invalid_level | future_time | long_strings_mask
 
-                    issues.append(f"{display_field} too long ({len(row[field])} chars). Max {limit}.")
+        valid_df = df[~is_invalid]
+        invalid_df = df[is_invalid]
 
-            if issues:
+        # 2. Detailed anomaly reporting - ONLY for invalid rows
+        anomalies = []
+        if not invalid_df.empty:
+            for index, row in invalid_df.iterrows():
+                issues = []
+
+                # Check required fields
+                if pd.isna(row['user_id']):
+                    issues.append("Missing user_id")
+                if pd.isna(row['name']):
+                    issues.append("Missing skill name")
+
+                # Value ranges
+                if not (1 <= row['level'] <= 10):
+                    issues.append(f"Level {row['level']} out of bounds")
+
+                # Timestamp check (not in future)
+                if row['timestamp'] > now:
+                    issues.append(f"Future timestamp: {row['timestamp']}")
+
+                # SECURITY: Input Length Validation
+                for field, limit in field_limits.items():
+                    if field in row and isinstance(row[field], str) and len(row[field]) > limit:
+                        if field == 'name':
+                            display_field = "Skill name"
+                        elif field == 'user_id':
+                            display_field = "User ID"
+                        else:
+                            display_field = field.replace('_', ' ').title()
+
+                        issues.append(f"{display_field} too long ({len(row[field])} chars). Max {limit}.")
+
                 anomalies.append({"index": index, "row": row.to_dict(), "issues": issues})
-            else:
-                valid_indices.append(index)
 
-        valid_df = df.loc[valid_indices]
         return valid_df, anomalies

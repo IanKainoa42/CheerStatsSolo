@@ -19,3 +19,7 @@
 ## 2024-05-26 - Double Haptics & Loop Haptics
 **Learning:** `CreatureHabitatView` was triggering haptics in an auto-walk timer (battery drain) and also in response to `GameBoyControlsView` callbacks. Since `GameBoyControlsView` already handled haptics, the manual press resulted in a double-vibration.
 **Action:** Always check if a reusable control component handles its own haptics before adding them to the parent's callback handler. Avoid haptics in automated loops (timers) unless explicitly intended as an alarm/notification.
+
+## 2026-02-02 - Vectorized Validation vs Iteration
+**Learning:** Iterating over a Pandas DataFrame with `iterrows` to validate fields is extremely slow (O(N)). Even when detailed error reporting is required per-row, it is vastly faster (~30x) to use vectorized boolean masks to identify the small subset of invalid rows first, and then only iterate over that subset to construct the complex error messages.
+**Action:** Always prefer vectorized boolean logic for validation. Only drop to `iterrows` or loops for the "unhappy path" (invalid rows) when complex, row-specific feedback is strictly required.
