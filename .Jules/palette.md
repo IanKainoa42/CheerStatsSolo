@@ -33,3 +33,7 @@
 ## 2026-05-21 - [Affordance in Navigation]
 **Learning:** Text-only buttons like "NEXT" can feel flat and disconnected from the forward motion of onboarding flows.
 **Action:** Pair action verbs with directional icons (e.g., `arrow.right`) to create a stronger sense of progression and visual affordance, matching the button style to other primary actions in the app.
+
+## 2026-02-02 - [Duplicate Modifier Conflicts]
+**Learning:** Multiple accessibility modifiers of the same type (like `.accessibilityLabel`) on the same view can cause unpredictable behavior or be overridden silently, leading to confusing VoiceOver experiences.
+**Action:** Always audit existing modifiers before adding new ones during enhancements to ensure a single source of truth for accessibility attributes.

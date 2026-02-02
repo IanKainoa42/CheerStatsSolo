@@ -124,8 +124,6 @@ struct OnboardingView: View {
                 .accessibilityLabel(currentPage < pages.count - 1 ? "Next Step" : "Initialize Habitat")
                 .accessibilityHint(currentPage < pages.count - 1 ? "Proceeds to the next onboarding screen" : "Completes setup and enters the main app")
                 .padding(.bottom, 20)
-                .accessibilityLabel(!isLastPage ? "Next Page" : "Initialize Habitat")
-                .accessibilityHint(!isLastPage ? "Moves to the next step of onboarding" : "Completes setup and enters the app")
             }
         }
         .preferredColorScheme(.dark) // Force dark mode for onboarding
