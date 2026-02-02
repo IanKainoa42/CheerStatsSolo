@@ -26,21 +26,21 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "EVOLUTIONARY GROWTH",
-            description: "Maintain your streak to trigger **Evolution**. Witness your companion transform as you master your craft.",
+            description: "Streaks of **3, 5, 10, 20, and 50** trigger Evolution. Precision determines **Mood**—only perfect execution keeps it Happy.",
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to roam. Press **'A'** (LOG) to track. Only **Success** builds streaks. **Partial** or **Miss** resets them. Press **'B'** (STATS) for Data.",
+            description: "Use **D-Pad** to roam. Press **'A'** (LOG) or **Tap Creature** to track. Only **Success** builds streaks. **Partial** or **Miss** resets them.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
         ),
         OnboardingPageData(
             title: "DATA ANALYSIS",
-            description: "Monitor **Streaks** and **Recent Activity**. Visualizing progress is essential for survival.",
+            description: "Press **'B'** (STATS) to access. Monitor **Streaks** and **Recent Activity**. Visualizing progress is essential for survival.",
             imageName: "chart.bar.xaxis",
             color: .orange,
             isSystemImage: true
