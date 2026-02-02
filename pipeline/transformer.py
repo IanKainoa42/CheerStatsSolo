@@ -44,13 +44,15 @@ class Transformer:
         df['category'] = df['category'].map(self.category_mapping).fillna("Other")
 
         # SECURITY: Sanitize for CSV Injection
-        # Apply to potential text fields that might be exported or displayed
+        # Apply to ALL text/object fields to prevent injection in unanticipated columns.
         # We process 'outcome' before mapping score, but valid outcomes (HIT, MISS, etc.)
         # don't start with dangerous chars so they are unaffected.
-        text_cols = ['user_id', 'name', 'outcome', 'notes']
-        for col in text_cols:
-            if col in df.columns:
-                 df[col] = df[col].apply(sanitize_csv_injection)
+
+        # Get all object columns (strings)
+        object_cols = df.select_dtypes(include=['object']).columns
+
+        for col in object_cols:
+             df[col] = df[col].apply(sanitize_csv_injection)
 
         # 4. Calculate score based on outcome
         # If 'outcome' was malicious (e.g. "+1"), it is now "'+1", which won't match mapping keys.
