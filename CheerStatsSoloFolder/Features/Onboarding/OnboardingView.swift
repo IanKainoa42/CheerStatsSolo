@@ -16,37 +16,37 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
-            description: "Booting up companion protocol. Your creature awaits its **Directive**.",
+            description: "Booting up companion protocol. Establishing neural link with local environment.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
-            title: "MISSION ASSIGNMENT",
-            description: "After initialization, define your **Single Mission**. Your companion feeds on **Consistency**. Precision shapes its **Mood**.",
+            title: "SYMBIOSIS PROTOCOL",
+            description: "Your companion feeds on **Consistency**. Precision shapes its **Mood**. Neglect leads to stagnation.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "EVOLUTIONARY GROWTH",
-            description: "Streaks of **3, 5, 10, 20, and 50** trigger Evolution. Precision determines **Mood**—only perfect execution keeps it Happy.",
+            description: "Streaks of **3, 5, 10, 20, and 50** trigger Evolution. Maintain **Perfect Execution** to keep your companion Happy.",
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to roam. Press **'A'** (LOG) or **Tap Companion** to track. Only **Success** builds streaks. **Partial** or **Missed** resets them. Press **'B'** (STATS) for Data.",
+            description: "Use **D-Pad** to roam. Press **'A'** (LOG) or **Tap Companion** to track. **'B'** (STATS) reveals performance data.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
         ),
         OnboardingPageData(
-            title: "DATA ANALYSIS",
-            description: "Press **'B'** (STATS) to access. Monitor **Streaks** and **Recent Activity**. Visualizing progress is essential for survival.",
-            imageName: "chart.bar.xaxis",
-            color: .orange,
+            title: "MISSION BRIEFING",
+            description: "Final step. Define your **Primary Directive**. One task. One focus. Infinite potential. Begin sequence.",
+            imageName: "target",
+            color: .red,
             isSystemImage: true
         )
     ]
@@ -81,48 +81,21 @@ struct OnboardingView: View {
                 .indexViewStyle(PageIndexViewStyle(backgroundDisplayMode: .always))
 
                 // Navigation Button
-                Button(action: {
-                    if !isLastPage {
-                        triggerHaptic()
-                        withAnimation {
-                            currentPage += 1
+                OnboardingNavigationButton(
+                    isLastPage: isLastPage,
+                    color: pages[currentPage].color,
+                    action: {
+                        if !isLastPage {
+                            triggerHaptic()
+                            withAnimation {
+                                currentPage += 1
+                            }
+                        } else {
+                            triggerSuccessHaptic()
+                            completeOnboarding()
                         }
-                    } else {
-                        triggerSuccessHaptic()
-                        completeOnboarding()
                     }
-                }) {
-                    HStack {
-                        Text(currentPage < pages.count - 1 ? "NEXT" : "INITIALIZE")
-                            .fontWeight(.bold)
-                        Image(systemName: currentPage < pages.count - 1 ? "arrow.right" : "checkmark")
-                            .fontWeight(.bold)
-                    }
-                    .font(.system(.headline, design: .monospaced))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(
-                                    LinearGradient(
-                                        gradient: Gradient(colors: [pages[currentPage].color, pages[currentPage].color.opacity(0.6)]),
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
-                        }
-                    )
-                    .cornerRadius(12)
-                    .shadow(color: pages[currentPage].color.opacity(0.5), radius: 8, x: 0, y: 4)
-                    .padding(.horizontal)
-                }
-                .buttonStyle(OnboardingButtonStyle())
-                .accessibilityLabel(currentPage < pages.count - 1 ? "Next Step" : "Initialize Habitat")
-                .accessibilityHint(currentPage < pages.count - 1 ? "Proceeds to the next onboarding screen" : "Completes setup and enters the main app")
+                )
                 .padding(.bottom, 20)
             }
         }
@@ -146,6 +119,47 @@ struct OnboardingView: View {
 
     private func triggerSuccessHaptic() {
         successGenerator.notificationOccurred(.success)
+    }
+}
+
+struct OnboardingNavigationButton: View {
+    let isLastPage: Bool
+    let color: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Text(isLastPage ? "BEGIN MISSION" : "NEXT")
+                    .fontWeight(.bold)
+                Image(systemName: isLastPage ? "checkmark.shield.fill" : "arrow.right")
+                    .fontWeight(.bold)
+            }
+            .font(.system(.headline, design: .monospaced))
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(
+                            LinearGradient(
+                                gradient: Gradient(colors: [color, color.opacity(0.6)]),
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                }
+            )
+            .cornerRadius(12)
+            .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
+            .padding(.horizontal)
+        }
+        .buttonStyle(OnboardingButtonStyle())
+        .accessibilityLabel(isLastPage ? "Begin Mission" : "Next Step")
+        .accessibilityHint(isLastPage ? "Completes setup and starts mission assignment" : "Proceeds to the next onboarding screen")
     }
 }
 
