@@ -227,6 +227,7 @@ struct GameBoyButton: View {
                 .shadow(radius: 1)
         }
         .accessibilityLabel(accessibilityLabel ?? label)
+        .optionalKeyboardShortcut(shortcut)
         .buttonStyle(GameBoyButtonStyle(color: color))
         .onAppear {
             Self.feedbackGenerator.prepare()
@@ -283,6 +284,18 @@ struct GameBoyButtonStyle: ButtonStyle {
                 .offset(y: isPressed ? 3 : 0)
         }
         .animation(.spring(response: 0.1, dampingFraction: 0.6), value: isPressed)
+    }
+}
+
+// MARK: - Helpers
+private extension View {
+    @ViewBuilder
+    func optionalKeyboardShortcut(_ shortcut: KeyEquivalent?) -> some View {
+        if let shortcut = shortcut {
+            self.keyboardShortcut(shortcut, modifiers: [])
+        } else {
+            self
+        }
     }
 }
 

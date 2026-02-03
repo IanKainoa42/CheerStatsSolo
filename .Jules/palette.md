@@ -37,3 +37,7 @@
 ## 2026-05-24 - [Semantic Transition in Onboarding]
 **Learning:** Using a generic "Finish" or "Done" button at the end of onboarding misses an opportunity to prime the user for the next specific action.
 **Action:** Change the final button's label and icon (e.g., "BEGIN MISSION" with a `target` icon) to explicitly signal the transition from passive learning to active engagement.
+
+## 2026-05-25 - [Keyboard Shortcuts for Custom Controls]
+**Learning:** Custom UI controls (like game buttons) often lack keyboard support, alienating users with external keyboards (iPad/Mac Catalyst).
+**Action:** Implement `.keyboardShortcut` support in custom button components, ensuring they map to logical keys (e.g., 'A' -> 'A', 'B' -> 'B') to mirror the physical or visual label.
