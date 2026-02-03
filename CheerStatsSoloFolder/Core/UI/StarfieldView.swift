@@ -36,7 +36,8 @@ struct StarfieldView: View {
                     )
             }
         }
-        .drawingGroup() // OPTIMIZATION: Rasterize static background
+        // Removed .drawingGroup() as it is unnecessary for 20 static circles
+        // and can cause double rasterization overhead when used in other rasterized views.
         .allowsHitTesting(false) // Background should not capture touches
         .accessibilityHidden(true)
     }
