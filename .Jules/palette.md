@@ -33,3 +33,7 @@
 ## 2026-05-21 - [Affordance in Navigation]
 **Learning:** Text-only buttons like "NEXT" can feel flat and disconnected from the forward motion of onboarding flows.
 **Action:** Pair action verbs with directional icons (e.g., `arrow.right`) to create a stronger sense of progression and visual affordance, matching the button style to other primary actions in the app.
+
+## 2026-05-24 - [Semantic Transition in Onboarding]
+**Learning:** Using a generic "Finish" or "Done" button at the end of onboarding misses an opportunity to prime the user for the next specific action.
+**Action:** Change the final button's label and icon (e.g., "BEGIN MISSION" with a `target` icon) to explicitly signal the transition from passive learning to active engagement.
