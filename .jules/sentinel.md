@@ -32,3 +32,8 @@
 **Vulnerability:** The regex-based JSON redaction utility failed to handle escaped quotes correctly (e.g., `"key": "val\"suffix"`), causing it to terminate matching early and leak the suffix of the sensitive string.
 **Learning:** Simple non-greedy regex matchers (e.g., `.*?`) are insufficient for parsing quoted strings that support escaping. Regex must explicitly account for escaped characters (e.g., `(?:[^"\\]|\\.)*`) to avoid premature termination.
 **Prevention:** When sanitizing structured data formats like JSON or SQL with regex, always implement full string literal parsing logic (handling escapes) or use a proper parser instead of simple pattern matching.
+
+## 2025-06-01 - [JSON Redaction Gap for Non-String Values]
+**Vulnerability:** The regex-based JSON redaction utility only targeted quoted string values (e.g., `"key": "value"`), leaving numeric, boolean, and null values (e.g., `"secret": 12345`) exposed in logs.
+**Learning:** Secrets are not always strings. API keys, session IDs, or flags can be numeric or boolean. Regex-based redaction must account for all valid JSON value types if strict parsing isn't used.
+**Prevention:** Extend regex patterns to match unquoted JSON values (numbers, `true`, `false`, `null`) when identifying sensitive keys, or use a structured data sanitizer that walks the JSON object.
