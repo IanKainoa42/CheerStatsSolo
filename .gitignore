@@ -49,6 +49,14 @@ playground.xcworkspace
 
 Carthage/Build/
 
+# Local/dev artifacts
+.DS_Store
+.claude/
+.venv/
+.pytest_cache/
+__pycache__/
+*.pyc
+
 # fastlane
 #
 # It is recommended to not store the screenshots in the git repo.
