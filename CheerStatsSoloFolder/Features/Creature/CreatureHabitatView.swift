@@ -58,7 +58,7 @@ struct CreatureHabitatView: View {
                         )
                         .accessibilityLabel("Creature")
                         .accessibilityValue("\(mood) mood, evolution stage \(evolutionStage)")
-                        .accessibilityHint("Double tap to Log Attempt. Swipe up or down for more actions.")
+                        .accessibilityHint("Double tap to Log Attempt.")
                         .onTapGesture { showingLogSheet = true }
                         .accessibilityAction(named: "Log Attempt") { showingLogSheet = true }
                         .accessibilityAction(named: "Show Stats") { showingDashboard = true }
@@ -318,7 +318,7 @@ struct LogAttemptSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     // Performance: Reuse generator to reduce latency
-    @State private var notificationGenerator = UINotificationFeedbackGenerator()
+    private static let notificationGenerator = UINotificationFeedbackGenerator()
 
     var body: some View {
         NavigationView {
@@ -374,7 +374,7 @@ struct LogAttemptSheet: View {
             }
         }
         .onAppear {
-            notificationGenerator.prepare()
+            Self.notificationGenerator.prepare()
         }
     }
 
@@ -419,7 +419,7 @@ struct LogAttemptSheet: View {
                 // Dispatch UI updates to main thread
                 DispatchQueue.main.async {
                     // Haptic feedback
-                    notificationGenerator.notificationOccurred(outcome == "Hit" ? .success : .warning)
+                    Self.notificationGenerator.notificationOccurred(outcome == "Hit" ? .success : .warning)
 
                     dismiss()
                 }

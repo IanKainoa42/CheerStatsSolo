@@ -7,8 +7,13 @@ struct DataMigrator {
     private let userDefaults: UserDefaults
     
     // Use a key to track whether the migration has been run.
-    private let migrationKey = "didBackfillSkillCounters"
-    private let todayMigrationKey = "didBackfillTodayAttempts"
+    private static let migrationKey = "didBackfillSkillCounters"
+    private static let todayMigrationKey = "didBackfillTodayAttempts"
+
+    static func requiresMigration(userDefaults: UserDefaults = .standard) -> Bool {
+        return !userDefaults.bool(forKey: migrationKey) ||
+               !userDefaults.bool(forKey: todayMigrationKey)
+    }
 
     init(context: NSManagedObjectContext, userDefaults: UserDefaults = .standard) {
         self.context = context
@@ -22,8 +27,8 @@ struct DataMigrator {
 
     private func runConsolidatedMigrations() {
         // Check which migrations are needed
-        let needsSkillCounters = !userDefaults.bool(forKey: migrationKey)
-        let needsTodayAttempts = !userDefaults.bool(forKey: todayMigrationKey)
+        let needsSkillCounters = !userDefaults.bool(forKey: Self.migrationKey)
+        let needsTodayAttempts = !userDefaults.bool(forKey: Self.todayMigrationKey)
 
         // If no migrations are needed, exit early
         guard needsSkillCounters || needsTodayAttempts else {
@@ -91,10 +96,10 @@ struct DataMigrator {
 
     private func markMigrationsComplete(counters: Bool, today: Bool) {
         if counters {
-            self.userDefaults.set(true, forKey: self.migrationKey)
+            self.userDefaults.set(true, forKey: Self.migrationKey)
         }
         if today {
-            self.userDefaults.set(true, forKey: self.todayMigrationKey)
+            self.userDefaults.set(true, forKey: Self.todayMigrationKey)
         }
     }
 }

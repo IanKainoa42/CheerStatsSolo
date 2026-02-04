@@ -22,7 +22,7 @@ struct TactileButton: View {
 
     #if canImport(UIKit)
     // Optimize latency by keeping the generator ready
-    @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .heavy)
+    private static let feedbackGenerator = UIImpactFeedbackGenerator(style: .heavy)
     #endif
 
     var body: some View {
@@ -92,7 +92,7 @@ struct TactileButton: View {
         .accessibilityHint(accessibilityHint ?? "")
         .onAppear {
             #if canImport(UIKit)
-            feedbackGenerator.prepare()
+            Self.feedbackGenerator.prepare()
             #endif
         }
     }
@@ -100,9 +100,9 @@ struct TactileButton: View {
     private func triggerHapticsAndSound() {
         // Haptics
         #if canImport(UIKit)
-            feedbackGenerator.impactOccurred()
+            Self.feedbackGenerator.impactOccurred()
             // Keep it prepared for rapid repetitive taps
-            feedbackGenerator.prepare()
+            Self.feedbackGenerator.prepare()
         #elseif canImport(AppKit)
             NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .default)
         #endif
