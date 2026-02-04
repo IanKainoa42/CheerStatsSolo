@@ -20,6 +20,8 @@ struct DashboardView: View {
     }())
     private var recentAttempts: FetchedResults<Attempt>
     
+    var onLogStart: (() -> Void)? = nil
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -30,21 +32,30 @@ struct DashboardView: View {
                                 .scaledToFit()
                                 .frame(width: 80, height: 80)
                                 .foregroundColor(.blue)
+                                .accessibilityHidden(true)
                             
                             Text("Welcome to CheerStats Solo!")
                                 .font(.title2)
                                 .bold()
+                                .accessibilityAddTraits(.isHeader)
                             
                             Text("Start by tracking your first skill attempt.")
                                 .multilineTextAlignment(.center)
                                 .foregroundColor(.secondary)
                             
-                            Text("Close this dashboard and press 'A' to log.")
-                                .font(.callout)
-                                .foregroundColor(.blue)
-                                .padding()
-                                .background(Color.blue.opacity(0.1))
-                                .cornerRadius(8)
+                            Button(action: {
+                                onLogStart?()
+                            }) {
+                                Text("Log First Attempt")
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.white)
+                                    .padding()
+                                    .frame(maxWidth: .infinity)
+                                    .background(Color.blue)
+                                    .cornerRadius(12)
+                            }
+                            .padding(.horizontal, 40)
+                            .accessibilityHint("Dismisses the dashboard and opens the logging screen")
                         }
                         .padding(.top, 40)
                         .frame(maxWidth: .infinity)
@@ -54,6 +65,7 @@ struct DashboardView: View {
                             Text("Top Streaks 🔥")
                                 .font(.headline)
                                 .padding(.horizontal)
+                                .accessibilityAddTraits(.isHeader)
                             
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack {
@@ -84,6 +96,7 @@ struct DashboardView: View {
                         Text("Recent Activity")
                             .font(.headline)
                             .padding(.horizontal)
+                            .accessibilityAddTraits(.isHeader)
                         
                         VStack {
                             ForEach(recentAttempts) { attempt in

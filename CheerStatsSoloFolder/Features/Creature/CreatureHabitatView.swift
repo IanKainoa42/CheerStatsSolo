@@ -127,11 +127,17 @@ struct CreatureHabitatView: View {
         }
         .sheet(isPresented: $showingDashboard) {
             NavigationView {
-                DashboardView()
-                    .navigationBarItems(
-                        trailing: Button("Done") {
-                            showingDashboard = false
-                        })
+                DashboardView {
+                    showingDashboard = false
+                    // Allow time for dashboard sheet to dismiss before presenting log sheet
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        showingLogSheet = true
+                    }
+                }
+                .navigationBarItems(
+                    trailing: Button("Done") {
+                        showingDashboard = false
+                    })
             }
         }
         .sheet(isPresented: $showingLogSheet) {

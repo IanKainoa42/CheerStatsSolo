@@ -41,3 +41,11 @@
 ## 2026-05-25 - [Keyboard Shortcuts for Custom Controls]
 **Learning:** Custom UI controls (like game buttons) often lack keyboard support, alienating users with external keyboards (iPad/Mac Catalyst).
 **Action:** Implement `.keyboardShortcut` support in custom button components, ensuring they map to logical keys (e.g., 'A' -> 'A', 'B' -> 'B') to mirror the physical or visual label.
+
+## 2026-05-28 - [Actionable Empty States]
+**Learning:** Static instructions in empty states (e.g., "Close this to do X") are dead ends that frustrate users.
+**Action:** Replace instruction text with direct action buttons (e.g., "Log First Attempt") that automatically navigate the user to the intended task.
+
+## 2026-05-28 - [Header Trait Navigation]
+**Learning:** Visual headers (bold text) are often missed by VoiceOver rotor navigation, forcing users to swipe through every element.
+**Action:** Apply `.accessibilityAddTraits(.isHeader)` to all section titles to allow rapid navigation by headings.
