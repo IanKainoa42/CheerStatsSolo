@@ -23,7 +23,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "SYMBIOSIS PROTOCOL",
-            description: "Your companion feeds on **Consistency**. Precision shapes its **Mood**. Neglect leads to stagnation.",
+            description: "Your companion feeds on **Consistency**. Only **Success** builds streaks. Precision shapes its **Mood**.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
@@ -126,6 +126,7 @@ struct OnboardingNavigationButton: View {
     let isLastPage: Bool
     let color: Color
     let action: () -> Void
+    @State private var isPulsing = false
 
     var body: some View {
         Button(action: action) {
@@ -156,10 +157,35 @@ struct OnboardingNavigationButton: View {
             .cornerRadius(12)
             .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
             .padding(.horizontal)
+            .scaleEffect(isLastPage && isPulsing ? 1.05 : 1.0)
         }
         .buttonStyle(OnboardingButtonStyle())
         .accessibilityLabel(isLastPage ? "Begin Mission" : "Next Step")
         .accessibilityHint(isLastPage ? "Completes setup and starts mission assignment" : "Proceeds to the next onboarding screen")
+        .onAppear {
+            if isLastPage {
+                withAnimation(
+                    .easeInOut(duration: 1.0)
+                    .repeatForever(autoreverses: true)
+                ) {
+                    isPulsing = true
+                }
+            }
+        }
+        .onChange(of: isLastPage) { isLast in
+            if isLast {
+                withAnimation(
+                    .easeInOut(duration: 1.0)
+                    .repeatForever(autoreverses: true)
+                ) {
+                    isPulsing = true
+                }
+            } else {
+                withAnimation {
+                    isPulsing = false
+                }
+            }
+        }
     }
 }
 
