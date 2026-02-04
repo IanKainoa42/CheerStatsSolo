@@ -5,8 +5,8 @@ from pipeline.transformer import Transformer
 class TestCSVInjectionExtended:
     def test_csv_injection_unanticipated_fields(self):
         """
-        Verifies that fields not explicitly listed in the hardcoded text_cols list
-        are also sanitized to prevent CSV injection.
+        Verifies that fields not explicitly listed in the ALLOWED_COLUMNS list
+        are dropped to prevent leakage and CSV injection.
         """
         transformer = Transformer()
 
@@ -27,14 +27,11 @@ class TestCSVInjectionExtended:
 
         df = transformer.normalize(raw_data)
 
-        row0 = df.iloc[0]
-
-        # Currently, the code only sanitizes ['user_id', 'name', 'outcome', 'notes']
-        # So we expect these to FAIL until we fix the code.
-        # But to demonstrate the vulnerability, I will assert they are NOT sanitized first?
-        # No, usually I write the test asserting the DESIRED behavior (that they ARE sanitized),
-        # and confirm it FAILS.
-
         # Assertions for DESIRED behavior (Secure)
-        assert row0['source_id'].startswith("'="), f"source_id not sanitized: {row0['source_id']}"
-        assert row0['extra_field'].startswith("'+"), f"extra_field not sanitized: {row0['extra_field']}"
+        # Unanticipated fields must be dropped
+        assert 'source_id' not in df.columns, "source_id should have been dropped"
+        assert 'extra_field' not in df.columns, "extra_field should have been dropped"
+
+        # Verify valid fields are still present
+        assert 'user_id' in df.columns
+        assert 'name' in df.columns
