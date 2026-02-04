@@ -6,8 +6,8 @@ struct OnboardingView: View {
     @State private var currentPage = 0
 
     // Optimization: Store generators to reduce latency
-    @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .medium)
-    @State private var successGenerator = UINotificationFeedbackGenerator()
+    private static let feedbackGenerator = UIImpactFeedbackGenerator(style: .medium)
+    private static let successGenerator = UINotificationFeedbackGenerator()
 
     private var isLastPage: Bool {
         currentPage == pages.count - 1
@@ -101,8 +101,8 @@ struct OnboardingView: View {
         }
         .preferredColorScheme(.dark) // Force dark mode for onboarding
         .onAppear {
-            feedbackGenerator.prepare()
-            successGenerator.prepare()
+            Self.feedbackGenerator.prepare()
+            Self.successGenerator.prepare()
         }
     }
 
@@ -113,12 +113,12 @@ struct OnboardingView: View {
     }
 
     private func triggerHaptic() {
-        feedbackGenerator.impactOccurred()
-        feedbackGenerator.prepare() // Prepare for next tap
+        Self.feedbackGenerator.impactOccurred()
+        Self.feedbackGenerator.prepare() // Prepare for next tap
     }
 
     private func triggerSuccessHaptic() {
-        successGenerator.notificationOccurred(.success)
+        Self.successGenerator.notificationOccurred(.success)
     }
 }
 

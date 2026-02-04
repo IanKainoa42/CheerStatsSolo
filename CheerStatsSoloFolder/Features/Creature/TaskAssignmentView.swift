@@ -9,7 +9,7 @@ struct TaskAssignmentView: View {
     @FocusState private var isTextFieldFocused: Bool
 
     // Optimize haptic latency
-    @State private var feedbackGenerator = UINotificationFeedbackGenerator()
+    private static let feedbackGenerator = UINotificationFeedbackGenerator()
 
     let onComplete: () -> Void
 
@@ -92,7 +92,7 @@ struct TaskAssignmentView: View {
                         .onChange(of: taskInput) { newValue in
                             if newValue.count > 100 {
                                 taskInput = String(newValue.prefix(100))
-                                feedbackGenerator.notificationOccurred(.warning)
+                                Self.feedbackGenerator.notificationOccurred(.warning)
                             }
                         }
                         .onSubmit {
@@ -157,7 +157,7 @@ struct TaskAssignmentView: View {
             }
         }
         .onAppear {
-            feedbackGenerator.prepare()
+            Self.feedbackGenerator.prepare()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 isTextFieldFocused = true
             }
@@ -168,7 +168,7 @@ struct TaskAssignmentView: View {
         let trimmed = taskInput.trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard isValid else {
-            feedbackGenerator.notificationOccurred(.error)
+            Self.feedbackGenerator.notificationOccurred(.error)
             withAnimation { showError = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 withAnimation { showError = false }
@@ -180,7 +180,7 @@ struct TaskAssignmentView: View {
         assignedTaskName = String(trimmed.prefix(100))  // Limit to 100 chars
 
         // Haptic feedback
-        feedbackGenerator.notificationOccurred(.success)
+        Self.feedbackGenerator.notificationOccurred(.success)
 
         onComplete()
     }
