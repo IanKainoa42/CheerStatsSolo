@@ -99,15 +99,19 @@ def redact_text(text):
     #     Group 4: Opening '
     #     Group 5: Content (non-greedy, matches any char that is NOT ' or is an escaped char)
 
-    pattern_json = r'((?:["\'])' + keys_pattern + r'(?:["\'])\s*:\s*)(?:(")((?:[^"\\]|\\.)*?)"|(\')((?:[^\'\\]|\\.)*?)\')'
+    # Extended to match unquoted numeric/boolean/null values
+    pattern_json = r'((?:["\'])' + keys_pattern + r'(?:["\'])\s*:\s*)(?:(")((?:[^"\\]|\\.)*?)"|(\')((?:[^\'\\]|\\.)*?)\'|((?:true|false|null|[0-9.eE+-]+)))'
 
     def redact_json_callback(match):
         prefix = match.group(1)
         if match.group(2): # Double quote matched
             quote = '"'
-        else: # Single quote matched (Group 4)
+            return f"{prefix}{quote}***REDACTED***{quote}"
+        elif match.group(4): # Single quote matched
             quote = "'"
-        return f"{prefix}{quote}***REDACTED***{quote}"
+            return f"{prefix}{quote}***REDACTED***{quote}"
+        else: # Unquoted value matched (Group 6)
+            return f"{prefix}***REDACTED***"
 
     text = re.sub(pattern_json, redact_json_callback, text, flags=re.IGNORECASE)
 
