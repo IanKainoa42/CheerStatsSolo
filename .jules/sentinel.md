@@ -32,3 +32,8 @@
 **Vulnerability:** The regex-based JSON redaction utility failed to handle escaped quotes correctly (e.g., `"key": "val\"suffix"`), causing it to terminate matching early and leak the suffix of the sensitive string.
 **Learning:** Simple non-greedy regex matchers (e.g., `.*?`) are insufficient for parsing quoted strings that support escaping. Regex must explicitly account for escaped characters (e.g., `(?:[^"\\]|\\.)*`) to avoid premature termination.
 **Prevention:** When sanitizing structured data formats like JSON or SQL with regex, always implement full string literal parsing logic (handling escapes) or use a proper parser instead of simple pattern matching.
+
+## 2025-02-18 - Unanticipated Data Leakage in Data Pipeline
+**Vulnerability:** The data transformation pipeline preserved all input columns, including unanticipated ones. This meant that if a malicious or sensitive field (e.g., `credit_card`) was injected into the source data, it would persist through the pipeline. If an unrelated validation error occurred, the entire row—including the sensitive field—would be logged to the database/audit logs, potentially bypassing field-specific redaction.
+**Learning:** Normalization steps in data pipelines must act as a strict firewall. Merely renaming expected fields is insufficient; unexpected fields must be explicitly dropped.
+**Prevention:** Implement strict schema validation (allow-listing) at the earliest possible stage of the pipeline (normalization). Use `df = df[df.columns.intersection(ALLOWED_COLUMNS)]` to enforce this in Pandas.

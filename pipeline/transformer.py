@@ -21,6 +21,9 @@ class Transformer:
             "MISS": 0.0
         }
 
+        # SECURITY: Explicitly define allowed columns to prevent data leakage of unanticipated fields
+        self.ALLOWED_COLUMNS = ['user_id', 'name', 'level', 'outcome', 'timestamp', 'category', 'notes']
+
     def normalize(self, raw_data):
         if not raw_data:
             return pd.DataFrame()
@@ -42,6 +45,10 @@ class Transformer:
 
         # 3. Map categories
         df['category'] = df['category'].map(self.category_mapping).fillna("Other")
+
+        # SECURITY: Filter to only allowed columns to prevent data leakage
+        # This drops any unanticipated fields (e.g., secrets, PII) that might have been passed in input
+        df = df[df.columns.intersection(self.ALLOWED_COLUMNS)]
 
         # SECURITY: Sanitize for CSV Injection
         # Apply to ALL text/object fields to prevent injection in unanticipated columns.
