@@ -23,7 +23,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "SYMBIOSIS PROTOCOL",
-            description: "Your companion feeds on **Consistency**. Only **Success** builds streaks. Precision shapes its **Mood**.",
+            description: "Your companion feeds on **Consistency**. Only **Success** builds streaks. **Partial** or **Missed** attempts reset it.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
@@ -37,7 +37,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to roam. Press **'A'** (LOG) or **Tap Companion** to track. **'B'** (STATS) reveals performance data.",
+            description: "Use **D-Pad** to roam. **Tap Companion** or press **'A'** to Log. Press **'B'** to view Stats.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true
