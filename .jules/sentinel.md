@@ -37,3 +37,8 @@
 **Vulnerability:** The data transformation pipeline preserved all input columns, including unanticipated ones. This meant that if a malicious or sensitive field (e.g., `credit_card`) was injected into the source data, it would persist through the pipeline. If an unrelated validation error occurred, the entire row—including the sensitive field—would be logged to the database/audit logs, potentially bypassing field-specific redaction.
 **Learning:** Normalization steps in data pipelines must act as a strict firewall. Merely renaming expected fields is insufficient; unexpected fields must be explicitly dropped.
 **Prevention:** Implement strict schema validation (allow-listing) at the earliest possible stage of the pipeline (normalization). Use `df = df[df.columns.intersection(ALLOWED_COLUMNS)]` to enforce this in Pandas.
+
+## 2025-05-31 - [Partial Key Redaction Bypass]
+**Vulnerability:** The `redact_text` utility relied on exact matches for sensitive keys (e.g., `password`), failing to redact variations like `user_password`, `db_secret`, or `access_token_v2`.
+**Learning:** Hardcoded lists of sensitive keys are insufficient as naming conventions often attach prefixes or suffixes (e.g., snake_case, versioning). Redaction logic must anticipate these patterns.
+**Prevention:** Use flexible regex patterns that match core sensitive terms (`password`, `secret`, `token`) combined with permissive prefix/suffix matching (e.g., `[a-zA-Z0-9_-]*password[a-zA-Z0-9_-]*`) to catch variations while minimizing false positives.
