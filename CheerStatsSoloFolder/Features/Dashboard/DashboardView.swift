@@ -20,6 +20,8 @@ struct DashboardView: View {
     }())
     private var recentAttempts: FetchedResults<Attempt>
     
+    var onLogStart: (() -> Void)? = nil
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -39,12 +41,25 @@ struct DashboardView: View {
                                 .multilineTextAlignment(.center)
                                 .foregroundColor(.secondary)
                             
-                            Text("Close this dashboard and press 'A' to log.")
-                                .font(.callout)
-                                .foregroundColor(.blue)
-                                .padding()
-                                .background(Color.blue.opacity(0.1))
-                                .cornerRadius(8)
+                            if let onLogStart = onLogStart {
+                                Button(action: onLogStart) {
+                                    Text("Log First Attempt")
+                                        .font(.headline)
+                                        .foregroundColor(.white)
+                                        .padding()
+                                        .frame(maxWidth: .infinity)
+                                        .background(Color.blue)
+                                        .cornerRadius(12)
+                                }
+                                .padding(.horizontal, 40)
+                            } else {
+                                Text("Close this dashboard and press 'A' to log.")
+                                    .font(.callout)
+                                    .foregroundColor(.blue)
+                                    .padding()
+                                    .background(Color.blue.opacity(0.1))
+                                    .cornerRadius(8)
+                            }
                         }
                         .padding(.top, 40)
                         .frame(maxWidth: .infinity)
