@@ -1,3 +1,4 @@
+import AudioToolbox
 import SwiftUI
 import UIKit
 
@@ -44,7 +45,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final step. Define your **Primary Directive**. One task. One focus. Infinite potential. Begin sequence.",
+            description: "Final step. Assign your **Mission**. One task. One focus. Infinite potential. Begin sequence.",
             imageName: "target",
             color: .red,
             isSystemImage: true
@@ -127,9 +128,18 @@ struct OnboardingNavigationButton: View {
     let color: Color
     let action: () -> Void
     @State private var isPulsing = false
+    @State private var isPressed = false
+
+    // Physical properties
+    private let cornerRadius: CGFloat = 12
+    private let depth: CGFloat = 6
 
     var body: some View {
-        Button(action: action) {
+        Button(action: {
+            // Sound: System click (Sound ID 1104 is standard UI click)
+            AudioServicesPlaySystemSound(1104)
+            action()
+        }) {
             HStack {
                 Text(isLastPage ? "BEGIN MISSION" : "NEXT")
                     .fontWeight(.bold)
@@ -142,7 +152,14 @@ struct OnboardingNavigationButton: View {
             .padding()
             .background(
                 ZStack {
-                    RoundedRectangle(cornerRadius: 12)
+                    // 1. Base Layer (Shadow/Depth)
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .fill(Color(white: 0.15))
+                        .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
+                        .offset(y: isPressed ? 0 : depth)
+
+                    // 2. Button Face (Gradient)
+                    RoundedRectangle(cornerRadius: cornerRadius)
                         .fill(
                             LinearGradient(
                                 gradient: Gradient(colors: [color, color.opacity(0.6)]),
@@ -150,16 +167,18 @@ struct OnboardingNavigationButton: View {
                                 endPoint: .bottomTrailing
                             )
                         )
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: cornerRadius)
+                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                        )
                 }
             )
-            .cornerRadius(12)
+            .offset(y: isPressed ? depth : 0) // Move down when pressed
             .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
             .padding(.horizontal)
             .scaleEffect(isLastPage && isPulsing ? 1.05 : 1.0)
         }
-        .buttonStyle(OnboardingButtonStyle())
+        .buttonStyle(OnboardingButtonStyle(isPressed: $isPressed))
         .accessibilityLabel(isLastPage ? "Begin Mission" : "Next Step")
         .accessibilityHint(isLastPage ? "Completes setup and starts mission assignment" : "Proceeds to the next onboarding screen")
         .onAppear {
@@ -279,11 +298,15 @@ struct OnboardingPageView: View {
 
 // Custom button style for retro feel
 struct OnboardingButtonStyle: ButtonStyle {
+    @Binding var isPressed: Bool
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
-            .brightness(configuration.isPressed ? 0.1 : 0.0)
-            .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { newValue in
+                withAnimation(.spring(response: 0.1, dampingFraction: 0.6)) {
+                    isPressed = newValue
+                }
+            }
     }
 }
 
