@@ -2,6 +2,8 @@ import SwiftUI
 import CoreData
 
 struct DashboardView: View {
+    var onLogStart: (() -> Void)? = nil
+
     @FetchRequest(fetchRequest: {
         let request = NSFetchRequest<Skill>(entityName: "Skill")
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Skill.currentStreak, ascending: false)]
@@ -39,12 +41,26 @@ struct DashboardView: View {
                                 .multilineTextAlignment(.center)
                                 .foregroundColor(.secondary)
                             
-                            Text("Close this dashboard and press 'A' to log.")
-                                .font(.callout)
-                                .foregroundColor(.blue)
-                                .padding()
-                                .background(Color.blue.opacity(0.1))
-                                .cornerRadius(8)
+                            if let onLogStart = onLogStart {
+                                Button(action: {
+                                    onLogStart()
+                                }) {
+                                    Text("Log First Attempt")
+                                        .font(.headline)
+                                        .foregroundColor(.white)
+                                        .padding()
+                                        .background(Color.blue)
+                                        .cornerRadius(8)
+                                }
+                                .accessibilityHint("Closes dashboard and opens logging screen")
+                            } else {
+                                Text("Close this dashboard and press 'A' to log.")
+                                    .font(.callout)
+                                    .foregroundColor(.blue)
+                                    .padding()
+                                    .background(Color.blue.opacity(0.1))
+                                    .cornerRadius(8)
+                            }
                         }
                         .padding(.top, 40)
                         .frame(maxWidth: .infinity)
@@ -54,6 +70,7 @@ struct DashboardView: View {
                             Text("Top Streaks 🔥")
                                 .font(.headline)
                                 .padding(.horizontal)
+                                .accessibilityAddTraits(.isHeader)
                             
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack {
@@ -84,6 +101,7 @@ struct DashboardView: View {
                         Text("Recent Activity")
                             .font(.headline)
                             .padding(.horizontal)
+                            .accessibilityAddTraits(.isHeader)
                         
                         VStack {
                             ForEach(recentAttempts) { attempt in
@@ -109,6 +127,11 @@ struct DashboardView: View {
                                 .cornerRadius(10)
                                 .padding(.horizontal)
                                 .accessibilityElement(children: .combine)
+                                .accessibilityLabel(
+                                    Text("\(attempt.outcome ?? "Attempt"), \(attempt.skill?.name ?? "Unknown Skill"), ") +
+                                    Text(attempt.date ?? Date(), style: .relative) +
+                                    Text(" ago")
+                                )
                             }
                         }
                         
