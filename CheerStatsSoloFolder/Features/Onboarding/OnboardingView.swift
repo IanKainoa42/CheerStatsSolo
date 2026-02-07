@@ -16,14 +16,14 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
-            description: "Booting up companion protocol. Establishing neural link with local environment.",
+            description: "Booting up Companion Protocol. Establishing neural link with local environment.",
             imageName: "SpriteCreature",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "SYMBIOSIS PROTOCOL",
-            description: "Your companion feeds on **Consistency**. Only **Success** builds streaks. Precision shapes its **Mood**.",
+            description: "Your companion feeds on **Consistency**. Only **Success** builds streaks. **Partial** or **Missed** attempts reset it.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
@@ -44,7 +44,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final step. Define your **Primary Directive**. One task. One focus. Infinite potential. Begin sequence.",
+            description: "Final step. **Assign your Mission**. One task. One focus. Infinite potential. Begin sequence.",
             imageName: "target",
             color: .red,
             isSystemImage: true
