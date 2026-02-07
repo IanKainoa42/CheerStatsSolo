@@ -317,6 +317,9 @@ struct LogAttemptSheet: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
 
+    // UI Responsiveness: Track saving state to prevent double taps and show feedback
+    @State private var isSaving: Bool = false
+
     // Performance: Reuse generator to reduce latency
     private static let notificationGenerator = UINotificationFeedbackGenerator()
 
@@ -360,6 +363,11 @@ struct LogAttemptSheet: View {
                     }
                 }
                 .padding(.horizontal)
+                .disabled(isSaving)
+                .opacity(isSaving ? 0.6 : 1.0)
+                .overlay(
+                    isSaving ? ProgressView().scaleEffect(1.5) : nil
+                )
 
                 Spacer()
             }
@@ -368,7 +376,9 @@ struct LogAttemptSheet: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
-                        dismiss()
+                        if !isSaving {
+                            dismiss()
+                        }
                     }
                 }
             }
@@ -379,6 +389,7 @@ struct LogAttemptSheet: View {
     }
 
     private func logOutcome(_ outcome: String) {
+        isSaving = true
         let currentTaskName = taskName
 
         // Use background task to prevent main thread blocking during save
@@ -425,6 +436,9 @@ struct LogAttemptSheet: View {
                 }
             } catch {
                 print("Error logging outcome: \(error)")
+                DispatchQueue.main.async {
+                    isSaving = false
+                }
             }
         }
     }
