@@ -68,7 +68,7 @@ struct TaskAssignmentView: View {
 
                 // Task input
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("MISSION OBJECTIVE:")
+                    Text("PRIMARY DIRECTIVE:")
                         .font(.system(.headline, design: .monospaced))
                         .foregroundColor(.white.opacity(0.9))
 
