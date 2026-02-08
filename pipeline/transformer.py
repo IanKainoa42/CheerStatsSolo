@@ -58,8 +58,16 @@ class Transformer:
         # Get all object columns (strings)
         object_cols = df.select_dtypes(include=['object']).columns
 
+        # Vectorized sanitization for CSV Injection
+        # Matches =, +, -, @ at the start of the string (ignoring leading whitespace)
+        # Using regex r'^\s*[=+\-@]'
         for col in object_cols:
-             df[col] = df[col].apply(sanitize_csv_injection)
+            # Check for strings starting with dangerous characters
+            # na=False treats NaNs/non-strings as False
+            # Use .astype(str) to handle mixed types gracefully during check
+            mask = df[col].astype(str).str.contains(r'^\s*[=+\-@]', regex=True, na=False)
+            if mask.any():
+                df.loc[mask, col] = "'" + df.loc[mask, col]
 
         # 4. Calculate score based on outcome
         # If 'outcome' was malicious (e.g. "+1"), it is now "'+1", which won't match mapping keys.
