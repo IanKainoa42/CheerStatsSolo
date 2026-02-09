@@ -17,7 +17,7 @@ struct OnboardingView: View {
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
             description: "Booting up companion protocol. Establishing neural link with local environment.",
-            imageName: "SpriteCreature",
+            imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false
         ),
@@ -40,7 +40,8 @@ struct OnboardingView: View {
             description: "Use **D-Pad** to roam. Press **'A'** (LOG) or **Tap Companion** to track. **'B'** (STATS) reveals performance data.",
             imageName: "gamecontroller.fill",
             color: .purple,
-            isSystemImage: true
+            isSystemImage: true,
+            showControls: true
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
@@ -195,6 +196,7 @@ struct OnboardingPageData {
     let imageName: String
     let color: Color
     var isSystemImage: Bool = true
+    var showControls: Bool = false
 }
 
 struct OnboardingPageView: View {
@@ -219,8 +221,18 @@ struct OnboardingPageView: View {
                     .stroke(page.color.opacity(0.5), lineWidth: 2)
                     .frame(width: 200, height: 200)
 
-                // Image
-                if page.isSystemImage {
+                // Image or Controls
+                if page.showControls {
+                    GameBoyControlsView(
+                        onDPadPress: { _ in },
+                        onAPress: {},
+                        onBPress: {}
+                    )
+                    .scaleEffect(0.7)
+                    .allowsHitTesting(false)
+                    // Offset Y slightly to center visually
+                    .offset(y: 10)
+                } else if page.isSystemImage {
                     Image(systemName: page.imageName)
                         .resizable()
                         .scaledToFit()
