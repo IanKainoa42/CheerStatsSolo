@@ -16,7 +16,21 @@ struct StreakEngine {
         // Filter to only "Hit" outcomes (positive logs)
         let hitAttempts = attempts.filter { $0.outcome == "Hit" }
         
-        guard !hitAttempts.isEmpty else {
+        // Extract dates
+        let dates = hitAttempts.compactMap { $0.date }
+
+        return calculateStreak(from: dates, calendar: calendar)
+    }
+
+    /// Calculate streak information from a sorted array of dates
+    /// - Parameter dates: Array of dates representing successful attempts
+    /// - Parameter calendar: Calendar to use for day calculations (defaults to current)
+    /// - Returns: StreakResult with current streak, best streak, and last active day
+    static func calculateStreak(
+        from dates: [Date],
+        calendar: Calendar = .current
+    ) -> StreakResult {
+        guard !dates.isEmpty else {
             return StreakResult(
                 currentStreak: 0,
                 bestStreak: 0,
@@ -25,8 +39,8 @@ struct StreakEngine {
             )
         }
         
-        // Extract unique days (start of day) that had hits
-        let activeDays = extractActiveDays(from: hitAttempts, calendar: calendar)
+        // Extract unique days (start of day)
+        let activeDays = extractActiveDays(from: dates, calendar: calendar)
         
         guard !activeDays.isEmpty else {
             return StreakResult(
@@ -60,17 +74,15 @@ struct StreakEngine {
         )
     }
     
-    /// Extract unique days (start of day) from attempts
+    /// Extract unique days (start of day) from dates
     /// Handles timezone and DST correctly
     private static func extractActiveDays(
-        from attempts: [Attempt],
+        from dates: [Date],
         calendar: Calendar
     ) -> Set<Date> {
         var activeDays = Set<Date>()
         
-        for attempt in attempts {
-            guard let date = attempt.date else { continue }
-            
+        for date in dates {
             // Get start of day for this date in the user's timezone
             let startOfDay = calendar.startOfDay(for: date)
             activeDays.insert(startOfDay)
@@ -134,24 +146,30 @@ struct StreakEngine {
         in context: NSManagedObjectContext,
         calendar: Calendar = .current
     ) {
-        // Fetch all attempts for this skill, sorted by date
-        let request = NSFetchRequest<Attempt>(entityName: "Attempt")
-        request.predicate = NSPredicate(format: "skill == %@", skill)
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: true)]
+        // OPTIMIZATION: Fetch only dates for "Hit" attempts using dictionary result type
+        // This avoids instantiating full Attempt managed objects, significantly reducing memory usage
+        let request = NSFetchRequest<NSDictionary>(entityName: "Attempt")
+        request.resultType = .dictionaryResultType
+        request.propertiesToFetch = ["date"]
+        request.predicate = NSPredicate(format: "skill == %@ AND outcome == 'Hit'", skill)
+        request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: true)]
         
-        guard let attempts = try? context.fetch(request) else {
+        do {
+            let results = try context.fetch(request)
+            // Extract dates from dictionaries
+            let dates = results.compactMap { $0["date"] as? Date }
+
+            let result = calculateStreak(from: dates, calendar: calendar)
+
+            skill.currentStreak = Int16(result.currentStreak)
+            skill.bestStreak = Int16(result.bestStreak)
+            skill.lastActiveDay = result.lastActiveDay
+
+        } catch {
             // If fetch fails, reset streaks
             skill.currentStreak = 0
             skill.bestStreak = 0
             skill.lastActiveDay = nil
-            return
         }
-        
-        let result = calculateStreak(from: attempts, calendar: calendar)
-        
-        skill.currentStreak = Int16(result.currentStreak)
-        skill.bestStreak = Int16(result.bestStreak)
-        skill.lastActiveDay = result.lastActiveDay
     }
 }
-
