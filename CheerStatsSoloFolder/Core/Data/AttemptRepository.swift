@@ -1,10 +1,12 @@
 import CoreData
 import Foundation
+import os.log
 
 /// A repository for managing `Attempt` entities and their related `Skill` updates.
 /// This class ensures data integrity by handling counting and streak logic in one place.
 struct AttemptRepository {
     private let context: NSManagedObjectContext
+    private static let logger = Logger(subsystem: "com.IanRichardson.CheerStatsSoloFolder", category: "AttemptRepository")
 
     init(context: NSManagedObjectContext) {
         self.context = context
@@ -47,7 +49,7 @@ struct AttemptRepository {
                 try context.save()
             } catch {
                 let nsError = error as NSError
-                print("Unresolved error \(nsError), \(nsError.userInfo)")
+                Self.logger.error("Core Data save error: \(nsError.localizedDescription, privacy: .public)")
                 context.rollback()
                 return nil
             }
@@ -93,7 +95,7 @@ struct AttemptRepository {
                     try backgroundContext.save()
                 }
             } catch {
-                print("Error logging attempt async: \(error)")
+                Self.logger.error("Error logging attempt async: \(error.localizedDescription, privacy: .public)")
             }
 
             if let completion = completion {
@@ -189,7 +191,7 @@ struct AttemptRepository {
         do {
             return try context.fetch(request).first?.date
         } catch {
-            print("Error fetching last attempt: \(error)")
+            Self.logger.error("Error fetching last attempt: \(error.localizedDescription, privacy: .public)")
             return nil
         }
     }
@@ -230,7 +232,7 @@ struct AttemptRepository {
             }
             return grouped
         } catch {
-            print("Error fetching history: \(error)")
+            Self.logger.error("Error fetching history: \(error.localizedDescription, privacy: .public)")
             return [:]
         }
     }

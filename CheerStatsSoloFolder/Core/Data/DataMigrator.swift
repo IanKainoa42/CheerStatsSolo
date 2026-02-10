@@ -1,10 +1,12 @@
 import Foundation
 import CoreData
+import os.log
 
 /// `DataMigrator` is responsible for handling data migrations, such as backfilling new columns.
 struct DataMigrator {
     private let context: NSManagedObjectContext
     private let userDefaults: UserDefaults
+    private static let logger = Logger(subsystem: "com.IanRichardson.CheerStatsSoloFolder", category: "DataMigrator")
     
     // Use a key to track whether the migration has been run.
     private static let migrationKey = "didBackfillSkillCounters"
@@ -35,7 +37,7 @@ struct DataMigrator {
             return
         }
         
-        print("Starting consolidated data migration...")
+        Self.logger.info("Starting consolidated data migration...")
         
         // Perform the migration on the context's queue (background or main depending on context)
         context.perform {
@@ -44,7 +46,7 @@ struct DataMigrator {
                 let skills = try context.fetch(fetchRequest)
                 
                 if skills.isEmpty {
-                    print("No skills found to migrate. Marking migrations as complete.")
+                    Self.logger.debug("No skills found to migrate. Marking migrations as complete.")
                     self.markMigrationsComplete(counters: needsSkillCounters, today: needsTodayAttempts)
                     return
                 }
@@ -86,10 +88,10 @@ struct DataMigrator {
                 }
                 
                 self.markMigrationsComplete(counters: needsSkillCounters, today: needsTodayAttempts)
-                print("Successfully migrated \(skills.count) skills.")
+                Self.logger.info("Successfully migrated \(skills.count) skills.")
                 
             } catch {
-                print("Failed to perform data migration. Error: \(error.localizedDescription)")
+                Self.logger.error("Failed to perform data migration. Error: \(error.localizedDescription, privacy: .public)")
             }
         }
     }
