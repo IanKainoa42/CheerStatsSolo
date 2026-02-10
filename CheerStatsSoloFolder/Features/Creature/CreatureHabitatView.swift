@@ -126,13 +126,14 @@ struct CreatureHabitatView: View {
             showingLogSheet = true
         }
         .sheet(isPresented: $showingDashboard) {
-            NavigationView {
-                DashboardView()
-                    .navigationBarItems(
-                        trailing: Button("Done") {
+            DashboardView()
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button("Done") {
                             showingDashboard = false
-                        })
-            }
+                        }
+                    }
+                }
         }
         .sheet(isPresented: $showingLogSheet) {
             LogAttemptSheet(taskName: assignedTaskName)
@@ -321,57 +322,68 @@ struct LogAttemptSheet: View {
     private static let notificationGenerator = UINotificationFeedbackGenerator()
 
     var body: some View {
-        NavigationView {
-            VStack(spacing: 24) {
-                Text("Log: \(taskName)")
-                    .font(.title2)
-                    .bold()
-                    .padding(.top, 20)
-
-                // Outcome buttons
-                VStack(spacing: 16) {
-                    TactileButton(
-                        title: "SUCCESS",
-                        icon: "checkmark.circle.fill",
-                        color: .green,
-                        accessibilityHint: "Maintains and builds your streak."
-                    ) {
-                        logOutcome("Hit")
-                    }
-
-                    HStack(spacing: 16) {
-                        TactileButton(
-                            title: "Partial",
-                            icon: "exclamationmark.triangle.fill",
-                            color: .yellow,
-                            accessibilityHint: "Resets your current streak to zero."
-                        ) {
-                            logOutcome("Bobble")
-                        }
-
-                        TactileButton(
-                            title: "Missed",
-                            icon: "xmark.circle.fill",
-                            color: .red,
-                            accessibilityHint: "Resets your current streak to zero."
-                        ) {
-                            logOutcome("Miss")
-                        }
-                    }
+        VStack(spacing: 24) {
+            // Header with close button
+            HStack {
+                Button("Cancel") {
+                    dismiss()
                 }
-                .padding(.horizontal)
-
+                .font(.body)
+                
                 Spacer()
+                
+                Text("Track Progress")
+                    .font(.headline)
+                    .fontWeight(.semibold)
+                
+                Spacer()
+                
+                // Placeholder for symmetry
+                Button("") {}
+                    .disabled(true)
             }
-            .navigationTitle("Track Progress")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
+            .padding(.horizontal)
+            .padding(.top, 12)
+            
+            Text("Log: \(taskName)")
+                .font(.title2)
+                .bold()
+                .padding(.top, 8)
+
+            // Outcome buttons
+            VStack(spacing: 16) {
+                TactileButton(
+                    title: "SUCCESS",
+                    icon: "checkmark.circle.fill",
+                    color: .green,
+                    accessibilityHint: "Maintains and builds your streak."
+                ) {
+                    logOutcome("Hit")
+                }
+
+                HStack(spacing: 16) {
+                    TactileButton(
+                        title: "Partial",
+                        icon: "exclamationmark.triangle.fill",
+                        color: .yellow,
+                        accessibilityHint: "Resets your current streak to zero."
+                    ) {
+                        logOutcome("Bobble")
+                    }
+
+                    TactileButton(
+                        title: "Missed",
+                        icon: "xmark.circle.fill",
+                        color: .red,
+                        accessibilityHint: "Resets your current streak to zero."
+                    ) {
+                        logOutcome("Miss")
                     }
                 }
             }
+            .padding(.horizontal)
+
+            Spacer()
         }
         .onAppear {
             Self.notificationGenerator.prepare()
