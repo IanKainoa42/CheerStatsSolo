@@ -45,7 +45,7 @@ struct TaskAssignmentView: View {
                         .frame(width: 180, height: 180)
                         .blur(radius: 20)
 
-                    Image("SpriteCreature")
+                    Image("creature_stage0_neutral")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 120, height: 120)

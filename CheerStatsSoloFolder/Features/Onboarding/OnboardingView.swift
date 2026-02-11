@@ -17,13 +17,13 @@ struct OnboardingView: View {
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
             description: "Booting up companion protocol. Establishing neural link with local environment.",
-            imageName: "SpriteCreature",
+            imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "SYMBIOSIS PROTOCOL",
-            description: "Your companion feeds on **Consistency**. Only **Success** builds streaks. Precision shapes its **Mood**.",
+            description: "Your companion feeds on **Consistency**. Only **Success** builds streaks. **Partial** or **Missed** attempts reset it.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
@@ -40,7 +40,8 @@ struct OnboardingView: View {
             description: "Use **D-Pad** to roam. Press **'A'** (LOG) or **Tap Companion** to track. **'B'** (STATS) reveals performance data.",
             imageName: "gamecontroller.fill",
             color: .purple,
-            isSystemImage: true
+            isSystemImage: true,
+            showControls: true
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
@@ -195,6 +196,7 @@ struct OnboardingPageData {
     let imageName: String
     let color: Color
     var isSystemImage: Bool = true
+    var showControls: Bool = false
 }
 
 struct OnboardingPageView: View {
@@ -219,8 +221,19 @@ struct OnboardingPageView: View {
                     .stroke(page.color.opacity(0.5), lineWidth: 2)
                     .frame(width: 200, height: 200)
 
-                // Image
-                if page.isSystemImage {
+                // Image or Custom View
+                if page.showControls {
+                    GameBoyControlsView(
+                        onDPadPress: { _ in },
+                        onAPress: {},
+                        onBPress: {},
+                        aButtonLabel: "LOG",
+                        bButtonLabel: "STATS"
+                    )
+                    .scaleEffect(0.7)
+                    .frame(width: 280, height: 180) // Constrain size
+                    .allowsHitTesting(false) // Purely visual
+                } else if page.isSystemImage {
                     Image(systemName: page.imageName)
                         .resizable()
                         .scaledToFit()
