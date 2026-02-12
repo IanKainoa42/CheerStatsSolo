@@ -30,31 +30,40 @@ class Loader:
             skill_map = {(s.name, s.category): s for s in existing_skills}
 
             # 1. Resolve Skills and Prepare Attempt Data
-            attempts_to_check = []
 
-            for _, row in df.iterrows():
-                # Upsert Skill
-                skill_key = (row['name'], row['category'])
-                skill = skill_map.get(skill_key)
+            # Bulk resolve new skills to minimize DB flushes
+            needed_skills = df[['name', 'category', 'difficulty', 'level']].drop_duplicates(subset=['name', 'category'])
+            new_skills = []
 
-                if not skill:
+            for row in needed_skills.itertuples(index=False):
+                skill_key = (row.name, row.category)
+                if skill_key not in skill_map:
                     skill = Skill(
-                        name=row['name'],
-                        category=row['category'],
-                        difficulty=row['difficulty'],
-                        level=row['level']
+                        name=row.name,
+                        category=row.category,
+                        difficulty=row.difficulty,
+                        level=row.level
                     )
-                    session.add(skill)
-                    session.flush() # flush to get ID
+                    new_skills.append(skill)
                     skill_map[skill_key] = skill
 
+            if new_skills:
+                session.add_all(new_skills)
+                session.flush() # Flush once for all new skills to generate IDs
+
+            attempts_to_check = []
+
+            # Use itertuples for faster iteration (approx 10x faster than iterrows)
+            for row in df.itertuples(index=False):
+                skill = skill_map.get((row.name, row.category))
+
                 attempts_to_check.append({
-                    'user_id': row['user_id'],
+                    'user_id': row.user_id,
                     'skill_id': skill.id,
-                    'timestamp': row['timestamp'],
-                    'outcome': row['outcome'],
-                    'score': row['score'],
-                    'notes': row['notes']
+                    'timestamp': row.timestamp,
+                    'outcome': row.outcome,
+                    'score': row.score,
+                    'notes': row.notes
                 })
 
             if not attempts_to_check:
