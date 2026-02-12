@@ -45,7 +45,7 @@ struct TaskAssignmentView: View {
                         .frame(width: 180, height: 180)
                         .blur(radius: 20)
 
-                    Image("SpriteCreature")
+                    Image("creature_stage0_neutral")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 120, height: 120)
@@ -68,7 +68,7 @@ struct TaskAssignmentView: View {
 
                 // Task input
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("MISSION OBJECTIVE:")
+                    Text("PRIMARY DIRECTIVE:")
                         .font(.system(.headline, design: .monospaced))
                         .foregroundColor(.white.opacity(0.9))
 
