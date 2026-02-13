@@ -20,20 +20,22 @@ struct TaskAssignmentView: View {
     var body: some View {
         ZStack {
             // Retro/Space Background
-            LinearGradient(
-                colors: [
-                    Color(red: 0.05, green: 0.1, blue: 0.15),
-                    Color(red: 0.1, green: 0.15, blue: 0.2),
-                    Color(red: 0.05, green: 0.08, blue: 0.12),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.05, green: 0.1, blue: 0.15),
+                        Color(red: 0.1, green: 0.15, blue: 0.2),
+                        Color(red: 0.05, green: 0.08, blue: 0.12),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
 
-            // Starfield Effect
-            StarfieldView()
-                .ignoresSafeArea()
+                // Starfield Effect
+                StarfieldView()
+            }
+            .drawingGroup()
+            .ignoresSafeArea()
 
             VStack(spacing: 30) {
                 Spacer()
@@ -45,7 +47,7 @@ struct TaskAssignmentView: View {
                         .frame(width: 180, height: 180)
                         .blur(radius: 20)
 
-                    Image("SpriteCreature")
+                    Image("creature_stage0_neutral")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 120, height: 120)
