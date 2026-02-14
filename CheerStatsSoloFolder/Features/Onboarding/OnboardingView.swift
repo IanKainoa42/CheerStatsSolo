@@ -1,3 +1,4 @@
+import AudioToolbox
 import SwiftUI
 import UIKit
 
@@ -17,7 +18,7 @@ struct OnboardingView: View {
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
             description: "Booting up companion protocol. Establishing neural link with local environment.",
-            imageName: "SpriteCreature",
+            imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false
         ),
@@ -129,7 +130,10 @@ struct OnboardingNavigationButton: View {
     @State private var isPulsing = false
 
     var body: some View {
-        Button(action: action) {
+        Button(action: {
+            AudioServicesPlaySystemSound(1104)
+            action()
+        }) {
             HStack {
                 Text(isLastPage ? "BEGIN MISSION" : "NEXT")
                     .fontWeight(.bold)
