@@ -120,7 +120,44 @@ struct TactileButtonStyle: ButtonStyle {
                 }
             )
             .offset(y: isPressed ? depth : 0)  // Move down when pressed
-            .animation(.spring(response: 0.1, dampingFraction: 0.6), value: isPressed)
+        }
+        .buttonStyle(TactileButtonStyle(isPressed: $isPressed))
+        .accessibilityHint(accessibilityHint ?? "")
+        .onAppear {
+            #if canImport(UIKit)
+            Self.feedbackGenerator.prepare()
+            #endif
+        }
+    }
+
+    private func triggerHapticsAndSound() {
+        // Haptics
+        #if canImport(UIKit)
+            Self.feedbackGenerator.impactOccurred()
+            // Keep it prepared for rapid repetitive taps
+            Self.feedbackGenerator.prepare()
+        #elseif canImport(AppKit)
+            NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .default)
+        #endif
+
+        // Sound: System click (Sound ID 1104 is standard UI click)
+        DispatchQueue.global(qos: .userInitiated).async {
+            AudioServicesPlaySystemSound(1104)
+        }
+    }
+}
+
+// Custom ButtonStyle to track press state accurately
+struct TactileButtonStyle: ButtonStyle {
+    @Binding var isPressed: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .onChange(of: configuration.isPressed) { newValue in
+                withAnimation(.spring(response: 0.1, dampingFraction: 0.6)) {
+                    isPressed = newValue
+                }
+            }
     }
 }
 
