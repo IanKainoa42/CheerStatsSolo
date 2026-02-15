@@ -1,3 +1,4 @@
+import AudioToolbox
 import SwiftUI
 import UIKit
 
@@ -130,7 +131,10 @@ struct OnboardingNavigationButton: View {
     @State private var isPulsing = false
 
     var body: some View {
-        Button(action: action) {
+        Button(action: {
+            AudioServicesPlaySystemSound(1104)
+            action()
+        }) {
             HStack {
                 Text(isLastPage ? "BEGIN MISSION" : "NEXT")
                     .fontWeight(.bold)
