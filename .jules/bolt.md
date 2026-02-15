@@ -28,10 +28,6 @@
 **Learning:** Using `df.apply(lambda x: ...)` for numerical binning is slow (O(N)). `pd.cut` provides a vectorized O(1) (conceptually, optimized C) alternative that is significantly faster (~12x). However, `pd.cut` preserves `NaN` (returns `NaN`), whereas a simple lambda like `x >= 5` returns `False` for `NaN`, which might default to an "else" category (e.g., "Intermediate").
 **Action:** Replace numerical conditional binning with `pd.cut`. Be mindful of `NaN` handling behavior differences: `pd.cut` is often more correct (propagating missing data) but verify that downstream consumers don't rely on implicit "else" fallback for `NaN`.
 
-## 2026-02-27 - Vectorized String Ops vs Apply
-**Learning:** For simple Python string functions (e.g., `strip().startswith()`) on Object/String columns in Pandas, `df.apply()` is often faster than vectorized `.str` accessors because `.str` methods create intermediate Series objects for each step (allocating memory), whereas `apply` iterates efficiently in Python without intermediate allocations.
-**Action:** Benchmark simple string operations. If chaining multiple `.str` methods, consider `apply` or list comprehension if memory allocation overhead outweighs iteration cost.
-
-## 2026-02-27 - Bulk Insert vs Iterrows
-**Learning:** `Loader.load_data` was using `iterrows` to resolve Foreign Keys and check for existing records one-by-one, which is O(N) DB queries. Refactoring to fetch existing records in bulk, map IDs in memory using Pandas `merge`, and perform `bulk_insert_mappings` resulted in massive performance gains (O(1) DB roundtrips).
-**Action:** Avoid `iterrows` for DB loading. Use "Fetch All -> Map in Memory -> Bulk Insert" pattern. When using `bulk_insert_mappings`, remember to manually generate UUIDs if relying on Python-side defaults, as ORM defaults are bypassed.
+## 2026-02-04 - Vectorized String Ops and Object Columns
+**Learning:** Pandas 3.0.0+ is strict about using `.str` accessor on `object` columns that contain only non-string data (e.g. pure integers), raising `AttributeError`. Previous versions or mixed-type columns would return `NaN` or allow it.
+**Action:** When vectorizing string operations on `object` columns that might rarely contain pure non-strings, wrap the vectorized block in `try-except AttributeError` to fallback to `apply()`, or explicitly pre-check/filter types.

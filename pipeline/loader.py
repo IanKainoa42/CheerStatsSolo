@@ -2,10 +2,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, func, and_
 from pipeline.models import Skill, Attempt, DailyAggregate, IngestionAudit
 import logging
-import pandas as pd
 import uuid
 from datetime import datetime, timedelta, timezone
 from pipeline.security import redact_text, sanitize_csv_injection
+import pandas as pd
 
 logger = logging.getLogger(__name__)
 
@@ -20,35 +20,57 @@ class Loader:
 
         session = self.Session()
         try:
-            # 1. Vectorized Skill Resolution
-            # Identify Unique Skills in DataFrame
-            unique_skills_df = df[['name', 'category', 'difficulty', 'level']].drop_duplicates(subset=['name', 'category'])
+            # 1. Bulk Resolve Skills
+            unique_names = df['name'].unique().tolist()
+            unique_categories = df['category'].unique().tolist()
 
-            unique_names = unique_skills_df['name'].unique().tolist()
-            unique_categories = unique_skills_df['category'].unique().tolist()
-
-            # Fetch potentially matching existing skills
+            # Fetch existing skills
             stmt = select(Skill).where(and_(
                 Skill.name.in_(unique_names),
                 Skill.category.in_(unique_categories)
             ))
             existing_skills = session.execute(stmt).scalars().all()
+            # Map (name, category) -> skill_id
+            skill_map = {(s.name, s.category): s.id for s in existing_skills}
 
-            # Create DataFrame for existing skills
-            existing_skills_data = [{'name': s.name, 'category': s.category, 'skill_id': s.id} for s in existing_skills]
-            existing_skills_df = pd.DataFrame(existing_skills_data)
+            # 1. Resolve Skills and Prepare Attempt Data
 
-            if existing_skills_df.empty:
-                existing_skills_df = pd.DataFrame(columns=['name', 'category', 'skill_id'])
+            # Identify new skills
+            new_skills = []
 
-            # Identify Missing Skills
-            merged_skills = pd.merge(unique_skills_df, existing_skills_df, on=['name', 'category'], how='left')
-            missing_skills_df = merged_skills[merged_skills['skill_id'].isna()].copy()
+            # Get unique skills from dataframe, dropping duplicates by name/category
+            unique_skills_df = df.drop_duplicates(subset=['name', 'category'])
 
-            # Insert Missing Skills
-            if not missing_skills_df.empty:
-                # Generate IDs
-                missing_skills_df['id'] = [str(uuid.uuid4()) for _ in range(len(missing_skills_df))]
+            for row in unique_skills_df.itertuples(index=False):
+                skill_key = (row.name, row.category)
+                if skill_key not in skill_map:
+                    skill = Skill(
+                        name=row.name,
+                        category=row.category,
+                        difficulty=getattr(row, 'difficulty', None),
+                        level=getattr(row, 'level', None)
+                    )
+                    new_skills.append(skill)
+                    skill_map[skill_key] = skill
+
+            if new_skills:
+                session.add_all(new_skills)
+                session.flush() # Bulk flush to assign IDs
+
+            attempts_to_check = []
+
+            for row in df.itertuples(index=False):
+                skill_key = (row.name, row.category)
+                skill = skill_map[skill_key]
+
+                attempts_to_check.append({
+                    'user_id': row.user_id,
+                    'skill_id': skill.id,
+                    'timestamp': row.timestamp,
+                    'outcome': row.outcome,
+                    'score': row.score,
+                    'notes': row.notes
+                })
 
                 # Prepare for insert
                 skills_to_insert = missing_skills_df[['id', 'name', 'category', 'difficulty', 'level']].to_dict('records')
@@ -72,41 +94,36 @@ class Loader:
             min_ts = df_with_ids['timestamp'].min()
             max_ts = df_with_ids['timestamp'].max()
 
+            # Fetch potential matches based on user and time range
             stmt = select(Attempt.user_id, Attempt.skill_id, Attempt.timestamp).where(and_(
                 Attempt.user_id.in_(user_ids),
                 Attempt.timestamp >= min_ts,
                 Attempt.timestamp <= max_ts
             ))
-
             existing_results = session.execute(stmt).all()
+            existing_keys = set((r.user_id, r.skill_id, r.timestamp) for r in existing_results)
 
-            # Create DataFrame for existing attempts
-            existing_attempts_data = [{'user_id': r.user_id, 'skill_id': r.skill_id, 'timestamp': r.timestamp} for r in existing_results]
-            existing_attempts_df = pd.DataFrame(existing_attempts_data)
+            # 3. Filter and Insert New Attempts
+            new_attempts = []
+            current_batch_keys = set()
 
-            if existing_attempts_df.empty:
-                existing_attempts_df = pd.DataFrame(columns=['user_id', 'skill_id', 'timestamp'])
-            else:
-                # Ensure timestamp is compatible for merge
-                existing_attempts_df['timestamp'] = pd.to_datetime(existing_attempts_df['timestamp'], utc=True)
+            for attempt_data in attempts_to_check:
+                key = (attempt_data['user_id'], attempt_data['skill_id'], attempt_data['timestamp'])
 
-            # Deduplicate intra-batch attempts
-            df_deduped = df_with_ids.drop_duplicates(subset=['user_id', 'skill_id', 'timestamp'])
+                if key not in existing_keys and key not in current_batch_keys:
+                    new_attempts.append(Attempt(
+                        skill_id=attempt_data['skill_id'],
+                        user_id=attempt_data['user_id'],
+                        timestamp=attempt_data['timestamp'],
+                        outcome=attempt_data['outcome'],
+                        score=attempt_data['score'],
+                        notes=attempt_data['notes']
+                    ))
+                    current_batch_keys.add(key)
 
-            # 3. Filter New Attempts using Anti-Join
-            merged_attempts = pd.merge(df_deduped, existing_attempts_df, on=['user_id', 'skill_id', 'timestamp'], how='left', indicator=True)
-            new_attempts_df = merged_attempts[merged_attempts['_merge'] == 'left_only'].copy()
-
-            if not new_attempts_df.empty:
-                # Generate IDs
-                new_attempts_df['id'] = [str(uuid.uuid4()) for _ in range(len(new_attempts_df))]
-
-                # Prepare for insert
-                cols_to_insert = ['id', 'skill_id', 'user_id', 'timestamp', 'outcome', 'score', 'notes']
-                attempts_data = new_attempts_df[cols_to_insert].to_dict('records')
-
-                session.bulk_insert_mappings(Attempt, attempts_data)
-                logger.info(f"Inserted {len(attempts_data)} new attempts.")
+            if new_attempts_data:
+                session.bulk_insert_mappings(Attempt, new_attempts_data)
+                logger.info(f"Inserted {len(new_attempts_data)} new attempts.")
             else:
                 logger.info("No new attempts to insert.")
 
