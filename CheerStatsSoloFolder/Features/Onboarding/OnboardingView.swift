@@ -17,7 +17,7 @@ struct OnboardingView: View {
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
             description: "Booting up companion protocol. Establishing neural link with local environment.",
-            imageName: "SpriteCreature",
+            imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false
         ),
@@ -40,7 +40,8 @@ struct OnboardingView: View {
             description: "Use **D-Pad** to roam. Press **'A'** (LOG) or **Tap Companion** to track. **'B'** (STATS) reveals performance data.",
             imageName: "gamecontroller.fill",
             color: .purple,
-            isSystemImage: true
+            isSystemImage: true,
+            showControls: true
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
@@ -195,6 +196,7 @@ struct OnboardingPageData {
     let imageName: String
     let color: Color
     var isSystemImage: Bool = true
+    var showControls: Bool = false
 }
 
 struct OnboardingPageView: View {
@@ -219,23 +221,37 @@ struct OnboardingPageView: View {
                     .stroke(page.color.opacity(0.5), lineWidth: 2)
                     .frame(width: 200, height: 200)
 
-                // Image
-                if page.isSystemImage {
-                    Image(systemName: page.imageName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 90, height: 90)
-                        .foregroundColor(page.color)
-                        .shadow(color: page.color.opacity(0.8), radius: 10)
-                        .scaleEffect(isAnimating ? 1.1 : 1.0)
+                if page.showControls {
+                    GameBoyControlsView(
+                        onDPadPress: { _ in },
+                        onAPress: {},
+                        onBPress: {},
+                        aButtonDesc: "Log Attempt",
+                        bButtonDesc: "Stats",
+                        aButtonLabel: "LOG",
+                        bButtonLabel: "STATS"
+                    )
+                    .scaleEffect(0.7)
+                    .disabled(true)
                 } else {
-                    Image(page.imageName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 120, height: 120)
-                        .shadow(color: page.color.opacity(0.5), radius: 10)
-                        .scaleEffect(isAnimating ? 1.05 : 1.0)
-                        .offset(y: isAnimating ? -10 : 0)
+                    // Image
+                    if page.isSystemImage {
+                        Image(systemName: page.imageName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 90, height: 90)
+                            .foregroundColor(page.color)
+                            .shadow(color: page.color.opacity(0.8), radius: 10)
+                            .scaleEffect(isAnimating ? 1.1 : 1.0)
+                    } else {
+                        Image(page.imageName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 120, height: 120)
+                            .shadow(color: page.color.opacity(0.5), radius: 10)
+                            .scaleEffect(isAnimating ? 1.05 : 1.0)
+                            .offset(y: isAnimating ? -10 : 0)
+                    }
                 }
             }
             .accessibilityHidden(true)

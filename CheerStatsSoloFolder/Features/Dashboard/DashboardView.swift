@@ -25,7 +25,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 20) {
                 if topStreakSkills.isEmpty && recentAttempts.isEmpty {
                         VStack(spacing: 20) {
-                            Image("SpriteCreature")
+                            Image("creature_stage0_neutral")
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 80, height: 80)
