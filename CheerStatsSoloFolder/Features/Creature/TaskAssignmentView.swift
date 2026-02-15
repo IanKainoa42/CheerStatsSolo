@@ -7,6 +7,7 @@ struct TaskAssignmentView: View {
     @AppStorage("assignedTaskName") private var assignedTaskName: String = ""
     @State private var taskInput: String = ""
     @State private var showError: Bool = false
+    @State private var isPressed: Bool = false
     @FocusState private var isTextFieldFocused: Bool
 
     // Optimize haptic latency
@@ -126,17 +127,31 @@ struct TaskAssignmentView: View {
                 Spacer()
 
                 // Begin button
-                Button(action: assignTask) {
+                Button(action: {
+                    if isValid {
+                        AudioServicesPlaySystemSound(1104)
+                    }
+                    assignTask()
+                }) {
                     HStack {
                         Image(systemName: "arrow.right.circle.fill")
                         Text("BEGIN SEQUENCE")
                     }
                     .font(.system(.headline, design: .monospaced))
                     .foregroundColor(.white)
+                    .opacity(isValid ? 1.0 : 0.6)
+                    .grayscale(isValid ? 0.0 : 1.0)
                     .frame(maxWidth: .infinity)
                     .padding()
                     .background(
                         ZStack {
+                            // Base Layer
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(Color(white: 0.15))
+                                .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
+                                .offset(y: isPressed ? 0 : 6)
+
+                            // Face Layer
                             RoundedRectangle(cornerRadius: 12)
                                 .fill(
                                     LinearGradient(
@@ -147,12 +162,16 @@ struct TaskAssignmentView: View {
                                         endPoint: .bottomTrailing
                                     )
                                 )
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(Color.white.opacity(0.2), lineWidth: 1)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .stroke(Color.white.opacity(0.2), lineWidth: 1)
+                                )
                         }
                     )
+                    .offset(y: isPressed ? 6 : 0)
                     .shadow(color: !isValid ? .clear : .green.opacity(0.4), radius: 8, x: 0, y: 4)
                 }
+                .buttonStyle(TaskButtonStyle(isPressed: $isPressed))
                 .disabled(!isValid)
                 .accessibilityHint(!isValid ? "Enter a task name to enable this button" : "Starts tracking your new skill")
                 .padding(.horizontal, 30)
@@ -187,6 +206,19 @@ struct TaskAssignmentView: View {
         AudioServicesPlaySystemSound(1104)
 
         onComplete()
+    }
+}
+
+struct TaskButtonStyle: ButtonStyle {
+    @Binding var isPressed: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .onChange(of: configuration.isPressed) { newValue in
+                withAnimation(.spring(response: 0.1, dampingFraction: 0.6)) {
+                    isPressed = newValue
+                }
+            }
     }
 }
 
