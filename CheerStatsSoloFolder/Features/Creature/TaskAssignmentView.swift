@@ -1,3 +1,4 @@
+import AudioToolbox
 import SwiftUI
 import UIKit
 
@@ -20,6 +21,7 @@ struct TaskAssignmentView: View {
     var body: some View {
         ZStack {
             // Retro/Space Background
+            // OPTIMIZATION: Rasterize static background into a single Metal texture
             ZStack {
                 LinearGradient(
                     colors: [
@@ -31,11 +33,10 @@ struct TaskAssignmentView: View {
                     endPoint: .bottom
                 )
 
-                // Starfield Effect
                 StarfieldView()
             }
-            .drawingGroup()
             .ignoresSafeArea()
+            .drawingGroup()
 
             VStack(spacing: 30) {
                 Spacer()
@@ -70,7 +71,7 @@ struct TaskAssignmentView: View {
 
                 // Task input
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("MISSION OBJECTIVE:")
+                    Text("PRIMARY DIRECTIVE:")
                         .font(.system(.headline, design: .monospaced))
                         .foregroundColor(.white.opacity(0.9))
 
@@ -183,6 +184,7 @@ struct TaskAssignmentView: View {
 
         // Haptic feedback
         Self.feedbackGenerator.notificationOccurred(.success)
+        AudioServicesPlaySystemSound(1104)
 
         onComplete()
     }
