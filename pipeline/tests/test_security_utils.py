@@ -77,7 +77,9 @@ class TestSecurityUtils:
         redacted = redact_text(text)
         assert '"password": "***REDACTED***"' in redacted
         assert "MySecretPassword" not in redacted
-        assert '"user": "admin"' in redacted
+        # user field should also be redacted now
+        assert '"user": "***REDACTED***"' in redacted
+        assert '"user": "admin"' not in redacted
 
         # Python dict style (single quotes)
         text2 = "{'token': 'abc-123', 'id': 5}"

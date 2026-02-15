@@ -1,3 +1,4 @@
+import AudioToolbox
 import SwiftUI
 import UIKit
 
@@ -20,20 +21,22 @@ struct TaskAssignmentView: View {
     var body: some View {
         ZStack {
             // Retro/Space Background
-            LinearGradient(
-                colors: [
-                    Color(red: 0.05, green: 0.1, blue: 0.15),
-                    Color(red: 0.1, green: 0.15, blue: 0.2),
-                    Color(red: 0.05, green: 0.08, blue: 0.12),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // OPTIMIZATION: Rasterize static background into a single Metal texture
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.05, green: 0.1, blue: 0.15),
+                        Color(red: 0.1, green: 0.15, blue: 0.2),
+                        Color(red: 0.05, green: 0.08, blue: 0.12),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
 
-            // Starfield Effect
-            StarfieldView()
-                .ignoresSafeArea()
+                StarfieldView()
+            }
+            .ignoresSafeArea()
+            .drawingGroup()
 
             VStack(spacing: 30) {
                 Spacer()
@@ -45,7 +48,7 @@ struct TaskAssignmentView: View {
                         .frame(width: 180, height: 180)
                         .blur(radius: 20)
 
-                    Image("SpriteCreature")
+                    Image("creature_stage0_neutral")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 120, height: 120)
@@ -68,7 +71,7 @@ struct TaskAssignmentView: View {
 
                 // Task input
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("MISSION OBJECTIVE:")
+                    Text("PRIMARY DIRECTIVE:")
                         .font(.system(.headline, design: .monospaced))
                         .foregroundColor(.white.opacity(0.9))
 
@@ -181,6 +184,7 @@ struct TaskAssignmentView: View {
 
         // Haptic feedback
         Self.feedbackGenerator.notificationOccurred(.success)
+        AudioServicesPlaySystemSound(1104)
 
         onComplete()
     }
