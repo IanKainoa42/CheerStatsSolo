@@ -58,8 +58,23 @@ class Transformer:
         # Get all object columns (strings)
         object_cols = df.select_dtypes(include=['object']).columns
 
+        # OPTIMIZATION: Vectorized CSV injection sanitization
+        # Iterating with .apply() is O(N) per column. Vectorized .str ops are significantly faster.
+        # We catch AttributeError for edge cases where an object column might contain only non-strings (e.g. pure integers).
+        dangerous_starts = ('=', '+', '-', '@')
+
         for col in object_cols:
-             df[col] = df[col].apply(sanitize_csv_injection)
+            try:
+                # na=False handles NaNs gracefully (returns False)
+                mask = df[col].str.strip().str.startswith(dangerous_starts, na=False)
+
+                if mask.any():
+                    # Prepend ' to matching rows
+                    df.loc[mask, col] = "'" + df.loc[mask, col].astype(str)
+            except AttributeError:
+                # Fallback for columns that are object type but contain non-strings (e.g. pure int)
+                # This happens if .str accessor is used on column with NO strings (inferred as int/float content despite object dtype)
+                df[col] = df[col].apply(sanitize_csv_injection)
 
         # 4. Calculate score based on outcome
         # If 'outcome' was malicious (e.g. "+1"), it is now "'+1", which won't match mapping keys.
