@@ -213,14 +213,14 @@ struct OnboardingPageView: View {
         VStack(spacing: 30) {
             Spacer()
 
-            // Icon with glowing circle background
-            ZStack {
-                // Glow
-                Circle()
-                    .fill(page.color.opacity(0.2)) // Increased opacity for dark mode
-                    .frame(width: 200, height: 200)
-                    .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
-                    .scaleEffect(isAnimating ? 1.05 : 1.0) // Gentle pulse
+            if page.showControls {
+                // Game Boy Controls Preview
+                ZStack {
+                    // Subtle Glow
+                    Circle()
+                        .fill(page.color.opacity(0.1))
+                        .frame(width: 250, height: 250)
+                        .blur(radius: 20)
 
                 // Ring
                 Circle()
@@ -259,9 +259,45 @@ struct OnboardingPageView: View {
                             .offset(y: isAnimating ? -10 : 0)
                     }
                 }
+                .padding(.bottom, 20)
+                .accessibilityHidden(true) // Controls are visual only here
+            } else {
+                // Icon with glowing circle background
+                ZStack {
+                    // Glow
+                    Circle()
+                        .fill(page.color.opacity(0.2)) // Increased opacity for dark mode
+                        .frame(width: 200, height: 200)
+                        .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
+                        .scaleEffect(isAnimating ? 1.05 : 1.0) // Gentle pulse
+
+                    // Ring
+                    Circle()
+                        .stroke(page.color.opacity(0.5), lineWidth: 2)
+                        .frame(width: 200, height: 200)
+
+                    // Image
+                    if page.isSystemImage {
+                        Image(systemName: page.imageName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 90, height: 90)
+                            .foregroundColor(page.color)
+                            .shadow(color: page.color.opacity(0.8), radius: 10)
+                            .scaleEffect(isAnimating ? 1.1 : 1.0)
+                    } else {
+                        Image(page.imageName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 120, height: 120)
+                            .shadow(color: page.color.opacity(0.5), radius: 10)
+                            .scaleEffect(isAnimating ? 1.05 : 1.0)
+                            .offset(y: isAnimating ? -10 : 0)
+                    }
+                }
+                .accessibilityHidden(true)
+                .padding(.bottom, 20)
             }
-            .accessibilityHidden(true)
-            .padding(.bottom, 20)
 
             // Title
             Text(page.title)
