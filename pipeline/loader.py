@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, func, and_
 from pipeline.models import Skill, Attempt, DailyAggregate, IngestionAudit
 import logging
+import uuid
 from datetime import datetime, timedelta, timezone
 from pipeline.security import redact_text, sanitize_csv_injection
 import pandas as pd
@@ -19,7 +20,7 @@ class Loader:
 
         session = self.Session()
         try:
-            # Pre-fetch skills to avoid N+1 queries
+            # 1. Bulk Resolve Skills
             unique_names = df['name'].unique().tolist()
             unique_categories = df['category'].unique().tolist()
 
@@ -29,7 +30,8 @@ class Loader:
                 Skill.category.in_(unique_categories)
             ))
             existing_skills = session.execute(stmt).scalars().all()
-            skill_map = {(s.name, s.category): s for s in existing_skills}
+            # Map (name, category) -> skill_id
+            skill_map = {(s.name, s.category): s.id for s in existing_skills}
 
             # 1. Resolve Skills and Prepare Attempt Data
 
@@ -84,9 +86,7 @@ class Loader:
                 Attempt.timestamp >= min_ts,
                 Attempt.timestamp <= max_ts
             ))
-
             existing_results = session.execute(stmt).all()
-            # Create a set of existing keys for fast lookup
             existing_keys = set((r.user_id, r.skill_id, r.timestamp) for r in existing_results)
 
             # 3. Filter and Insert New Attempts
@@ -107,9 +107,9 @@ class Loader:
                     ))
                     current_batch_keys.add(key)
 
-            if new_attempts:
-                session.bulk_save_objects(new_attempts)
-                logger.info(f"Inserted {len(new_attempts)} new attempts.")
+            if new_attempts_data:
+                session.bulk_insert_mappings(Attempt, new_attempts_data)
+                logger.info(f"Inserted {len(new_attempts_data)} new attempts.")
             else:
                 logger.info("No new attempts to insert.")
 
