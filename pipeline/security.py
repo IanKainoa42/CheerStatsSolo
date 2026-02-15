@@ -87,7 +87,8 @@ def redact_text(text):
     # Updated to handle optional whitespace around equals sign: key = value
     # Added client_secret, auth_token, api_secret, private_key, session_id, sid
     # Added ';' as delimiter for cookie support
-    pattern_high = r'((?:[?&;\s]|^)' + sensitive_keys_pattern + r'\s*=\s*)([^&;\s]+)'
+    # Added user_id, user to prevent PII leaks
+    pattern_high = r'((?:[?&;\s]|^)(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key|session_id|sid|user_id|user)\s*=\s*)([^&;\s]+)'
     text = re.sub(pattern_high, r'\1***REDACTED***', text, flags=re.IGNORECASE)
 
     # 3. Generic 'key' - strict URL param matching (?key= or &key= or start of string)
@@ -99,7 +100,9 @@ def redact_text(text):
     # Updated to handle escaped quotes correctly to prevent redaction bypass and log corruption.
     # Matches: "password": "...", 'token': '...'
 
-    # List of sensitive keys - reused from sensitive_keys_pattern
+    # List of sensitive keys
+    # Added user_id, user to prevent PII leaks
+    keys_pattern = r'(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key|session_id|sid|user_id|user)'
 
     # Regex Explanation:
     # Group 1: Key part including quotes and colon (e.g., "password": )

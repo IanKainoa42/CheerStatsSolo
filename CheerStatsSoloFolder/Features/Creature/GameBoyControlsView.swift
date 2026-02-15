@@ -191,7 +191,9 @@ struct DPadArrowButton: View {
 
     private func triggerHaptic() {
         Self.feedbackGenerator.impactOccurred()
-        AudioServicesPlaySystemSound(1104)
+        DispatchQueue.global(qos: .userInitiated).async {
+            AudioServicesPlaySystemSound(1104)
+        }
         Self.feedbackGenerator.prepare()
     }
 }
@@ -236,7 +238,9 @@ struct GameBoyButton: View {
 
     private func triggerHaptic() {
         Self.feedbackGenerator.impactOccurred()
-        AudioServicesPlaySystemSound(1104)
+        DispatchQueue.global(qos: .userInitiated).async {
+            AudioServicesPlaySystemSound(1104)
+        }
         Self.feedbackGenerator.prepare()
     }
 }

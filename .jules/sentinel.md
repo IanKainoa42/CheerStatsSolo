@@ -38,7 +38,7 @@
 **Learning:** Normalization steps in data pipelines must act as a strict firewall. Merely renaming expected fields is insufficient; unexpected fields must be explicitly dropped.
 **Prevention:** Implement strict schema validation (allow-listing) at the earliest possible stage of the pipeline (normalization). Use `df = df[df.columns.intersection(ALLOWED_COLUMNS)]` to enforce this in Pandas.
 
-## 2025-05-31 - [Partial Key Redaction Bypass]
-**Vulnerability:** The `redact_text` utility relied on exact matches for sensitive keys (e.g., `password`), failing to redact variations like `user_password`, `db_secret`, or `access_token_v2`.
-**Learning:** Hardcoded lists of sensitive keys are insufficient as naming conventions often attach prefixes or suffixes (e.g., snake_case, versioning). Redaction logic must anticipate these patterns.
-**Prevention:** Use flexible regex patterns that match core sensitive terms (`password`, `secret`, `token`) combined with permissive prefix/suffix matching (e.g., `[a-zA-Z0-9_-]*password[a-zA-Z0-9_-]*`) to catch variations while minimizing false positives.
+## 2025-05-31 - [PII Leakage in Logs via Missing Redaction Keys]
+**Vulnerability:** The logging redaction utility `redact_text` did not include `user` or `user_id` in its sensitive key list. While `sanitize_pii` handled structured data, unstructured logs (like error messages or raw input dumps) leaked user identifiers.
+**Learning:** Redaction utilities must align with PII definitions across the entire application. If a field is redacted in the database/structured view, it must also be redacted in unstructured logs.
+**Prevention:** Maintain a centralized definition of "Sensitive Keys" that is shared between structured (PII sanitization) and unstructured (log redaction) utilities to ensure consistency.
