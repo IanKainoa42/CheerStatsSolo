@@ -55,21 +55,23 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            // Retro/Space Background
-            LinearGradient(
-                colors: [
-                    Color(red: 0.05, green: 0.1, blue: 0.15),
-                    Color(red: 0.1, green: 0.15, blue: 0.2),
-                    Color(red: 0.05, green: 0.08, blue: 0.12),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Retro/Space Background with Starfield
+            // OPTIMIZATION: Rasterize static background into a single Metal texture
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.05, green: 0.1, blue: 0.15),
+                        Color(red: 0.1, green: 0.15, blue: 0.2),
+                        Color(red: 0.05, green: 0.08, blue: 0.12),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
 
-            // Starfield Effect
-            StarfieldView()
-                .ignoresSafeArea()
+                StarfieldView()
+            }
+            .ignoresSafeArea()
+            .drawingGroup()
 
             VStack {
                 // Pages
