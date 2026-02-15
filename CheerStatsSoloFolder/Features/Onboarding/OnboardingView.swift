@@ -46,7 +46,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final step. Define your **Primary Directive**. One task. One focus. Infinite potential. Begin sequence.",
+            description: "Final step. **Assign your Mission**. One task. One focus. Infinite potential. Begin sequence.",
             imageName: "target",
             color: .red,
             isSystemImage: true
