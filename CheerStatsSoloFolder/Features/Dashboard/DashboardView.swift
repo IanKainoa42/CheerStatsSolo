@@ -22,6 +22,8 @@ struct DashboardView: View {
     }())
     private var recentAttempts: FetchedResults<Attempt>
     
+    var onLogStart: (() -> Void)? = nil
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
