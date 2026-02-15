@@ -70,11 +70,25 @@ def redact_text(text):
     uri_pattern = r'([a-zA-Z][a-zA-Z0-9+\-.]*://[^:@\s]*:)((?:(?!://)[^\s])*)(@)'
     text = re.sub(uri_pattern, r'\1***REDACTED***\3', text)
 
+    # Expanded pattern to match:
+    # 1. Any key containing password, secret, token (e.g. user_password, api_secret, auth_token)
+    #    Allows prefix and suffix with alphanumeric, underscore, hyphen.
+    #    (Note: might redact words like 'secretary' or 'tokenism', considered acceptable collateral)
+    # 2. Specific keys: api_key, private_key, access_key, auth_key (with optional separator), and prefixes
+    # 3. session_id, sid (strict or suffix match)
+
+    p_broad = r'[a-zA-Z0-9_-]*(?:password|secret|token)[a-zA-Z0-9_-]*'
+    p_key = r'[a-zA-Z0-9_-]*(?:api|private|access|auth)[_-]key'
+    p_sid = r'[a-zA-Z0-9_-]*_sid|sid|session[_-]?id'
+
+    sensitive_keys_pattern = f'(?:{p_broad}|{p_key}|{p_sid})'
+
     # 2. High confidence keys (token, secret, password) - loose matching
     # Updated to handle optional whitespace around equals sign: key = value
     # Added client_secret, auth_token, api_secret, private_key, session_id, sid
     # Added ';' as delimiter for cookie support
-    pattern_high = r'((?:[?&;\s]|^)(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key|session_id|sid)\s*=\s*)([^&;\s]+)'
+    # Added user_id, user to prevent PII leaks
+    pattern_high = r'((?:[?&;\s]|^)(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key|session_id|sid|user_id|user)\s*=\s*)([^&;\s]+)'
     text = re.sub(pattern_high, r'\1***REDACTED***', text, flags=re.IGNORECASE)
 
     # 3. Generic 'key' - strict URL param matching (?key= or &key= or start of string)
@@ -87,7 +101,8 @@ def redact_text(text):
     # Matches: "password": "...", 'token': '...'
 
     # List of sensitive keys
-    keys_pattern = r'(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key|session_id|sid)'
+    # Added user_id, user to prevent PII leaks
+    keys_pattern = r'(?:api_key|token|secret|password|access_token|client_secret|auth_token|api_secret|private_key|session_id|sid|user_id|user)'
 
     # Regex Explanation:
     # Group 1: Key part including quotes and colon (e.g., "password": )
@@ -100,7 +115,7 @@ def redact_text(text):
     #     Group 5: Content (non-greedy, matches any char that is NOT ' or is an escaped char)
 
     # Extended to match unquoted numeric/boolean/null values
-    pattern_json = r'((?:["\'])' + keys_pattern + r'(?:["\'])\s*:\s*)(?:(")((?:[^"\\]|\\.)*?)"|(\')((?:[^\'\\]|\\.)*?)\'|((?:true|false|null|[0-9.eE+-]+)))'
+    pattern_json = r'((?:["\'])' + sensitive_keys_pattern + r'(?:["\'])\s*:\s*)(?:(")((?:[^"\\]|\\.)*?)"|(\')((?:[^\'\\]|\\.)*?)\'|((?:true|false|null|[0-9.eE+-]+)))'
 
     def redact_json_callback(match):
         prefix = match.group(1)

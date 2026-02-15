@@ -49,34 +49,37 @@ struct DataMigrator {
                     return
                 }
                 
-                let calendar = Calendar.current
-                let today = calendar.startOfDay(for: Date())
-                let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? Date()
+                // Prepare dictionaries for O(1) lookups
+                var totalAttemptsMap: [NSManagedObjectID: Int] = [:]
+                var totalHitsMap: [NSManagedObjectID: Int] = [:]
+                var todayAttemptsMap: [NSManagedObjectID: Int] = [:]
 
-                // Iterate once through all skills
+                if needsSkillCounters {
+                    // Fetch total attempts grouped by skill
+                    totalAttemptsMap = self.fetchCountsGroupedBySkill(predicate: nil)
+
+                    // Fetch total hits grouped by skill
+                    totalHitsMap = self.fetchCountsGroupedBySkill(predicate: NSPredicate(format: "outcome == %@", "Hit"))
+                }
+
+                if needsTodayAttempts {
+                    let calendar = Calendar.current
+                    let today = calendar.startOfDay(for: Date())
+                    let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? Date()
+                    let predicate = NSPredicate(format: "date >= %@ AND date < %@", today as NSDate, tomorrow as NSDate)
+
+                    todayAttemptsMap = self.fetchCountsGroupedBySkill(predicate: predicate)
+                }
+
+                // Iterate once through all skills and update from maps
                 for skill in skills {
-                    // Migration 1: Skill Counters (Total Attempts, Total Hits)
                     if needsSkillCounters {
-                        // Use count queries to avoid loading all Attempt objects into memory
-                        let attemptsRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
-                        attemptsRequest.predicate = NSPredicate(format: "skill == %@", skill)
-                        let totalAttempts = try context.count(for: attemptsRequest)
-
-                        let hitsRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
-                        hitsRequest.predicate = NSPredicate(format: "skill == %@ AND outcome == %@", skill, "Hit")
-                        let totalHits = try context.count(for: hitsRequest)
-
-                        skill.totalAttempts = Int32(totalAttempts)
-                        skill.totalHits = Int32(totalHits)
+                        skill.totalAttempts = Int32(totalAttemptsMap[skill.objectID] ?? 0)
+                        skill.totalHits = Int32(totalHitsMap[skill.objectID] ?? 0)
                     }
                     
-                    // Migration 2: Today Attempts
                     if needsTodayAttempts {
-                        let todayRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
-                        todayRequest.predicate = NSPredicate(format: "skill == %@ AND date >= %@ AND date < %@", skill, today as NSDate, tomorrow as NSDate)
-                        let todayCount = try context.count(for: todayRequest)
-
-                        skill.todayAttempts = Int32(todayCount)
+                        skill.todayAttempts = Int32(todayAttemptsMap[skill.objectID] ?? 0)
                     }
                 }
                 
@@ -91,6 +94,39 @@ struct DataMigrator {
             } catch {
                 print("Failed to perform data migration. Error: \(error.localizedDescription)")
             }
+        }
+    }
+
+    /// Helper to fetch counts grouped by skill.
+    /// Returns a dictionary mapping Skill ObjectID -> Count
+    private func fetchCountsGroupedBySkill(predicate: NSPredicate?) -> [NSManagedObjectID: Int] {
+        let request = NSFetchRequest<NSFetchRequestResult>(entityName: "Attempt")
+        request.resultType = .dictionaryResultType
+        request.predicate = predicate
+
+        // Expression to count attempts
+        let countExp = NSExpressionDescription()
+        countExp.name = "count"
+        countExp.expression = NSExpression(forFunction: "count:", arguments: [NSExpression(forKeyPath: "skill")])
+        countExp.expressionResultType = .integer32AttributeType
+
+        request.propertiesToFetch = ["skill", countExp]
+        request.propertiesToGroupBy = ["skill"]
+
+        do {
+            let results = try context.fetch(request) as? [[String: Any]] ?? []
+            var map: [NSManagedObjectID: Int] = [:]
+
+            for result in results {
+                if let skillID = result["skill"] as? NSManagedObjectID,
+                   let count = result["count"] as? Int {
+                    map[skillID] = count
+                }
+            }
+            return map
+        } catch {
+            print("Error fetching grouped counts: \(error)")
+            return [:]
         }
     }
 

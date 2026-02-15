@@ -245,19 +245,22 @@ struct CreatureHabitatView: View {
     /// Calculate mood based on recent skill performance
     private static func calculateMood(for skill: Skill, context: NSManagedObjectContext) -> String {
         // Check recent attempts to determine mood
-        let fetchRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
+        let fetchRequest = NSFetchRequest<NSDictionary>(entityName: "Attempt")
+        fetchRequest.resultType = .dictionaryResultType
+        fetchRequest.propertiesToFetch = ["outcome"]
         fetchRequest.predicate = NSPredicate(format: "skill == %@", skill)
         fetchRequest.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
         fetchRequest.fetchLimit = 3
 
         do {
-            let recentAttempts = try context.fetch(fetchRequest)
-            if recentAttempts.isEmpty {
+            let results = try context.fetch(fetchRequest)
+            if results.isEmpty {
                 return "neutral"
             }
 
-            let hitCount = recentAttempts.filter { $0.outcome == "Hit" }.count
-            let total = recentAttempts.count
+            let outcomes = results.compactMap { $0["outcome"] as? String }
+            let hitCount = outcomes.filter { $0 == "Hit" }.count
+            let total = outcomes.count
 
             if hitCount == total {
                 return "happy"
@@ -322,6 +325,9 @@ struct LogAttemptSheet: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
 
+    // UI Responsiveness: Track saving state to prevent double taps and show feedback
+    @State private var isSaving: Bool = false
+
     // Performance: Reuse generator to reduce latency
     private static let notificationGenerator = UINotificationFeedbackGenerator()
 
@@ -365,6 +371,11 @@ struct LogAttemptSheet: View {
                     }
                 }
                 .padding(.horizontal)
+                .disabled(isSaving)
+                .opacity(isSaving ? 0.6 : 1.0)
+                .overlay(
+                    isSaving ? ProgressView().scaleEffect(1.5) : nil
+                )
 
                 Spacer()
             }
@@ -373,7 +384,9 @@ struct LogAttemptSheet: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
-                        dismiss()
+                        if !isSaving {
+                            dismiss()
+                        }
                     }
                 }
             }
@@ -384,6 +397,7 @@ struct LogAttemptSheet: View {
     }
 
     private func logOutcome(_ outcome: String) {
+        isSaving = true
         let currentTaskName = taskName
 
         // Use background task to prevent main thread blocking during save
@@ -430,6 +444,9 @@ struct LogAttemptSheet: View {
                 }
             } catch {
                 print("Error logging outcome: \(error)")
+                DispatchQueue.main.async {
+                    isSaving = false
+                }
             }
         }
     }

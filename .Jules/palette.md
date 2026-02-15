@@ -42,6 +42,6 @@
 **Learning:** Custom UI controls (like game buttons) often lack keyboard support, alienating users with external keyboards (iPad/Mac Catalyst).
 **Action:** Implement `.keyboardShortcut` support in custom button components, ensuring they map to logical keys (e.g., 'A' -> 'A', 'B' -> 'B') to mirror the physical or visual label.
 
-## 2024-05-28 - [Actionable Empty States]
-**Learning:** Static "No Data" screens that tell users to navigate elsewhere to start are high-friction dead ends.
-**Action:** Replace passive instructions (e.g., "Go to X to add Y") with direct action buttons (e.g., "Add Y") in the empty state itself to shortcut the navigation loop.
+## 2026-05-26 - [Sheet Transition Management]
+**Learning:** Dismissing a `.sheet` and immediately presenting another can cause UI glitches or failures in SwiftUI, frustrating navigation flows.
+**Action:** When transitioning between modal flows (e.g., Dashboard -> Log Sheet), implement a short delay (e.g., 0.5s) using `DispatchQueue.main.asyncAfter` to ensure the first sheet fully dismisses before presenting the next.
