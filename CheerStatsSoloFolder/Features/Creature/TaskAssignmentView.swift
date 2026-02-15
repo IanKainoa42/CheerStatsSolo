@@ -1,3 +1,4 @@
+import AudioToolbox
 import SwiftUI
 import UIKit
 
@@ -6,10 +7,11 @@ struct TaskAssignmentView: View {
     @AppStorage("assignedTaskName") private var assignedTaskName: String = ""
     @State private var taskInput: String = ""
     @State private var showError: Bool = false
+    @State private var isPressed: Bool = false
     @FocusState private var isTextFieldFocused: Bool
 
     // Optimize haptic latency
-    @State private var feedbackGenerator = UINotificationFeedbackGenerator()
+    private static let feedbackGenerator = UINotificationFeedbackGenerator()
 
     let onComplete: () -> Void
 
@@ -20,20 +22,22 @@ struct TaskAssignmentView: View {
     var body: some View {
         ZStack {
             // Retro/Space Background
-            LinearGradient(
-                colors: [
-                    Color(red: 0.05, green: 0.1, blue: 0.15),
-                    Color(red: 0.1, green: 0.15, blue: 0.2),
-                    Color(red: 0.05, green: 0.08, blue: 0.12),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // OPTIMIZATION: Rasterize static background into a single Metal texture
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.05, green: 0.1, blue: 0.15),
+                        Color(red: 0.1, green: 0.15, blue: 0.2),
+                        Color(red: 0.05, green: 0.08, blue: 0.12),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
 
-            // Starfield Effect
-            StarfieldView()
-                .ignoresSafeArea()
+                StarfieldView()
+            }
+            .ignoresSafeArea()
+            .drawingGroup()
 
             VStack(spacing: 30) {
                 Spacer()
@@ -45,7 +49,7 @@ struct TaskAssignmentView: View {
                         .frame(width: 180, height: 180)
                         .blur(radius: 20)
 
-                    Image("SpriteCreature")
+                    Image("creature_stage0_neutral")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 120, height: 120)
@@ -68,7 +72,7 @@ struct TaskAssignmentView: View {
 
                 // Task input
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("MISSION OBJECTIVE:")
+                    Text("PRIMARY DIRECTIVE:")
                         .font(.system(.headline, design: .monospaced))
                         .foregroundColor(.white.opacity(0.9))
 
@@ -92,7 +96,7 @@ struct TaskAssignmentView: View {
                         .onChange(of: taskInput) { newValue in
                             if newValue.count > 100 {
                                 taskInput = String(newValue.prefix(100))
-                                feedbackGenerator.notificationOccurred(.warning)
+                                Self.feedbackGenerator.notificationOccurred(.warning)
                             }
                         }
                         .onSubmit {
@@ -123,17 +127,31 @@ struct TaskAssignmentView: View {
                 Spacer()
 
                 // Begin button
-                Button(action: assignTask) {
+                Button(action: {
+                    if isValid {
+                        AudioServicesPlaySystemSound(1104)
+                    }
+                    assignTask()
+                }) {
                     HStack {
                         Image(systemName: "arrow.right.circle.fill")
                         Text("BEGIN SEQUENCE")
                     }
                     .font(.system(.headline, design: .monospaced))
                     .foregroundColor(.white)
+                    .opacity(isValid ? 1.0 : 0.6)
+                    .grayscale(isValid ? 0.0 : 1.0)
                     .frame(maxWidth: .infinity)
                     .padding()
                     .background(
                         ZStack {
+                            // Base Layer
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(Color(white: 0.15))
+                                .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
+                                .offset(y: isPressed ? 0 : 6)
+
+                            // Face Layer
                             RoundedRectangle(cornerRadius: 12)
                                 .fill(
                                     LinearGradient(
@@ -144,12 +162,16 @@ struct TaskAssignmentView: View {
                                         endPoint: .bottomTrailing
                                     )
                                 )
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(Color.white.opacity(0.2), lineWidth: 1)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .stroke(Color.white.opacity(0.2), lineWidth: 1)
+                                )
                         }
                     )
+                    .offset(y: isPressed ? 6 : 0)
                     .shadow(color: !isValid ? .clear : .green.opacity(0.4), radius: 8, x: 0, y: 4)
                 }
+                .buttonStyle(TaskButtonStyle(isPressed: $isPressed))
                 .disabled(!isValid)
                 .accessibilityHint(!isValid ? "Enter a task name to enable this button" : "Starts tracking your new skill")
                 .padding(.horizontal, 30)
@@ -157,7 +179,7 @@ struct TaskAssignmentView: View {
             }
         }
         .onAppear {
-            feedbackGenerator.prepare()
+            Self.feedbackGenerator.prepare()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 isTextFieldFocused = true
             }
@@ -168,7 +190,7 @@ struct TaskAssignmentView: View {
         let trimmed = taskInput.trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard isValid else {
-            feedbackGenerator.notificationOccurred(.error)
+            Self.feedbackGenerator.notificationOccurred(.error)
             withAnimation { showError = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 withAnimation { showError = false }
@@ -180,9 +202,23 @@ struct TaskAssignmentView: View {
         assignedTaskName = String(trimmed.prefix(100))  // Limit to 100 chars
 
         // Haptic feedback
-        feedbackGenerator.notificationOccurred(.success)
+        Self.feedbackGenerator.notificationOccurred(.success)
+        AudioServicesPlaySystemSound(1104)
 
         onComplete()
+    }
+}
+
+struct TaskButtonStyle: ButtonStyle {
+    @Binding var isPressed: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .onChange(of: configuration.isPressed) { newValue in
+                withAnimation(.spring(response: 0.1, dampingFraction: 0.6)) {
+                    isPressed = newValue
+                }
+            }
     }
 }
 

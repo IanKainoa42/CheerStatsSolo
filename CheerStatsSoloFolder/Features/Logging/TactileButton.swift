@@ -18,11 +18,9 @@ struct TactileButton: View {
     private let cornerRadius: CGFloat = 16
     private let depth: CGFloat = 6
 
-    @State private var isPressed: Bool = false
-
     #if canImport(UIKit)
     // Optimize latency by keeping the generator ready
-    @State private var feedbackGenerator = UIImpactFeedbackGenerator(style: .heavy)
+    private static let feedbackGenerator = UIImpactFeedbackGenerator(style: .heavy)
     #endif
 
     var body: some View {
@@ -37,6 +35,41 @@ struct TactileButton: View {
                 Text(title)
                     .font(.system(size: 20, weight: .bold, design: .rounded))
             }
+        }
+        .buttonStyle(TactileButtonStyle(color: color, depth: depth, cornerRadius: cornerRadius))
+        .accessibilityHint(accessibilityHint ?? "")
+        .onAppear {
+            #if canImport(UIKit)
+            Self.feedbackGenerator.prepare()
+            #endif
+        }
+    }
+
+    private func triggerHapticsAndSound() {
+        // Haptics
+        #if canImport(UIKit)
+            Self.feedbackGenerator.impactOccurred()
+            // Keep it prepared for rapid repetitive taps
+            Self.feedbackGenerator.prepare()
+        #elseif canImport(AppKit)
+            NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .default)
+        #endif
+
+        // Sound: System click (Sound ID 1104 is standard UI click)
+        AudioServicesPlaySystemSound(1104)
+    }
+}
+
+// Custom ButtonStyle to track press state accurately and efficiently
+struct TactileButtonStyle: ButtonStyle {
+    let color: Color
+    let depth: CGFloat
+    let cornerRadius: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isPressed = configuration.isPressed
+
+        configuration.label
             .frame(maxWidth: .infinity)
             .padding(.vertical, 20)
             .foregroundColor(.white)
@@ -92,7 +125,7 @@ struct TactileButton: View {
         .accessibilityHint(accessibilityHint ?? "")
         .onAppear {
             #if canImport(UIKit)
-            feedbackGenerator.prepare()
+            Self.feedbackGenerator.prepare()
             #endif
         }
     }
@@ -100,15 +133,17 @@ struct TactileButton: View {
     private func triggerHapticsAndSound() {
         // Haptics
         #if canImport(UIKit)
-            feedbackGenerator.impactOccurred()
+            Self.feedbackGenerator.impactOccurred()
             // Keep it prepared for rapid repetitive taps
-            feedbackGenerator.prepare()
+            Self.feedbackGenerator.prepare()
         #elseif canImport(AppKit)
             NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .default)
         #endif
 
         // Sound: System click (Sound ID 1104 is standard UI click)
-        AudioServicesPlaySystemSound(1104)
+        DispatchQueue.global(qos: .userInitiated).async {
+            AudioServicesPlaySystemSound(1104)
+        }
     }
 }
 

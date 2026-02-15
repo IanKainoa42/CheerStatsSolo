@@ -2,6 +2,8 @@ import SwiftUI
 import CoreData
 
 struct DashboardView: View {
+    var onLogStart: (() -> Void)? = nil
+
     @FetchRequest(fetchRequest: {
         let request = NSFetchRequest<Skill>(entityName: "Skill")
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Skill.currentStreak, ascending: false)]
@@ -27,7 +29,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 20) {
                 if topStreakSkills.isEmpty && recentAttempts.isEmpty {
                         VStack(spacing: 20) {
-                            Image("SpriteCreature")
+                            Image("creature_stage0_neutral")
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 80, height: 80)
@@ -43,19 +45,26 @@ struct DashboardView: View {
                                 .multilineTextAlignment(.center)
                                 .foregroundColor(.secondary)
                             
-                            Button(action: {
-                                onLogStart?()
-                            }) {
-                                Text("Log First Attempt")
-                                    .fontWeight(.bold)
-                                    .foregroundColor(.white)
+                            if let onLogStart = onLogStart {
+                                Button(action: {
+                                    onLogStart()
+                                }) {
+                                    Text("Log First Attempt")
+                                        .font(.headline)
+                                        .foregroundColor(.white)
+                                        .padding()
+                                        .background(Color.blue)
+                                        .cornerRadius(8)
+                                }
+                                .accessibilityHint("Closes dashboard and opens logging screen")
+                            } else {
+                                Text("Close this dashboard and press 'A' to log.")
+                                    .font(.callout)
+                                    .foregroundColor(.blue)
                                     .padding()
-                                    .frame(maxWidth: .infinity)
-                                    .background(Color.blue)
-                                    .cornerRadius(12)
+                                    .background(Color.blue.opacity(0.1))
+                                    .cornerRadius(8)
                             }
-                            .padding(.horizontal, 40)
-                            .accessibilityHint("Dismisses the dashboard and opens the logging screen")
                         }
                         .padding(.top, 40)
                         .frame(maxWidth: .infinity)
@@ -122,6 +131,11 @@ struct DashboardView: View {
                                 .cornerRadius(10)
                                 .padding(.horizontal)
                                 .accessibilityElement(children: .combine)
+                                .accessibilityLabel(
+                                    Text("\(attempt.outcome ?? "Attempt"), \(attempt.skill?.name ?? "Unknown Skill"), ") +
+                                    Text(attempt.date ?? Date(), style: .relative) +
+                                    Text(" ago")
+                                )
                             }
                         }
                         

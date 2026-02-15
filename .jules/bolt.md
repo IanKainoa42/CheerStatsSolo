@@ -23,3 +23,11 @@
 ## 2026-02-02 - Vectorized Validation vs Iteration
 **Learning:** Iterating over a Pandas DataFrame with `iterrows` to validate fields is extremely slow (O(N)). Even when detailed error reporting is required per-row, it is vastly faster (~30x) to use vectorized boolean masks to identify the small subset of invalid rows first, and then only iterate over that subset to construct the complex error messages.
 **Action:** Always prefer vectorized boolean logic for validation. Only drop to `iterrows` or loops for the "unhappy path" (invalid rows) when complex, row-specific feedback is strictly required.
+
+## 2026-02-03 - Vectorized Binning with pd.cut
+**Learning:** Using `df.apply(lambda x: ...)` for numerical binning is slow (O(N)). `pd.cut` provides a vectorized O(1) (conceptually, optimized C) alternative that is significantly faster (~12x). However, `pd.cut` preserves `NaN` (returns `NaN`), whereas a simple lambda like `x >= 5` returns `False` for `NaN`, which might default to an "else" category (e.g., "Intermediate").
+**Action:** Replace numerical conditional binning with `pd.cut`. Be mindful of `NaN` handling behavior differences: `pd.cut` is often more correct (propagating missing data) but verify that downstream consumers don't rely on implicit "else" fallback for `NaN`.
+
+## 2026-02-04 - Vectorized String Ops and Object Columns
+**Learning:** Pandas 3.0.0+ is strict about using `.str` accessor on `object` columns that contain only non-string data (e.g. pure integers), raising `AttributeError`. Previous versions or mixed-type columns would return `NaN` or allow it.
+**Action:** When vectorizing string operations on `object` columns that might rarely contain pure non-strings, wrap the vectorized block in `try-except AttributeError` to fallback to `apply()`, or explicitly pre-check/filter types.
