@@ -14,17 +14,13 @@ struct StreakEngine {
         calendar: Calendar = .current
     ) -> StreakResult {
         // Filter to only "Hit" outcomes (positive logs)
-        let hitDates = attempts
-            .filter { $0.outcome == "Hit" }
-            .compactMap { $0.date }
-        
-        return calculateStreak(from: hitDates, calendar: calendar)
+        let hitAttempts = attempts.filter { $0.outcome == "Hit" }
+        let dates = hitAttempts.compactMap { $0.date }
+        return calculateStreak(from: dates, calendar: calendar)
     }
 
-    /// Calculate streak information from a list of dates (hits)
-    /// - Parameter dates: Array of hit dates
-    /// - Parameter calendar: Calendar to use
-    /// - Returns: StreakResult
+    /// Calculate streak information from a sorted array of dates
+    /// Optimized to work directly with dates to avoid fetching full objects
     static func calculateStreak(
         from dates: [Date],
         calendar: Calendar = .current
@@ -38,7 +34,7 @@ struct StreakEngine {
             )
         }
         
-        // Extract unique days (start of day) that had hits
+        // Extract unique days (start of day)
         let activeDays = extractActiveDays(from: dates, calendar: calendar)
         
         guard !activeDays.isEmpty else {
@@ -73,8 +69,17 @@ struct StreakEngine {
         )
     }
     
-    /// Extract unique days (start of day) from attempts
+    /// Extract unique days (start of day) from dates
     /// Handles timezone and DST correctly
+    private static func extractActiveDays(
+        from dates: [Date],
+        calendar: Calendar
+    ) -> Set<Date> {
+        let dates = attempts.compactMap { $0.date }
+        return extractActiveDays(from: dates, calendar: calendar)
+    }
+
+    /// Extract unique days (start of day) from dates
     private static func extractActiveDays(
         from dates: [Date],
         calendar: Calendar
@@ -145,12 +150,12 @@ struct StreakEngine {
         in context: NSManagedObjectContext,
         calendar: Calendar = .current
     ) {
-        // OPTIMIZATION: Fetch only dates for "Hit" attempts using dictionary result type.
-        // This avoids fetching full Attempt objects and filtering in memory.
+        // OPTIMIZATION: Use dictionary fetch request to only get dates
+        // Filter by 'Hit' outcome in the query to avoid fetching unnecessary rows
         let request = NSFetchRequest<NSDictionary>(entityName: "Attempt")
         request.resultType = .dictionaryResultType
         request.propertiesToFetch = ["date"]
-        request.predicate = NSPredicate(format: "skill == %@ AND outcome == 'Hit'", skill)
+        request.predicate = NSPredicate(format: "skill == %@ AND outcome == %@", skill, "Hit")
         request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: true)]
         
         do {
@@ -162,14 +167,8 @@ struct StreakEngine {
             skill.currentStreak = Int16(result.currentStreak)
             skill.bestStreak = Int16(result.bestStreak)
             skill.lastActiveDay = result.lastActiveDay
-
         } catch {
             print("Error recalculating streak: \(error)")
-            // If fetch fails, reset streaks safely
-            skill.currentStreak = 0
-            skill.bestStreak = 0
-            skill.lastActiveDay = nil
         }
     }
 }
-

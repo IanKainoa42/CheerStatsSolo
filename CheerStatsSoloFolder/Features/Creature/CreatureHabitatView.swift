@@ -127,11 +127,16 @@ struct CreatureHabitatView: View {
         }
         .sheet(isPresented: $showingDashboard) {
             NavigationView {
-                DashboardView()
-                    .navigationBarItems(
-                        trailing: Button("Done") {
-                            showingDashboard = false
-                        })
+                DashboardView(onLogStart: {
+                    showingDashboard = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        showingLogSheet = true
+                    }
+                })
+                .navigationBarItems(
+                    trailing: Button("Done") {
+                        showingDashboard = false
+                    })
             }
         }
         .sheet(isPresented: $showingLogSheet) {
@@ -240,7 +245,6 @@ struct CreatureHabitatView: View {
     /// Calculate mood based on recent skill performance
     private static func calculateMood(for skill: Skill, context: NSManagedObjectContext) -> String {
         // Check recent attempts to determine mood
-        // OPTIMIZATION: Use dictionary result type to only fetch 'outcome' string
         let fetchRequest = NSFetchRequest<NSDictionary>(entityName: "Attempt")
         fetchRequest.resultType = .dictionaryResultType
         fetchRequest.propertiesToFetch = ["outcome"]
@@ -254,9 +258,7 @@ struct CreatureHabitatView: View {
                 return "neutral"
             }
 
-            // Extract outcomes from dictionaries
             let outcomes = results.compactMap { $0["outcome"] as? String }
-
             let hitCount = outcomes.filter { $0 == "Hit" }.count
             let total = outcomes.count
 
@@ -323,6 +325,9 @@ struct LogAttemptSheet: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
 
+    // UI Responsiveness: Track saving state to prevent double taps and show feedback
+    @State private var isSaving: Bool = false
+
     // Performance: Reuse generator to reduce latency
     private static let notificationGenerator = UINotificationFeedbackGenerator()
 
@@ -366,6 +371,11 @@ struct LogAttemptSheet: View {
                     }
                 }
                 .padding(.horizontal)
+                .disabled(isSaving)
+                .opacity(isSaving ? 0.6 : 1.0)
+                .overlay(
+                    isSaving ? ProgressView().scaleEffect(1.5) : nil
+                )
 
                 Spacer()
             }
@@ -374,7 +384,9 @@ struct LogAttemptSheet: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
-                        dismiss()
+                        if !isSaving {
+                            dismiss()
+                        }
                     }
                 }
             }
@@ -385,6 +397,7 @@ struct LogAttemptSheet: View {
     }
 
     private func logOutcome(_ outcome: String) {
+        isSaving = true
         let currentTaskName = taskName
 
         // Use background task to prevent main thread blocking during save
@@ -431,6 +444,9 @@ struct LogAttemptSheet: View {
                 }
             } catch {
                 print("Error logging outcome: \(error)")
+                DispatchQueue.main.async {
+                    isSaving = false
+                }
             }
         }
     }
