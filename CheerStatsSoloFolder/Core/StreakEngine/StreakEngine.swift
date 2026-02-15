@@ -13,18 +13,14 @@ struct StreakEngine {
         from attempts: [Attempt],
         calendar: Calendar = .current
     ) -> StreakResult {
-        // Filter to only "Hit" outcomes and extract dates
-        let dates = attempts
-            .filter { $0.outcome == "Hit" }
-            .compactMap { $0.date }
-
+        // Filter to only "Hit" outcomes (positive logs)
+        let hitAttempts = attempts.filter { $0.outcome == "Hit" }
+        let dates = hitAttempts.compactMap { $0.date }
         return calculateStreak(from: dates, calendar: calendar)
     }
 
-    /// Calculate streak information from an array of dates representing hits
-    /// - Parameter dates: Array of dates representing successful attempts
-    /// - Parameter calendar: Calendar to use for day calculations (defaults to current)
-    /// - Returns: StreakResult with current streak, best streak, and last active day
+    /// Calculate streak information from a sorted array of dates
+    /// Optimized to work directly with dates to avoid fetching full objects
     static func calculateStreak(
         from dates: [Date],
         calendar: Calendar = .current
@@ -39,13 +35,7 @@ struct StreakEngine {
         }
         
         // Extract unique days (start of day)
-        var activeDays = Set<Date>()
-
-        for date in dates {
-            // Get start of day for this date in the user's timezone
-            let startOfDay = calendar.startOfDay(for: date)
-            activeDays.insert(startOfDay)
-        }
+        let activeDays = extractActiveDays(from: dates, calendar: calendar)
         
         guard !activeDays.isEmpty else {
             return StreakResult(
@@ -77,6 +67,32 @@ struct StreakEngine {
             lastActiveDay: lastActiveDay,
             allStreaks: allStreaks
         )
+    }
+    
+    /// Extract unique days (start of day) from dates
+    /// Handles timezone and DST correctly
+    private static func extractActiveDays(
+        from dates: [Date],
+        calendar: Calendar
+    ) -> Set<Date> {
+        let dates = attempts.compactMap { $0.date }
+        return extractActiveDays(from: dates, calendar: calendar)
+    }
+
+    /// Extract unique days (start of day) from dates
+    private static func extractActiveDays(
+        from dates: [Date],
+        calendar: Calendar
+    ) -> Set<Date> {
+        var activeDays = Set<Date>()
+        
+        for date in dates {
+            // Get start of day for this date in the user's timezone
+            let startOfDay = calendar.startOfDay(for: date)
+            activeDays.insert(startOfDay)
+        }
+        
+        return activeDays
     }
     
     /// Find all continuous streak periods from sorted days
@@ -134,17 +150,16 @@ struct StreakEngine {
         in context: NSManagedObjectContext,
         calendar: Calendar = .current
     ) {
-        // Fetch only dates for "Hit" attempts to minimize memory usage
-        // OPTIMIZATION: Use dictionary result type to avoid instantiating Attempt objects
+        // OPTIMIZATION: Use dictionary fetch request to only get dates
+        // Filter by 'Hit' outcome in the query to avoid fetching unnecessary rows
         let request = NSFetchRequest<NSDictionary>(entityName: "Attempt")
-        request.predicate = NSPredicate(format: "skill == %@ AND outcome == %@", skill, "Hit")
-        request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: true)]
         request.resultType = .dictionaryResultType
         request.propertiesToFetch = ["date"]
+        request.predicate = NSPredicate(format: "skill == %@ AND outcome == %@", skill, "Hit")
+        request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: true)]
         
         do {
             let results = try context.fetch(request)
-            // Extract dates from dictionaries
             let dates = results.compactMap { $0["date"] as? Date }
 
             let result = calculateStreak(from: dates, calendar: calendar)
@@ -152,14 +167,8 @@ struct StreakEngine {
             skill.currentStreak = Int16(result.currentStreak)
             skill.bestStreak = Int16(result.bestStreak)
             skill.lastActiveDay = result.lastActiveDay
-
         } catch {
-            // If fetch fails, reset streaks
-            print("Error fetching attempts for streak recalculation: \(error)")
-            skill.currentStreak = 0
-            skill.bestStreak = 0
-            skill.lastActiveDay = nil
+            print("Error recalculating streak: \(error)")
         }
     }
 }
-
