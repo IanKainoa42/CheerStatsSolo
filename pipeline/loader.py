@@ -32,50 +32,43 @@ class Loader:
             skill_map = {(s.name, s.category): s for s in existing_skills}
 
             # 1. Resolve Skills and Prepare Attempt Data
-            # Identify new skills needed
-            new_skills = []
-            # Use set for O(1) lookups of skills to add
-            skills_to_add = set()
 
-            # Iterate to find new skills
-            # Using itertuples is faster than iterrows
-            for row in df.itertuples():
+            # Identify new skills
+            new_skills = []
+
+            # Get unique skills from dataframe, dropping duplicates by name/category
+            unique_skills_df = df.drop_duplicates(subset=['name', 'category'])
+
+            for row in unique_skills_df.itertuples(index=False):
                 skill_key = (row.name, row.category)
-                if skill_key not in skill_map and skill_key not in skills_to_add:
-                    skills_to_add.add(skill_key)
-                    new_skills.append(Skill(
+                if skill_key not in skill_map:
+                    skill = Skill(
                         name=row.name,
                         category=row.category,
-                        difficulty=getattr(row, 'difficulty', None), # difficulty might be missing if not passed
-                        level=row.level
-                    ))
+                        difficulty=getattr(row, 'difficulty', None),
+                        level=getattr(row, 'level', None)
+                    )
+                    new_skills.append(skill)
+                    skill_map[skill_key] = skill
 
-            # Batch insert new skills
             if new_skills:
                 session.add_all(new_skills)
-                session.flush() # Flush once to generate IDs
-                logger.info(f"Created {len(new_skills)} new skills.")
+                session.flush() # Bulk flush to assign IDs
 
-                # Update skill map with new skills
-                for skill in new_skills:
-                    skill_map[(skill.name, skill.category)] = skill
-
-            # Prepare Attempt Data
             attempts_to_check = []
-            for row in df.itertuples():
-                skill_key = (row.name, row.category)
-                skill = skill_map.get(skill_key)
 
-                # skill should exist now
-                if skill:
-                    attempts_to_check.append({
-                        'user_id': row.user_id,
-                        'skill_id': skill.id,
-                        'timestamp': row.timestamp,
-                        'outcome': row.outcome,
-                        'score': row.score,
-                        'notes': row.notes
-                    })
+            for row in df.itertuples(index=False):
+                skill_key = (row.name, row.category)
+                skill = skill_map[skill_key]
+
+                attempts_to_check.append({
+                    'user_id': row.user_id,
+                    'skill_id': skill.id,
+                    'timestamp': row.timestamp,
+                    'outcome': row.outcome,
+                    'score': row.score,
+                    'notes': row.notes
+                })
 
             if not attempts_to_check:
                 return

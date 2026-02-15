@@ -15,17 +15,12 @@ struct StreakEngine {
     ) -> StreakResult {
         // Filter to only "Hit" outcomes (positive logs)
         let hitAttempts = attempts.filter { $0.outcome == "Hit" }
-        
-        // Map to dates, filtering out nils
         let dates = hitAttempts.compactMap { $0.date }
-
         return calculateStreak(from: dates, calendar: calendar)
     }
 
-    /// Calculate streak information from a sorted array of dates (assumed to be valid hits)
-    /// - Parameter dates: Array of dates sorted by date (ascending)
-    /// - Parameter calendar: Calendar to use for day calculations (defaults to current)
-    /// - Returns: StreakResult with current streak, best streak, and last active day
+    /// Calculate streak information from a sorted array of dates
+    /// Optimized to work directly with dates to avoid fetching full objects
     static func calculateStreak(
         from dates: [Date],
         calendar: Calendar = .current
@@ -74,10 +69,10 @@ struct StreakEngine {
         )
     }
     
-    /// Extract unique days (start of day) from attempts
+    /// Extract unique days (start of day) from dates
     /// Handles timezone and DST correctly
     private static func extractActiveDays(
-        from attempts: [Attempt],
+        from dates: [Date],
         calendar: Calendar
     ) -> Set<Date> {
         let dates = attempts.compactMap { $0.date }
@@ -155,7 +150,8 @@ struct StreakEngine {
         in context: NSManagedObjectContext,
         calendar: Calendar = .current
     ) {
-        // Optimized: Fetch only dates for "Hit" outcomes to avoid heavy object instantiation
+        // OPTIMIZATION: Use dictionary fetch request to only get dates
+        // Filter by 'Hit' outcome in the query to avoid fetching unnecessary rows
         let request = NSFetchRequest<NSDictionary>(entityName: "Attempt")
         request.resultType = .dictionaryResultType
         request.propertiesToFetch = ["date"]
@@ -164,21 +160,15 @@ struct StreakEngine {
         
         do {
             let results = try context.fetch(request)
-
-            // Extract dates from dictionaries
-            let dates = results.compactMap { dict -> Date? in
-                return dict["date"] as? Date
-            }
+            let dates = results.compactMap { $0["date"] as? Date }
 
             let result = calculateStreak(from: dates, calendar: calendar)
 
             skill.currentStreak = Int16(result.currentStreak)
             skill.bestStreak = Int16(result.bestStreak)
             skill.lastActiveDay = result.lastActiveDay
-
         } catch {
             print("Error recalculating streak: \(error)")
-            // If fetch fails, maintain existing state or reset if critical failure logic dictates (omitted for safety)
         }
     }
 }
