@@ -75,6 +75,15 @@ struct StreakEngine {
         from dates: [Date],
         calendar: Calendar
     ) -> Set<Date> {
+        let dates = attempts.compactMap { $0.date }
+        return extractActiveDays(from: dates, calendar: calendar)
+    }
+
+    /// Extract unique days (start of day) from dates
+    private static func extractActiveDays(
+        from dates: [Date],
+        calendar: Calendar
+    ) -> Set<Date> {
         var activeDays = Set<Date>()
         
         for date in dates {
@@ -163,4 +172,3 @@ struct StreakEngine {
         }
     }
 }
-
