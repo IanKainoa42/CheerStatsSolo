@@ -1,6 +1,7 @@
 import CoreData
 import SwiftUI
 import UIKit
+import os.log
 
 /// The main creature habitat view - shows the creature in its living environment
 struct CreatureHabitatView: View {
@@ -126,12 +127,15 @@ struct CreatureHabitatView: View {
             showingLogSheet = true
         }
         .sheet(isPresented: $showingDashboard) {
-            NavigationView {
+            NavigationStack {
                 DashboardView()
-                    .navigationBarItems(
-                        trailing: Button("Done") {
-                            showingDashboard = false
-                        })
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Done") {
+                                showingDashboard = false
+                            }
+                        }
+                    }
             }
         }
         .sheet(isPresented: $showingLogSheet) {
@@ -320,8 +324,10 @@ struct LogAttemptSheet: View {
     // Performance: Reuse generator to reduce latency
     private static let notificationGenerator = UINotificationFeedbackGenerator()
 
+    private static let logger = Logger(subsystem: "com.IanRichardson.CheerStatsSoloFolder", category: "LogAttemptSheet")
+
     var body: some View {
-        NavigationView {
+        NavigationStack {
             VStack(spacing: 24) {
                 Text("Log: \(taskName)")
                     .font(.title2)
@@ -424,7 +430,7 @@ struct LogAttemptSheet: View {
                     dismiss()
                 }
             } catch {
-                print("Error logging outcome: \(error)")
+                Self.logger.error("Error logging outcome: \(error.localizedDescription, privacy: .public)")
             }
         }
     }

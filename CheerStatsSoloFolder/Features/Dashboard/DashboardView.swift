@@ -7,6 +7,7 @@ struct DashboardView: View {
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Skill.currentStreak, ascending: false)]
         request.predicate = NSPredicate(format: "currentStreak > 0")
         request.fetchLimit = 5
+        request.fetchBatchSize = 20
         return request
     }())
     private var topStreakSkills: FetchedResults<Skill>
@@ -16,6 +17,7 @@ struct DashboardView: View {
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)]
         request.relationshipKeyPathsForPrefetching = ["skill"]
         request.fetchLimit = 5
+        request.fetchBatchSize = 20
         return request
     }())
     private var recentAttempts: FetchedResults<Attempt>
