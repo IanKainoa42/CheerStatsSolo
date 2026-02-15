@@ -15,8 +15,20 @@ struct StreakEngine {
     ) -> StreakResult {
         // Filter to only "Hit" outcomes (positive logs)
         let hitAttempts = attempts.filter { $0.outcome == "Hit" }
+        let hitDates = hitAttempts.compactMap { $0.date }
         
-        guard !hitAttempts.isEmpty else {
+        return calculateStreak(fromHitDates: hitDates, calendar: calendar)
+    }
+
+    /// Calculate streak information from an array of hit dates
+    /// - Parameter dates: Array of dates where the outcome was "Hit"
+    /// - Parameter calendar: Calendar to use for day calculations (defaults to current)
+    /// - Returns: StreakResult with current streak, best streak, and last active day
+    static func calculateStreak(
+        fromHitDates dates: [Date],
+        calendar: Calendar = .current
+    ) -> StreakResult {
+        guard !dates.isEmpty else {
             return StreakResult(
                 currentStreak: 0,
                 bestStreak: 0,
@@ -26,7 +38,7 @@ struct StreakEngine {
         }
         
         // Extract unique days (start of day) that had hits
-        let activeDays = extractActiveDays(from: hitAttempts, calendar: calendar)
+        let activeDays = extractActiveDays(from: dates, calendar: calendar)
         
         guard !activeDays.isEmpty else {
             return StreakResult(
@@ -60,17 +72,15 @@ struct StreakEngine {
         )
     }
     
-    /// Extract unique days (start of day) from attempts
+    /// Extract unique days (start of day) from dates
     /// Handles timezone and DST correctly
     private static func extractActiveDays(
-        from attempts: [Attempt],
+        from dates: [Date],
         calendar: Calendar
     ) -> Set<Date> {
         var activeDays = Set<Date>()
         
-        for attempt in attempts {
-            guard let date = attempt.date else { continue }
-            
+        for date in dates {
             // Get start of day for this date in the user's timezone
             let startOfDay = calendar.startOfDay(for: date)
             activeDays.insert(startOfDay)
@@ -134,12 +144,14 @@ struct StreakEngine {
         in context: NSManagedObjectContext,
         calendar: Calendar = .current
     ) {
-        // Fetch all attempts for this skill, sorted by date
-        let request = NSFetchRequest<Attempt>(entityName: "Attempt")
-        request.predicate = NSPredicate(format: "skill == %@", skill)
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: true)]
+        // Fetch only dates for "Hit" attempts for this skill, sorted by date
+        let request = NSFetchRequest<NSDictionary>(entityName: "Attempt")
+        request.predicate = NSPredicate(format: "skill == %@ AND outcome == 'Hit'", skill)
+        request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: true)]
+        request.resultType = .dictionaryResultType
+        request.propertiesToFetch = ["date"]
         
-        guard let attempts = try? context.fetch(request) else {
+        guard let results = try? context.fetch(request) else {
             // If fetch fails, reset streaks
             skill.currentStreak = 0
             skill.bestStreak = 0
@@ -147,11 +159,13 @@ struct StreakEngine {
             return
         }
         
-        let result = calculateStreak(from: attempts, calendar: calendar)
+        // Extract dates from dictionaries
+        let dates = results.compactMap { $0["date"] as? Date }
+
+        let result = calculateStreak(fromHitDates: dates, calendar: calendar)
         
         skill.currentStreak = Int16(result.currentStreak)
         skill.bestStreak = Int16(result.bestStreak)
         skill.lastActiveDay = result.lastActiveDay
     }
 }
-

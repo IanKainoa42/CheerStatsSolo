@@ -32,29 +32,29 @@ class Loader:
             # 1. Resolve Skills and Prepare Attempt Data
             attempts_to_check = []
 
-            for _, row in df.iterrows():
+            for row in df.itertuples(index=False):
                 # Upsert Skill
-                skill_key = (row['name'], row['category'])
+                skill_key = (row.name, row.category)
                 skill = skill_map.get(skill_key)
 
                 if not skill:
                     skill = Skill(
-                        name=row['name'],
-                        category=row['category'],
-                        difficulty=row['difficulty'],
-                        level=row['level']
+                        name=row.name,
+                        category=row.category,
+                        difficulty=getattr(row, 'difficulty', None),
+                        level=getattr(row, 'level', None)
                     )
                     session.add(skill)
                     session.flush() # flush to get ID
                     skill_map[skill_key] = skill
 
                 attempts_to_check.append({
-                    'user_id': row['user_id'],
+                    'user_id': row.user_id,
                     'skill_id': skill.id,
-                    'timestamp': row['timestamp'],
-                    'outcome': row['outcome'],
-                    'score': row['score'],
-                    'notes': row['notes']
+                    'timestamp': row.timestamp,
+                    'outcome': row.outcome,
+                    'score': getattr(row, 'score', None),
+                    'notes': getattr(row, 'notes', None)
                 })
 
             if not attempts_to_check:

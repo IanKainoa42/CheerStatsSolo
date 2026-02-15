@@ -240,19 +240,22 @@ struct CreatureHabitatView: View {
     /// Calculate mood based on recent skill performance
     private static func calculateMood(for skill: Skill, context: NSManagedObjectContext) -> String {
         // Check recent attempts to determine mood
-        let fetchRequest = NSFetchRequest<Attempt>(entityName: "Attempt")
+        let fetchRequest = NSFetchRequest<NSDictionary>(entityName: "Attempt")
         fetchRequest.predicate = NSPredicate(format: "skill == %@", skill)
         fetchRequest.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
         fetchRequest.fetchLimit = 3
+        fetchRequest.resultType = .dictionaryResultType
+        fetchRequest.propertiesToFetch = ["outcome"]
 
         do {
-            let recentAttempts = try context.fetch(fetchRequest)
-            if recentAttempts.isEmpty {
+            let results = try context.fetch(fetchRequest)
+            if results.isEmpty {
                 return "neutral"
             }
 
-            let hitCount = recentAttempts.filter { $0.outcome == "Hit" }.count
-            let total = recentAttempts.count
+            let outcomes = results.compactMap { $0["outcome"] as? String }
+            let hitCount = outcomes.filter { $0 == "Hit" }.count
+            let total = outcomes.count
 
             if hitCount == total {
                 return "happy"
