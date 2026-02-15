@@ -1,3 +1,4 @@
+import AudioToolbox
 import SwiftUI
 import UIKit
 
@@ -17,13 +18,13 @@ struct OnboardingView: View {
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
             description: "Booting up companion protocol. Establishing neural link with local environment.",
-            imageName: "SpriteCreature",
+            imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "SYMBIOSIS PROTOCOL",
-            description: "Your companion feeds on **Consistency**. Only **Success** builds streaks. Precision shapes its **Mood**.",
+            description: "Your companion feeds on **Consistency**. Only **Success** builds streaks. **Partial** or **Missed** attempts reset it.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
@@ -37,14 +38,15 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to roam. Press **'A'** (LOG) or **Tap Companion** to track. **'B'** (STATS) reveals performance data.",
+            description: "Use **D-Pad** to roam. **Tap Companion** or press **'A'** to Log. Press **'B'** to view Stats.",
             imageName: "gamecontroller.fill",
             color: .purple,
-            isSystemImage: true
+            isSystemImage: true,
+            showControls: true
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final step. Define your **Primary Directive**. One task. One focus. Infinite potential. Begin sequence.",
+            description: "Final step. **Assign your Mission**. One task. One focus. Infinite potential. Begin sequence.",
             imageName: "target",
             color: .red,
             isSystemImage: true
@@ -53,9 +55,9 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            // Optimized Background Group
+            // Retro/Space Background with Starfield
+            // OPTIMIZATION: Rasterize static background into a single Metal texture
             ZStack {
-                // Retro/Space Background
                 LinearGradient(
                     colors: [
                         Color(red: 0.05, green: 0.1, blue: 0.15),
@@ -66,11 +68,10 @@ struct OnboardingView: View {
                     endPoint: .bottom
                 )
 
-                // Starfield Effect
                 StarfieldView()
             }
-            .drawingGroup() // Optimization: Rasterize static background
             .ignoresSafeArea()
+            .drawingGroup()
 
             VStack {
                 // Pages
@@ -130,9 +131,17 @@ struct OnboardingNavigationButton: View {
     let color: Color
     let action: () -> Void
     @State private var isPulsing = false
+    @State private var isPressed = false
+
+    // Physical properties
+    private let cornerRadius: CGFloat = 12
+    private let depth: CGFloat = 6
 
     var body: some View {
-        Button(action: action) {
+        Button(action: {
+            AudioServicesPlaySystemSound(1104)
+            action()
+        }) {
             HStack {
                 Text(isLastPage ? "BEGIN MISSION" : "NEXT")
                     .fontWeight(.bold)
@@ -145,7 +154,14 @@ struct OnboardingNavigationButton: View {
             .padding()
             .background(
                 ZStack {
-                    RoundedRectangle(cornerRadius: 12)
+                    // 1. Base Layer (Shadow/Depth)
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .fill(Color(white: 0.15))
+                        .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
+                        .offset(y: isPressed ? 0 : depth)
+
+                    // 2. Button Face (Gradient)
+                    RoundedRectangle(cornerRadius: cornerRadius)
                         .fill(
                             LinearGradient(
                                 gradient: Gradient(colors: [color, color.opacity(0.6)]),
@@ -153,16 +169,18 @@ struct OnboardingNavigationButton: View {
                                 endPoint: .bottomTrailing
                             )
                         )
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: cornerRadius)
+                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                        )
                 }
             )
-            .cornerRadius(12)
+            .offset(y: isPressed ? depth : 0) // Move down when pressed
             .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
             .padding(.horizontal)
             .scaleEffect(isLastPage && isPulsing ? 1.05 : 1.0)
         }
-        .buttonStyle(OnboardingButtonStyle())
+        .buttonStyle(OnboardingButtonStyle(isPressed: $isPressed))
         .accessibilityLabel(isLastPage ? "Begin Mission" : "Next Step")
         .accessibilityHint(isLastPage ? "Completes setup and starts mission assignment" : "Proceeds to the next onboarding screen")
         .onAppear {
@@ -198,6 +216,7 @@ struct OnboardingPageData {
     let imageName: String
     let color: Color
     var isSystemImage: Bool = true
+    var showControls: Bool = false
 }
 
 struct OnboardingPageView: View {
@@ -208,41 +227,91 @@ struct OnboardingPageView: View {
         VStack(spacing: 30) {
             Spacer()
 
-            // Icon with glowing circle background
-            ZStack {
-                // Glow
-                Circle()
-                    .fill(page.color.opacity(0.2)) // Increased opacity for dark mode
-                    .frame(width: 200, height: 200)
-                    .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
-                    .scaleEffect(isAnimating ? 1.05 : 1.0) // Gentle pulse
+            if page.showControls {
+                // Game Boy Controls Preview
+                ZStack {
+                    // Subtle Glow
+                    Circle()
+                        .fill(page.color.opacity(0.1))
+                        .frame(width: 250, height: 250)
+                        .blur(radius: 20)
 
                 // Ring
                 Circle()
                     .stroke(page.color.opacity(0.5), lineWidth: 2)
                     .frame(width: 200, height: 200)
 
-                // Image
-                if page.isSystemImage {
-                    Image(systemName: page.imageName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 90, height: 90)
-                        .foregroundColor(page.color)
-                        .shadow(color: page.color.opacity(0.8), radius: 10)
-                        .scaleEffect(isAnimating ? 1.1 : 1.0)
+                if page.showControls {
+                    GameBoyControlsView(
+                        onDPadPress: { _ in },
+                        onAPress: {},
+                        onBPress: {},
+                        aButtonDesc: "Log Attempt",
+                        bButtonDesc: "Stats",
+                        aButtonLabel: "LOG",
+                        bButtonLabel: "STATS"
+                    )
+                    .scaleEffect(0.7)
+                    .disabled(true)
                 } else {
-                    Image(page.imageName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 120, height: 120)
-                        .shadow(color: page.color.opacity(0.5), radius: 10)
-                        .scaleEffect(isAnimating ? 1.05 : 1.0)
-                        .offset(y: isAnimating ? -10 : 0)
+                    // Image
+                    if page.isSystemImage {
+                        Image(systemName: page.imageName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 90, height: 90)
+                            .foregroundColor(page.color)
+                            .shadow(color: page.color.opacity(0.8), radius: 10)
+                            .scaleEffect(isAnimating ? 1.1 : 1.0)
+                    } else {
+                        Image(page.imageName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 120, height: 120)
+                            .shadow(color: page.color.opacity(0.5), radius: 10)
+                            .scaleEffect(isAnimating ? 1.05 : 1.0)
+                            .offset(y: isAnimating ? -10 : 0)
+                    }
                 }
+                .padding(.bottom, 20)
+                .accessibilityHidden(true) // Controls are visual only here
+            } else {
+                // Icon with glowing circle background
+                ZStack {
+                    // Glow
+                    Circle()
+                        .fill(page.color.opacity(0.2)) // Increased opacity for dark mode
+                        .frame(width: 200, height: 200)
+                        .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
+                        .scaleEffect(isAnimating ? 1.05 : 1.0) // Gentle pulse
+
+                    // Ring
+                    Circle()
+                        .stroke(page.color.opacity(0.5), lineWidth: 2)
+                        .frame(width: 200, height: 200)
+
+                    // Image
+                    if page.isSystemImage {
+                        Image(systemName: page.imageName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 90, height: 90)
+                            .foregroundColor(page.color)
+                            .shadow(color: page.color.opacity(0.8), radius: 10)
+                            .scaleEffect(isAnimating ? 1.1 : 1.0)
+                    } else {
+                        Image(page.imageName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 120, height: 120)
+                            .shadow(color: page.color.opacity(0.5), radius: 10)
+                            .scaleEffect(isAnimating ? 1.05 : 1.0)
+                            .offset(y: isAnimating ? -10 : 0)
+                    }
+                }
+                .accessibilityHidden(true)
+                .padding(.bottom, 20)
             }
-            .accessibilityHidden(true)
-            .padding(.bottom, 20)
 
             // Title
             Text(page.title)
@@ -282,11 +351,15 @@ struct OnboardingPageView: View {
 
 // Custom button style for retro feel
 struct OnboardingButtonStyle: ButtonStyle {
+    @Binding var isPressed: Bool
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
-            .brightness(configuration.isPressed ? 0.1 : 0.0)
-            .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { newValue in
+                withAnimation(.spring(response: 0.1, dampingFraction: 0.6)) {
+                    isPressed = newValue
+                }
+            }
     }
 }
 
