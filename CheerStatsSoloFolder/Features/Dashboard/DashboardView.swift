@@ -34,10 +34,12 @@ struct DashboardView: View {
                                 .scaledToFit()
                                 .frame(width: 80, height: 80)
                                 .foregroundColor(.blue)
+                                .accessibilityHidden(true)
                             
                             Text("Welcome to CheerStats Solo!")
                                 .font(.title2)
                                 .bold()
+                                .accessibilityAddTraits(.isHeader)
                             
                             Text("Start by tracking your first skill attempt.")
                                 .multilineTextAlignment(.center)
