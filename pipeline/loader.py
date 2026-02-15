@@ -72,13 +72,27 @@ class Loader:
                     'notes': row.notes
                 })
 
-            if not attempts_to_check:
+                # Prepare for insert
+                skills_to_insert = missing_skills_df[['id', 'name', 'category', 'difficulty', 'level']].to_dict('records')
+                session.bulk_insert_mappings(Skill, skills_to_insert)
+
+                # Update map with new skills
+                new_skills_map = missing_skills_df[['name', 'category', 'id']].rename(columns={'id': 'skill_id'})
+                existing_skills_df = pd.concat([existing_skills_df, new_skills_map], ignore_index=True)
+
+            # Map skill_id to main DataFrame
+            df_with_ids = pd.merge(df, existing_skills_df, on=['name', 'category'], how='left')
+
+            # Prepare attempts_to_check equivalent (DataFrame with skill_id)
+            if df_with_ids.empty:
                 return
 
-            # 2. Batch Check Existing Attempts (Optimize N+1)
-            user_ids = list(set(a['user_id'] for a in attempts_to_check))
-            min_ts = min(a['timestamp'] for a in attempts_to_check)
-            max_ts = max(a['timestamp'] for a in attempts_to_check)
+            # Proceed to Attempt filtering using df_with_ids
+
+            # 2. Batch Check Existing Attempts
+            user_ids = df_with_ids['user_id'].unique().tolist()
+            min_ts = df_with_ids['timestamp'].min()
+            max_ts = df_with_ids['timestamp'].max()
 
             # Fetch potential matches based on user and time range
             stmt = select(Attempt.user_id, Attempt.skill_id, Attempt.timestamp).where(and_(
