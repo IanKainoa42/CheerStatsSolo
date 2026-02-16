@@ -17,28 +17,28 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
-            description: "Booting up companion protocol. Establishing neural link with local environment.",
+            description: "Booting up Companion Protocol...\nNeural Link Established.",
             imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "SYMBIOSIS PROTOCOL",
-            description: "Your companion feeds on **Consistency**. Only **Success** builds streaks. **Partial** or **Missed** attempts reset it.",
+            description: "Feeds on **Consistency**.\n**Success** builds streaks.\n**Partial** or **Missed** resets them.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "EVOLUTIONARY GROWTH",
-            description: "Streaks of **3, 5, 10, 20, and 50** trigger Evolution. Maintain **Perfect Execution** to keep your companion Happy.",
+            description: "Evolves at **3, 5, 10, 20, 50**.\n**Perfect Execution** keeps it Happy.",
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to roam. **Tap Companion** or press **'A'** to Log. Press **'B'** to view Stats.",
+            description: "Use **D-Pad** to roam.\n**Tap Companion** or press **'A'** to Log.\nPress **'B'** to view Stats.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true,
@@ -46,7 +46,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final step. **Assign your Mission**. One task. One focus. Infinite potential. Begin sequence.",
+            description: "Final Step: **Assign Mission**.\nOne Task. One Focus. Infinite Potential.",
             imageName: "target",
             color: .red,
             isSystemImage: true
@@ -236,12 +236,11 @@ struct OnboardingPageView: View {
                         .frame(width: 250, height: 250)
                         .blur(radius: 20)
 
-                // Ring
-                Circle()
-                    .stroke(page.color.opacity(0.5), lineWidth: 2)
-                    .frame(width: 200, height: 200)
+                    // Ring
+                    Circle()
+                        .stroke(page.color.opacity(0.5), lineWidth: 2)
+                        .frame(width: 200, height: 200)
 
-                if page.showControls {
                     GameBoyControlsView(
                         onDPadPress: { _ in },
                         onAPress: {},
@@ -253,25 +252,6 @@ struct OnboardingPageView: View {
                     )
                     .scaleEffect(0.7)
                     .disabled(true)
-                } else {
-                    // Image
-                    if page.isSystemImage {
-                        Image(systemName: page.imageName)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 90, height: 90)
-                            .foregroundColor(page.color)
-                            .shadow(color: page.color.opacity(0.8), radius: 10)
-                            .scaleEffect(isAnimating ? 1.1 : 1.0)
-                    } else {
-                        Image(page.imageName)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 120, height: 120)
-                            .shadow(color: page.color.opacity(0.5), radius: 10)
-                            .scaleEffect(isAnimating ? 1.05 : 1.0)
-                            .offset(y: isAnimating ? -10 : 0)
-                    }
                 }
                 .padding(.bottom, 20)
                 .accessibilityHidden(true) // Controls are visual only here

@@ -80,8 +80,14 @@ def redact_text(text):
     p_broad = r'[a-zA-Z0-9_-]*(?:password|secret|token)[a-zA-Z0-9_-]*'
     p_key = r'[a-zA-Z0-9_-]*(?:api|private|access|auth)[_-]key'
     p_sid = r'[a-zA-Z0-9_-]*_sid|sid|session[_-]?id'
+    p_pii = r'user(?:_id)?'
 
-    sensitive_keys_pattern = f'(?:{p_broad}|{p_key}|{p_sid})'
+    sensitive_keys_pattern = f'(?:{p_broad}|{p_key}|{p_sid}|{p_pii})'
+
+    # 1.5 Broad URL/KV matching (covers things like user_password=...)
+    # Matches ?key=value, &key=value, or whitespace/start key=value
+    pattern_broad_url = r'((?:[?&;\s]|^)' + sensitive_keys_pattern + r'\s*=\s*)([^&;\s]+)'
+    text = re.sub(pattern_broad_url, r'\1***REDACTED***', text, flags=re.IGNORECASE)
 
     # 2. High confidence keys (token, secret, password) - loose matching
     # Updated to handle optional whitespace around equals sign: key = value
