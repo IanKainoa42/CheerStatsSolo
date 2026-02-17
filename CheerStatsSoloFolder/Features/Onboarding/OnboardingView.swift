@@ -236,12 +236,11 @@ struct OnboardingPageView: View {
                         .frame(width: 250, height: 250)
                         .blur(radius: 20)
 
-                // Ring
-                Circle()
-                    .stroke(page.color.opacity(0.5), lineWidth: 2)
-                    .frame(width: 200, height: 200)
+                    // Ring
+                    Circle()
+                        .stroke(page.color.opacity(0.5), lineWidth: 2)
+                        .frame(width: 200, height: 200)
 
-                if page.showControls {
                     GameBoyControlsView(
                         onDPadPress: { _ in },
                         onAPress: {},
@@ -253,25 +252,6 @@ struct OnboardingPageView: View {
                     )
                     .scaleEffect(0.7)
                     .disabled(true)
-                } else {
-                    // Image
-                    if page.isSystemImage {
-                        Image(systemName: page.imageName)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 90, height: 90)
-                            .foregroundColor(page.color)
-                            .shadow(color: page.color.opacity(0.8), radius: 10)
-                            .scaleEffect(isAnimating ? 1.1 : 1.0)
-                    } else {
-                        Image(page.imageName)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 120, height: 120)
-                            .shadow(color: page.color.opacity(0.5), radius: 10)
-                            .scaleEffect(isAnimating ? 1.05 : 1.0)
-                            .offset(y: isAnimating ? -10 : 0)
-                    }
                 }
                 .padding(.bottom, 20)
                 .accessibilityHidden(true) // Controls are visual only here
