@@ -34,7 +34,8 @@ struct OnboardingView: View {
             description: "Streaks of **3, 5, 10, 20, and 50** trigger Evolution. Maintain **Perfect Execution** to keep your companion Happy.",
             imageName: "creature_stage5_happy",
             color: .pink,
-            isSystemImage: false
+            isSystemImage: false,
+            additionalImages: ["creature_stage0_happy", "creature_stage2_happy", "creature_stage5_happy"]
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
@@ -134,7 +135,7 @@ struct OnboardingNavigationButton: View {
     @State private var isPressed = false
 
     // Physical properties
-    private let cornerRadius: CGFloat = 12
+    private let cornerRadius: CGFloat = 16
     private let depth: CGFloat = 6
 
     var body: some View {
@@ -217,11 +218,15 @@ struct OnboardingPageData {
     let color: Color
     var isSystemImage: Bool = true
     var showControls: Bool = false
+    var additionalImages: [String]? = nil
 }
 
 struct OnboardingPageView: View {
     let page: OnboardingPageData
     @State private var isAnimating = false
+    @State private var currentImageIndex = 0
+    @State private var showText = false
+    @State private var timer: Timer? = nil
 
     var body: some View {
         VStack(spacing: 30) {
@@ -236,12 +241,11 @@ struct OnboardingPageView: View {
                         .frame(width: 250, height: 250)
                         .blur(radius: 20)
 
-                // Ring
-                Circle()
-                    .stroke(page.color.opacity(0.5), lineWidth: 2)
-                    .frame(width: 200, height: 200)
+                    // Ring
+                    Circle()
+                        .stroke(page.color.opacity(0.5), lineWidth: 2)
+                        .frame(width: 200, height: 200)
 
-                if page.showControls {
                     GameBoyControlsView(
                         onDPadPress: { _ in },
                         onAPress: {},
@@ -253,25 +257,6 @@ struct OnboardingPageView: View {
                     )
                     .scaleEffect(0.7)
                     .disabled(true)
-                } else {
-                    // Image
-                    if page.isSystemImage {
-                        Image(systemName: page.imageName)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 90, height: 90)
-                            .foregroundColor(page.color)
-                            .shadow(color: page.color.opacity(0.8), radius: 10)
-                            .scaleEffect(isAnimating ? 1.1 : 1.0)
-                    } else {
-                        Image(page.imageName)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 120, height: 120)
-                            .shadow(color: page.color.opacity(0.5), radius: 10)
-                            .scaleEffect(isAnimating ? 1.05 : 1.0)
-                            .offset(y: isAnimating ? -10 : 0)
-                    }
                 }
                 .padding(.bottom, 20)
                 .accessibilityHidden(true) // Controls are visual only here
@@ -300,40 +285,59 @@ struct OnboardingPageView: View {
                             .shadow(color: page.color.opacity(0.8), radius: 10)
                             .scaleEffect(isAnimating ? 1.1 : 1.0)
                     } else {
-                        Image(page.imageName)
+                        let imageName = page.additionalImages?[currentImageIndex] ?? page.imageName
+                        Image(imageName)
                             .resizable()
                             .scaledToFit()
                             .frame(width: 120, height: 120)
                             .shadow(color: page.color.opacity(0.5), radius: 10)
                             .scaleEffect(isAnimating ? 1.05 : 1.0)
                             .offset(y: isAnimating ? -10 : 0)
+                            .id(imageName) // Force redraw for transition if needed, though mostly just sprite change
+                            .animation(.easeInOut(duration: 0.3), value: currentImageIndex)
                     }
                 }
                 .accessibilityHidden(true)
                 .padding(.bottom, 20)
             }
 
-            // Title
-            Text(page.title)
-                .font(.system(size: 28, weight: .black, design: .monospaced))
-                .multilineTextAlignment(.center)
-                .foregroundColor(.white)
-                .padding(.horizontal)
-                .foregroundColor(.white)
-                .shadow(color: page.color.opacity(0.5), radius: 5)
-                .accessibilityAddTraits(.isHeader)
+            if showText {
+                VStack(spacing: 30) {
+                    // Title
+                    Text(page.title)
+                        .font(.system(size: 28, weight: .black, design: .monospaced))
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(.white)
+                        .padding(.horizontal)
+                        .foregroundColor(.white)
+                        .shadow(color: page.color.opacity(0.5), radius: 5)
+                        .accessibilityAddTraits(.isHeader)
 
-            // Markdown-enabled text description
-            Text(.init(page.description))
-                .font(.body)
-                .multilineTextAlignment(.center)
-                .foregroundColor(.white.opacity(0.8))
-                .padding(.horizontal, 40)
-                .lineSpacing(6)
+                    // Markdown-enabled text description
+                    Text(.init(page.description))
+                        .font(.body)
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(.white.opacity(0.8))
+                        .padding(.horizontal, 40)
+                        .lineSpacing(6)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else {
+                // Placeholder to keep spacing
+                VStack(spacing: 30) {
+                    Text(page.title).hidden()
+                    Text(page.description).hidden()
+                }
+            }
 
             Spacer()
         }
         .onAppear {
+            // Text Animation
+            withAnimation(.easeOut(duration: 0.8).delay(0.2)) {
+                showText = true
+            }
+
             // OPTIMIZATION: Consolidated animations to prevent conflict and glitches
             withAnimation(
                 .easeInOut(duration: 2.5)
@@ -341,10 +345,24 @@ struct OnboardingPageView: View {
             ) {
                 isAnimating = true
             }
+
+            // Image Cycling for Evolution
+            if let images = page.additionalImages, !images.isEmpty {
+                timer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
+                    withAnimation {
+                        currentImageIndex = (currentImageIndex + 1) % images.count
+                    }
+                }
+            }
         }
         .onDisappear {
             // Stop animation when page is not visible to save resources
             isAnimating = false
+            showText = false // Reset for next appear
+            currentImageIndex = 0
+
+            timer?.invalidate()
+            timer = nil
         }
     }
 }
