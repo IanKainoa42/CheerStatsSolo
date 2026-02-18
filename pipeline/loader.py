@@ -30,8 +30,8 @@ class Loader:
                 Skill.category.in_(unique_categories)
             ))
             existing_skills = session.execute(stmt).scalars().all()
-            # Map (name, category) -> skill_id
-            skill_map = {(s.name, s.category): s.id for s in existing_skills}
+            # Map (name, category) -> Skill object
+            skill_map = {(s.name, s.category): s for s in existing_skills}
 
             # 1. Resolve Skills and Prepare Attempt Data
 
@@ -72,27 +72,14 @@ class Loader:
                     'notes': row.notes
                 })
 
-                # Prepare for insert
-                skills_to_insert = missing_skills_df[['id', 'name', 'category', 'difficulty', 'level']].to_dict('records')
-                session.bulk_insert_mappings(Skill, skills_to_insert)
-
-                # Update map with new skills
-                new_skills_map = missing_skills_df[['name', 'category', 'id']].rename(columns={'id': 'skill_id'})
-                existing_skills_df = pd.concat([existing_skills_df, new_skills_map], ignore_index=True)
-
-            # Map skill_id to main DataFrame
-            df_with_ids = pd.merge(df, existing_skills_df, on=['name', 'category'], how='left')
-
-            # Prepare attempts_to_check equivalent (DataFrame with skill_id)
-            if df_with_ids.empty:
+            if not attempts_to_check:
+                logger.info("No attempts to process.")
                 return
 
-            # Proceed to Attempt filtering using df_with_ids
-
             # 2. Batch Check Existing Attempts
-            user_ids = df_with_ids['user_id'].unique().tolist()
-            min_ts = df_with_ids['timestamp'].min()
-            max_ts = df_with_ids['timestamp'].max()
+            user_ids = df['user_id'].unique().tolist()
+            min_ts = df['timestamp'].min()
+            max_ts = df['timestamp'].max()
 
             # Fetch potential matches based on user and time range
             stmt = select(Attempt.user_id, Attempt.skill_id, Attempt.timestamp).where(and_(
@@ -121,9 +108,9 @@ class Loader:
                     ))
                     current_batch_keys.add(key)
 
-            if new_attempts_data:
-                session.bulk_insert_mappings(Attempt, new_attempts_data)
-                logger.info(f"Inserted {len(new_attempts_data)} new attempts.")
+            if new_attempts:
+                session.bulk_save_objects(new_attempts)
+                logger.info(f"Inserted {len(new_attempts)} new attempts.")
             else:
                 logger.info("No new attempts to insert.")
 
