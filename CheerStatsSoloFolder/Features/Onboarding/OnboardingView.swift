@@ -132,7 +132,6 @@ struct OnboardingNavigationButton: View {
     let color: Color
     let action: () -> Void
     @State private var isPulsing = false
-    @State private var isPressed = false
 
     // Physical properties
     private let cornerRadius: CGFloat = 16
@@ -153,35 +152,14 @@ struct OnboardingNavigationButton: View {
             .foregroundColor(.white)
             .frame(maxWidth: .infinity)
             .padding()
-            .background(
-                ZStack {
-                    // 1. Base Layer (Shadow/Depth)
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(Color(white: 0.15))
-                        .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
-                        .offset(y: isPressed ? 0 : depth)
-
-                    // 2. Button Face (Gradient)
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(
-                            LinearGradient(
-                                gradient: Gradient(colors: [color, color.opacity(0.6)]),
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: cornerRadius)
-                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
-                        )
-                }
-            )
-            .offset(y: isPressed ? depth : 0) // Move down when pressed
-            .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
-            .padding(.horizontal)
-            .scaleEffect(isLastPage && isPulsing ? 1.05 : 1.0)
         }
-        .buttonStyle(OnboardingButtonStyle(isPressed: $isPressed))
+        .buttonStyle(OnboardingButtonStyle(
+            color: color,
+            cornerRadius: cornerRadius,
+            depth: depth,
+            isLastPage: isLastPage,
+            isPulsing: isPulsing
+        ))
         .accessibilityLabel(isLastPage ? "Begin Mission" : "Next Step")
         .accessibilityHint(isLastPage ? "Completes setup and starts mission assignment" : "Proceeds to the next onboarding screen")
         .onAppear {
@@ -369,15 +347,44 @@ struct OnboardingPageView: View {
 
 // Custom button style for retro feel
 struct OnboardingButtonStyle: ButtonStyle {
-    @Binding var isPressed: Bool
+    let color: Color
+    let cornerRadius: CGFloat
+    let depth: CGFloat
+    let isLastPage: Bool
+    let isPulsing: Bool
 
     func makeBody(configuration: Configuration) -> some View {
+        let isPressed = configuration.isPressed
+
         configuration.label
-            .onChange(of: configuration.isPressed) { newValue in
-                withAnimation(.spring(response: 0.1, dampingFraction: 0.6)) {
-                    isPressed = newValue
+            .background(
+                ZStack {
+                    // 1. Base Layer (Shadow/Depth)
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .fill(Color(white: 0.15))
+                        .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
+                        .offset(y: isPressed ? 0 : depth)
+
+                    // 2. Button Face (Gradient)
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .fill(
+                            LinearGradient(
+                                gradient: Gradient(colors: [color, color.opacity(0.6)]),
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: cornerRadius)
+                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                        )
                 }
-            }
+            )
+            .offset(y: isPressed ? depth : 0) // Move down when pressed
+            .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
+            .padding(.horizontal)
+            .scaleEffect(isLastPage && isPulsing ? 1.05 : 1.0)
+            .animation(.spring(response: 0.1, dampingFraction: 0.6), value: isPressed)
     }
 }
 
