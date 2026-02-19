@@ -17,7 +17,7 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
-            description: "Booting up Companion Protocol...\nNeural Link Established.",
+            description: "Booting up Companion Protocol...\nNeural Link Established.\nYour new companion awaits.",
             imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false
@@ -35,7 +35,14 @@ struct OnboardingView: View {
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false,
-            additionalImages: ["creature_stage0_happy", "creature_stage2_happy", "creature_stage5_happy"]
+            additionalImages: [
+                "creature_stage0_happy",
+                "creature_stage1_happy",
+                "creature_stage2_happy",
+                "creature_stage3_happy",
+                "creature_stage4_happy",
+                "creature_stage5_happy"
+            ]
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
@@ -228,38 +235,52 @@ struct OnboardingPageView: View {
     @State private var showText = false
     @State private var timer: Timer? = nil
 
+    // Interactive Demo State
+    @State private var demoCreatureOffset: CGSize = .zero
+    @State private var demoCreatureJump: CGFloat = 0
+
     var body: some View {
         VStack(spacing: 30) {
             Spacer()
 
             if page.showControls {
-                // Game Boy Controls Preview
-                ZStack {
-                    // Subtle Glow
-                    Circle()
-                        .fill(page.color.opacity(0.1))
-                        .frame(width: 250, height: 250)
-                        .blur(radius: 20)
+                // Interactive Controls Demo
+                VStack(spacing: 30) {
+                    // Creature Area
+                    ZStack {
+                        // Subtle Glow
+                        Circle()
+                            .fill(page.color.opacity(0.1))
+                            .frame(width: 200, height: 200)
+                            .blur(radius: 20)
 
-                    // Ring
-                    Circle()
-                        .stroke(page.color.opacity(0.5), lineWidth: 2)
-                        .frame(width: 200, height: 200)
+                        // Ring
+                        Circle()
+                            .stroke(page.color.opacity(0.5), lineWidth: 2)
+                            .frame(width: 200, height: 200)
+
+                        // Demo Creature
+                        Image("creature_stage0_neutral")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 60, height: 60)
+                            .offset(x: demoCreatureOffset.width, y: demoCreatureOffset.height + demoCreatureJump)
+                    }
 
                     GameBoyControlsView(
-                        onDPadPress: { _ in },
-                        onAPress: {},
-                        onBPress: {},
+                        onDPadPress: { direction in
+                            moveDemoCreature(direction)
+                        },
+                        onAPress: { triggerJump() },
+                        onBPress: { triggerJump() },
                         aButtonDesc: "Log Attempt",
                         bButtonDesc: "Stats",
                         aButtonLabel: "LOG",
                         bButtonLabel: "STATS"
                     )
                     .scaleEffect(0.7)
-                    .disabled(true)
                 }
                 .padding(.bottom, 20)
-                .accessibilityHidden(true) // Controls are visual only here
             } else {
                 // Icon with glowing circle background
                 ZStack {
@@ -363,6 +384,41 @@ struct OnboardingPageView: View {
 
             timer?.invalidate()
             timer = nil
+        }
+    }
+
+    private func moveDemoCreature(_ direction: DPadDirection) {
+        let step: CGFloat = 20
+        var newX = demoCreatureOffset.width
+        var newY = demoCreatureOffset.height
+
+        switch direction {
+        case .up: newY -= step
+        case .down: newY += step
+        case .left: newX -= step
+        case .right: newX += step
+        }
+
+        // Bounds check (radius ~80 for safety inside 200 width circle)
+        if hypot(newX, newY) < 80 {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                demoCreatureOffset = CGSize(width: newX, height: newY)
+            }
+        } else {
+            // Haptic for hitting boundary
+            let generator = UIImpactFeedbackGenerator(style: .light)
+            generator.impactOccurred()
+        }
+    }
+
+    private func triggerJump() {
+        withAnimation(.spring(response: 0.2, dampingFraction: 0.5)) {
+            demoCreatureJump = -15
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.spring(response: 0.2, dampingFraction: 0.5)) {
+                demoCreatureJump = 0
+            }
         }
     }
 }
