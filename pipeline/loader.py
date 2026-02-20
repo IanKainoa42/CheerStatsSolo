@@ -20,12 +20,20 @@ class Loader:
 
         session = self.Session()
         try:
-            # 1. Bulk Resolve Skills
-            unique_names = df['name'].unique().tolist()
-            unique_categories = df['category'].unique().tolist()
+            # --- 1. Resolve Skills (Bulk) ---
+
+            # Get unique skills from DataFrame
+            # Convert to list of tuples for easy processing
+            unique_skills_df = df[['name', 'category']].drop_duplicates()
+            # If difficulty/level are present, we might want to take the first one or latest
+            # But for identification, name+category is the key.
 
             # Fetch existing skills
-            stmt = select(Skill).where(and_(
+            # optimization: fetch all skills for the names present
+            unique_names = unique_skills_df['name'].unique().tolist()
+            unique_categories = unique_skills_df['category'].unique().tolist()
+
+            stmt = select(Skill.id, Skill.name, Skill.category).where(and_(
                 Skill.name.in_(unique_names),
                 Skill.category.in_(unique_categories)
             ))
@@ -33,13 +41,13 @@ class Loader:
             # Map (name, category) -> Skill object
             skill_map = {(s.name, s.category): s for s in existing_skills}
 
-            # 1. Resolve Skills and Prepare Attempt Data
-
             # Identify new skills
-            new_skills = []
+            new_skills_data = []
 
-            # Get unique skills from dataframe, dropping duplicates by name/category
-            unique_skills_df = df.drop_duplicates(subset=['name', 'category'])
+            # Use iterrows or itertuples on the unique set
+            # We need difficulty and level if available.
+            # Let's group by name, category and take the first row's difficulty/level to be safe
+            # Or just iterate the original df and check map? No, iterate unique.
 
             for row in unique_skills_df.itertuples(index=False):
                 skill_key = (row.name, row.category)
@@ -53,9 +61,18 @@ class Loader:
                     new_skills.append(skill)
                     # Don't update map yet, waiting for IDs
 
-            if new_skills:
-                session.add_all(new_skills)
-                session.flush() # Bulk flush to assign IDs
+            for row in unique_skills_full.itertuples(index=False):
+                key = (row.name, row.category)
+                if key not in skill_map:
+                    new_id = str(uuid.uuid4())
+                    skill_map[key] = new_id
+                    new_skills_data.append({
+                        'id': new_id,
+                        'name': row.name,
+                        'category': row.category,
+                        'difficulty': getattr(row, 'difficulty', None),
+                        'level': getattr(row, 'level', None)
+                    })
 
                 # Update map with new skills
                 for s in new_skills:
@@ -72,8 +89,8 @@ class Loader:
                     'skill_id': skill_id,
                     'timestamp': row.timestamp,
                     'outcome': row.outcome,
-                    'score': row.score,
-                    'notes': row.notes
+                    'score': getattr(row, 'score', None),
+                    'notes': getattr(row, 'notes', None)
                 })
 
             if not attempts_to_check:
@@ -86,21 +103,35 @@ class Loader:
             min_ts = attempts_df['timestamp'].min()
             max_ts = attempts_df['timestamp'].max()
 
-            # Fetch potential matches based on user and time range
+            user_ids = list(set(a['user_id'] for a in attempts_to_check))
+            timestamps = [a['timestamp'] for a in attempts_to_check]
+            if not timestamps:
+                 # Should not happen
+                 return
+
+            min_ts = min(timestamps)
+            max_ts = max(timestamps)
+
+            # Fetch existing attempts keys
             stmt = select(Attempt.user_id, Attempt.skill_id, Attempt.timestamp).where(and_(
                 Attempt.user_id.in_(user_ids),
                 Attempt.timestamp >= min_ts,
                 Attempt.timestamp <= max_ts
             ))
+
             existing_results = session.execute(stmt).all()
+            # Create a set of keys for fast lookup
+            # Ensure timestamp matching is precise. If DB truncates, this might be issue.
+            # Assuming DB stores same precision.
             existing_keys = set((r.user_id, r.skill_id, r.timestamp) for r in existing_results)
 
             # 3. Filter and Insert New Attempts
             new_attempts_data = []
             current_batch_keys = set()
 
-            for attempt_data in attempts_to_check:
-                key = (attempt_data['user_id'], attempt_data['skill_id'], attempt_data['timestamp'])
+            new_attempts_data = []
+            # Also keep track of what we are about to insert to avoid duplicates within the batch itself
+            batch_keys = set()
 
                 if key not in existing_keys and key not in current_batch_keys:
                     new_attempts_data.append({
@@ -120,7 +151,7 @@ class Loader:
                 logger.info("No new attempts to insert.")
 
             session.commit()
-            logger.info(f"Processed {len(df)} records.")
+
         except Exception as e:
             session.rollback()
             logger.error(f"Error loading data: {redact_text(str(e))}")

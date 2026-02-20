@@ -46,29 +46,21 @@ class TestLoaderPerformance(unittest.TestCase):
         df = pd.DataFrame(data)
 
         # Mock existing skills query
-        # session.execute(stmt).scalars().all()
-        existing_skill = Skill(name='ExistingSkill', category='C2', id='exist_id')
-        self.mock_session.execute.return_value.scalars.return_value.all.return_value = [existing_skill]
+        # We select (id, name, category) tuples
+        # existing_skills = session.execute(stmt).all()
+        # Row objects behave like named tuples
+        ExistingSkillRow = MagicMock()
+        ExistingSkillRow.id = 'exist_id'
+        ExistingSkillRow.name = 'ExistingSkill'
+        ExistingSkillRow.category = 'C2'
 
         # Mock existing attempts query (empty result implies all are new attempts)
-        # The second execute call is for existing attempts
-        # We need to distinguish between the two execute calls
-        # 1st call: Select Skills
-        # 2nd call: Select Attempts
+        # 1st execute: Skills
+        # 2nd execute: Attempts
 
-        # We can simulate this by side_effect on execute
-        def execute_side_effect(stmt):
-            # Check if stmt is selecting Skills or Attempts
-            # This is tricky with SQLAlchemy constructs, but we can return different mocks
-            # based on call count if we assume order
-            return MagicMock()
-
-        # Let's just mock the results in order using side_effect on the result chain
-        # 1. Skills result
         mock_result_skills = MagicMock()
-        mock_result_skills.scalars.return_value.all.return_value = [existing_skill]
+        mock_result_skills.all.return_value = [ExistingSkillRow]
 
-        # 2. Attempts result
         mock_result_attempts = MagicMock()
         mock_result_attempts.all.return_value = [] # No existing attempts
 
@@ -82,14 +74,30 @@ class TestLoaderPerformance(unittest.TestCase):
         # 1. Verify existing skills query was made
         self.assertEqual(self.mock_session.execute.call_count, 2)
 
-        # 2. Verify new skills were added in bulk
+        # 2. Verify new skills were added via bulk_insert_mappings
         # We expect 2 new skills (NewSkill1, NewSkill2). NewSkill1 is repeated in data but should be created once.
-        self.assertTrue(self.mock_session.add_all.called)
-        args, _ = self.mock_session.add_all.call_args
-        new_skills_list = args[0]
+        self.assertTrue(self.mock_session.bulk_insert_mappings.called)
+
+        # Check calls to bulk_insert_mappings
+        # It might be called twice: once for Skills, once for Attempts
+        # We can inspect call_args_list
+
+        skill_insert_call = None
+        attempt_insert_call = None
+
+        for call in self.mock_session.bulk_insert_mappings.call_args_list:
+            args, _ = call
+            if args[0] == Skill:
+                skill_insert_call = call
+            elif args[0] == Attempt:
+                attempt_insert_call = call
+
+        self.assertIsNotNone(skill_insert_call, "Skills should be bulk inserted")
+        args, _ = skill_insert_call
+        new_skills_list = args[1]
         self.assertEqual(len(new_skills_list), 2)
 
-        names = sorted([s.name for s in new_skills_list])
+        names = sorted([s['name'] for s in new_skills_list])
         self.assertEqual(names, ['NewSkill1', 'NewSkill2'])
 
         # 3. Verify flush was called exactly once (to generate IDs for new skills)
@@ -102,7 +110,7 @@ class TestLoaderPerformance(unittest.TestCase):
         attempts_list = args_attempts[1]
         self.assertEqual(len(attempts_list), 4)
 
-        # 5. Verify commit
+        # 4. Verify commit
         self.assertTrue(self.mock_session.commit.called)
 
 if __name__ == '__main__':
