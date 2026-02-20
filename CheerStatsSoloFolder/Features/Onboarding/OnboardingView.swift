@@ -17,7 +17,7 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
-            description: "Booting up Companion Protocol...\nNeural Link Established.",
+            description: "Booting up Companion Protocol...\nNeural Link Established.\nYour new companion awaits.",
             imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false
@@ -35,7 +35,14 @@ struct OnboardingView: View {
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false,
-            additionalImages: ["creature_stage0_happy", "creature_stage2_happy", "creature_stage5_happy"]
+            additionalImages: [
+                "creature_stage0_happy",
+                "creature_stage1_happy",
+                "creature_stage2_happy",
+                "creature_stage3_happy",
+                "creature_stage4_happy",
+                "creature_stage5_happy"
+            ]
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
@@ -244,6 +251,10 @@ struct OnboardingPageView: View {
     @State private var previewGlowColor: Color? = nil
     @State private var previewGlowScale: CGFloat = 1.0
     @State private var previewOffset: CGSize = .zero
+
+    // Interactive Demo State
+    @State private var demoCreatureOffset: CGSize = .zero
+    @State private var demoCreatureJump: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 30) {
