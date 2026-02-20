@@ -30,8 +30,8 @@ class Loader:
                 Skill.category.in_(unique_categories)
             ))
             existing_skills = session.execute(stmt).scalars().all()
-            # Map (name, category) -> skill_id
-            skill_map = {(s.name, s.category): s.id for s in existing_skills}
+            # Map (name, category) -> Skill object
+            skill_map = {(s.name, s.category): s for s in existing_skills}
 
             # 1. Resolve Skills and Prepare Attempt Data
 
@@ -113,9 +113,9 @@ class Loader:
                     })
                     current_batch_keys.add(key)
 
-            if new_attempts_data:
-                session.bulk_insert_mappings(Attempt, new_attempts_data)
-                logger.info(f"Inserted {len(new_attempts_data)} new attempts.")
+            if new_attempts:
+                session.bulk_save_objects(new_attempts)
+                logger.info(f"Inserted {len(new_attempts)} new attempts.")
             else:
                 logger.info("No new attempts to insert.")
 
