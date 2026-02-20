@@ -139,7 +139,6 @@ struct OnboardingNavigationButton: View {
     let color: Color
     let action: () -> Void
     @State private var isPulsing = false
-    @State private var isPressed = false
 
     // Physical properties
     private let cornerRadius: CGFloat = 16
@@ -157,38 +156,9 @@ struct OnboardingNavigationButton: View {
                     .fontWeight(.bold)
             }
             .font(.system(.headline, design: .monospaced))
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .padding()
-            .background(
-                ZStack {
-                    // 1. Base Layer (Shadow/Depth)
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(Color(white: 0.15))
-                        .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
-                        .offset(y: isPressed ? 0 : depth)
-
-                    // 2. Button Face (Gradient)
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(
-                            LinearGradient(
-                                gradient: Gradient(colors: [color, color.opacity(0.6)]),
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: cornerRadius)
-                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
-                        )
-                }
-            )
-            .offset(y: isPressed ? depth : 0) // Move down when pressed
-            .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
-            .padding(.horizontal)
-            .scaleEffect(isLastPage && isPulsing ? 1.05 : 1.0)
         }
-        .buttonStyle(OnboardingButtonStyle(isPressed: $isPressed))
+        .buttonStyle(OnboardingButtonStyle(color: color, depth: depth, cornerRadius: cornerRadius))
+        .scaleEffect(isLastPage && isPulsing ? 1.05 : 1.0)
         .accessibilityLabel(isLastPage ? "Begin Mission" : "Next Step")
         .accessibilityHint(isLastPage ? "Completes setup and starts mission assignment" : "Proceeds to the next onboarding screen")
         .onAppear {
@@ -218,6 +188,49 @@ struct OnboardingNavigationButton: View {
     }
 }
 
+// Custom button style for retro feel - Optimized to prevent layout cycles
+struct OnboardingButtonStyle: ButtonStyle {
+    let color: Color
+    let depth: CGFloat
+    let cornerRadius: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isPressed = configuration.isPressed
+
+        configuration.label
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(
+                ZStack {
+                    // 1. Base Layer (Shadow/Depth)
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .fill(Color(white: 0.15))
+                        .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
+                        .offset(y: isPressed ? 0 : depth)
+
+                    // 2. Button Face (Gradient)
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .fill(
+                            LinearGradient(
+                                gradient: Gradient(colors: [color, color.opacity(0.6)]),
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: cornerRadius)
+                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                        )
+                }
+            )
+            .offset(y: isPressed ? depth : 0) // Move down when pressed
+            .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
+            .padding(.horizontal)
+            .animation(.spring(response: 0.1, dampingFraction: 0.6), value: isPressed)
+    }
+}
+
 struct OnboardingPageData {
     let title: String
     let description: String
@@ -233,7 +246,11 @@ struct OnboardingPageView: View {
     @State private var isAnimating = false
     @State private var currentImageIndex = 0
     @State private var showText = false
-    @State private var timer: Timer? = nil
+
+    // Preview state for interactive controls
+    @State private var previewGlowColor: Color? = nil
+    @State private var previewGlowScale: CGFloat = 1.0
+    @State private var previewOffset: CGSize = .zero
 
     // Interactive Demo State
     @State private var demoCreatureOffset: CGSize = .zero
@@ -244,43 +261,74 @@ struct OnboardingPageView: View {
             Spacer()
 
             if page.showControls {
-                // Interactive Controls Demo
-                VStack(spacing: 30) {
-                    // Creature Area
-                    ZStack {
-                        // Subtle Glow
-                        Circle()
-                            .fill(page.color.opacity(0.1))
-                            .frame(width: 200, height: 200)
-                            .blur(radius: 20)
+                // Game Boy Controls Preview
+                ZStack {
+                    // Subtle Glow
+                    Circle()
+                        .fill((previewGlowColor ?? page.color).opacity(0.2))
+                        .frame(width: 250, height: 250)
+                        .blur(radius: 20)
+                        .scaleEffect(previewGlowScale)
+                        .offset(previewOffset)
 
-                        // Ring
-                        Circle()
-                            .stroke(page.color.opacity(0.5), lineWidth: 2)
-                            .frame(width: 200, height: 200)
-
-                        // Demo Creature
-                        Image("creature_stage0_neutral")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 60, height: 60)
-                            .offset(x: demoCreatureOffset.width, y: demoCreatureOffset.height + demoCreatureJump)
-                    }
+                    // Ring
+                    Circle()
+                        .stroke((previewGlowColor ?? page.color).opacity(0.5), lineWidth: 2)
+                        .frame(width: 200, height: 200)
+                        .scaleEffect(previewGlowScale)
+                        .offset(previewOffset)
 
                     GameBoyControlsView(
                         onDPadPress: { direction in
-                            moveDemoCreature(direction)
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                switch direction {
+                                case .up: previewOffset.height -= 15
+                                case .down: previewOffset.height += 15
+                                case .left: previewOffset.width -= 15
+                                case .right: previewOffset.width += 15
+                                }
+                            }
+                            // Reset
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                    previewOffset = .zero
+                                }
+                            }
                         },
-                        onAPress: { triggerJump() },
-                        onBPress: { triggerJump() },
-                        aButtonDesc: "Log Attempt",
-                        bButtonDesc: "Stats",
+                        onAPress: {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                previewGlowColor = .green
+                                previewGlowScale = 1.2
+                            }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                withAnimation {
+                                    previewGlowColor = nil
+                                    previewGlowScale = 1.0
+                                }
+                            }
+                        },
+                        onBPress: {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                previewGlowColor = .blue // Dashboard color
+                                previewGlowScale = 1.2
+                            }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                withAnimation {
+                                    previewGlowColor = nil
+                                    previewGlowScale = 1.0
+                                }
+                            }
+                        },
+                        aButtonDesc: "Preview Log Button",
+                        bButtonDesc: "Preview Stats Button",
                         aButtonLabel: "LOG",
                         bButtonLabel: "STATS"
                     )
                     .scaleEffect(0.7)
                 }
                 .padding(.bottom, 20)
+                .accessibilityLabel("Interactive Controls Preview")
+                .accessibilityHint("Try the buttons to see how they work.")
             } else {
                 // Icon with glowing circle background
                 ZStack {
@@ -366,74 +414,26 @@ struct OnboardingPageView: View {
             ) {
                 isAnimating = true
             }
-
-            // Image Cycling for Evolution
-            if let images = page.additionalImages, !images.isEmpty {
-                timer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
-                    withAnimation {
-                        currentImageIndex = (currentImageIndex + 1) % images.count
-                    }
-                }
-            }
         }
         .onDisappear {
             // Stop animation when page is not visible to save resources
             isAnimating = false
             showText = false // Reset for next appear
             currentImageIndex = 0
-
-            timer?.invalidate()
-            timer = nil
         }
-    }
-
-    private func moveDemoCreature(_ direction: DPadDirection) {
-        let step: CGFloat = 20
-        var newX = demoCreatureOffset.width
-        var newY = demoCreatureOffset.height
-
-        switch direction {
-        case .up: newY -= step
-        case .down: newY += step
-        case .left: newX -= step
-        case .right: newX += step
-        }
-
-        // Bounds check (radius ~80 for safety inside 200 width circle)
-        if hypot(newX, newY) < 80 {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                demoCreatureOffset = CGSize(width: newX, height: newY)
-            }
-        } else {
-            // Haptic for hitting boundary
-            let generator = UIImpactFeedbackGenerator(style: .light)
-            generator.impactOccurred()
-        }
-    }
-
-    private func triggerJump() {
-        withAnimation(.spring(response: 0.2, dampingFraction: 0.5)) {
-            demoCreatureJump = -15
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-            withAnimation(.spring(response: 0.2, dampingFraction: 0.5)) {
-                demoCreatureJump = 0
-            }
-        }
-    }
-}
-
-// Custom button style for retro feel
-struct OnboardingButtonStyle: ButtonStyle {
-    @Binding var isPressed: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .onChange(of: configuration.isPressed) { newValue in
-                withAnimation(.spring(response: 0.1, dampingFraction: 0.6)) {
-                    isPressed = newValue
+        // Use task for better lifecycle management than Timer
+        .task {
+            // Image Cycling for Evolution
+            if let images = page.additionalImages, !images.isEmpty {
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 1_500_000_000) // 1.5 seconds
+                    if Task.isCancelled { break }
+                    withAnimation {
+                        currentImageIndex = (currentImageIndex + 1) % images.count
+                    }
                 }
             }
+        }
     }
 }
 
