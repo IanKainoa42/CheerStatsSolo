@@ -100,9 +100,13 @@ class TestLoaderPerformance(unittest.TestCase):
         names = sorted([s['name'] for s in new_skills_list])
         self.assertEqual(names, ['NewSkill1', 'NewSkill2'])
 
-        # 3. Verify attempt bulk insert
-        self.assertIsNotNone(attempt_insert_call, "Attempts should be bulk inserted")
-        args_attempts, _ = attempt_insert_call
+        # 3. Verify flush was called exactly once (to generate IDs for new skills)
+        self.assertEqual(self.mock_session.flush.call_count, 1)
+
+        # 4. Verify bulk save of attempts
+        # We expect 4 attempts
+        self.assertTrue(self.mock_session.bulk_insert_mappings.called)
+        args_attempts, _ = self.mock_session.bulk_insert_mappings.call_args
         attempts_list = args_attempts[1]
         self.assertEqual(len(attempts_list), 4)
 
