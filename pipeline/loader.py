@@ -51,21 +51,25 @@ class Loader:
                         level=getattr(row, 'level', None)
                     )
                     new_skills.append(skill)
-                    skill_map[skill_key] = skill
+                    # Don't update map yet, waiting for IDs
 
             if new_skills:
                 session.add_all(new_skills)
                 session.flush() # Bulk flush to assign IDs
 
+                # Update map with new skills
+                for s in new_skills:
+                    skill_map[(s.name, s.category)] = s.id
+
             attempts_to_check = []
 
             for row in df.itertuples(index=False):
                 skill_key = (row.name, row.category)
-                skill = skill_map[skill_key]
+                skill_id = skill_map[skill_key]
 
                 attempts_to_check.append({
                     'user_id': row.user_id,
-                    'skill_id': skill.id,
+                    'skill_id': skill_id,
                     'timestamp': row.timestamp,
                     'outcome': row.outcome,
                     'score': row.score,
@@ -73,13 +77,14 @@ class Loader:
                 })
 
             if not attempts_to_check:
-                logger.info("No attempts to process.")
                 return
 
+            attempts_df = pd.DataFrame(attempts_to_check)
+
             # 2. Batch Check Existing Attempts
-            user_ids = df['user_id'].unique().tolist()
-            min_ts = df['timestamp'].min()
-            max_ts = df['timestamp'].max()
+            user_ids = attempts_df['user_id'].unique().tolist()
+            min_ts = attempts_df['timestamp'].min()
+            max_ts = attempts_df['timestamp'].max()
 
             # Fetch potential matches based on user and time range
             stmt = select(Attempt.user_id, Attempt.skill_id, Attempt.timestamp).where(and_(
@@ -91,21 +96,21 @@ class Loader:
             existing_keys = set((r.user_id, r.skill_id, r.timestamp) for r in existing_results)
 
             # 3. Filter and Insert New Attempts
-            new_attempts = []
+            new_attempts_data = []
             current_batch_keys = set()
 
             for attempt_data in attempts_to_check:
                 key = (attempt_data['user_id'], attempt_data['skill_id'], attempt_data['timestamp'])
 
                 if key not in existing_keys and key not in current_batch_keys:
-                    new_attempts.append(Attempt(
-                        skill_id=attempt_data['skill_id'],
-                        user_id=attempt_data['user_id'],
-                        timestamp=attempt_data['timestamp'],
-                        outcome=attempt_data['outcome'],
-                        score=attempt_data['score'],
-                        notes=attempt_data['notes']
-                    ))
+                    new_attempts_data.append({
+                        'skill_id': attempt_data['skill_id'],
+                        'user_id': attempt_data['user_id'],
+                        'timestamp': attempt_data['timestamp'],
+                        'outcome': attempt_data['outcome'],
+                        'score': attempt_data['score'],
+                        'notes': attempt_data['notes']
+                    })
                     current_batch_keys.add(key)
 
             if new_attempts:

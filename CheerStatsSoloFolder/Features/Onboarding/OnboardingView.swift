@@ -17,28 +17,29 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
-            description: "Booting up companion protocol. Establishing neural link with local environment.",
+            description: "Booting up Companion Protocol...\nNeural Link Established.",
             imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "SYMBIOSIS PROTOCOL",
-            description: "Your companion feeds on **Consistency**. Only **Success** builds streaks. **Partial** or **Missed** attempts reset it.",
+            description: "Feeds on **Consistency**.\n**Success** builds streaks.\n**Partial** or **Missed** resets them.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "EVOLUTIONARY GROWTH",
-            description: "Streaks of **3, 5, 10, 20, and 50** trigger Evolution. Maintain **Perfect Execution** to keep your companion Happy.",
+            description: "Evolves at **3, 5, 10, 20, 50**.\n**Perfect Execution** keeps it Happy.",
             imageName: "creature_stage5_happy",
             color: .pink,
-            isSystemImage: false
+            isSystemImage: false,
+            additionalImages: ["creature_stage0_happy", "creature_stage2_happy", "creature_stage5_happy"]
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to roam. **Tap Companion** or press **'A'** to Log. Press **'B'** to view Stats.",
+            description: "Use **D-Pad** to roam.\n**Tap Companion** or press **'A'** to Log.\nPress **'B'** to view Stats.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true,
@@ -46,7 +47,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final step. **Assign your Mission**. One task. One focus. Infinite potential. Begin sequence.",
+            description: "Final Step: **Assign Mission**.\nOne Task. One Focus. Infinite Potential.",
             imageName: "target",
             color: .red,
             isSystemImage: true
@@ -131,10 +132,9 @@ struct OnboardingNavigationButton: View {
     let color: Color
     let action: () -> Void
     @State private var isPulsing = false
-    @State private var isPressed = false
 
     // Physical properties
-    private let cornerRadius: CGFloat = 12
+    private let cornerRadius: CGFloat = 16
     private let depth: CGFloat = 6
 
     var body: some View {
@@ -149,38 +149,9 @@ struct OnboardingNavigationButton: View {
                     .fontWeight(.bold)
             }
             .font(.system(.headline, design: .monospaced))
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .padding()
-            .background(
-                ZStack {
-                    // 1. Base Layer (Shadow/Depth)
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(Color(white: 0.15))
-                        .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
-                        .offset(y: isPressed ? 0 : depth)
-
-                    // 2. Button Face (Gradient)
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(
-                            LinearGradient(
-                                gradient: Gradient(colors: [color, color.opacity(0.6)]),
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: cornerRadius)
-                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
-                        )
-                }
-            )
-            .offset(y: isPressed ? depth : 0) // Move down when pressed
-            .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
-            .padding(.horizontal)
-            .scaleEffect(isLastPage && isPulsing ? 1.05 : 1.0)
         }
-        .buttonStyle(OnboardingButtonStyle(isPressed: $isPressed))
+        .buttonStyle(OnboardingButtonStyle(color: color, depth: depth, cornerRadius: cornerRadius))
+        .scaleEffect(isLastPage && isPulsing ? 1.05 : 1.0)
         .accessibilityLabel(isLastPage ? "Begin Mission" : "Next Step")
         .accessibilityHint(isLastPage ? "Completes setup and starts mission assignment" : "Proceeds to the next onboarding screen")
         .onAppear {
@@ -210,6 +181,49 @@ struct OnboardingNavigationButton: View {
     }
 }
 
+// Custom button style for retro feel - Optimized to prevent layout cycles
+struct OnboardingButtonStyle: ButtonStyle {
+    let color: Color
+    let depth: CGFloat
+    let cornerRadius: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isPressed = configuration.isPressed
+
+        configuration.label
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(
+                ZStack {
+                    // 1. Base Layer (Shadow/Depth)
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .fill(Color(white: 0.15))
+                        .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
+                        .offset(y: isPressed ? 0 : depth)
+
+                    // 2. Button Face (Gradient)
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .fill(
+                            LinearGradient(
+                                gradient: Gradient(colors: [color, color.opacity(0.6)]),
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: cornerRadius)
+                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                        )
+                }
+            )
+            .offset(y: isPressed ? depth : 0) // Move down when pressed
+            .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
+            .padding(.horizontal)
+            .animation(.spring(response: 0.1, dampingFraction: 0.6), value: isPressed)
+    }
+}
+
 struct OnboardingPageData {
     let title: String
     let description: String
@@ -217,11 +231,19 @@ struct OnboardingPageData {
     let color: Color
     var isSystemImage: Bool = true
     var showControls: Bool = false
+    var additionalImages: [String]? = nil
 }
 
 struct OnboardingPageView: View {
     let page: OnboardingPageData
     @State private var isAnimating = false
+    @State private var currentImageIndex = 0
+    @State private var showText = false
+
+    // Preview state for interactive controls
+    @State private var previewGlowColor: Color? = nil
+    @State private var previewGlowScale: CGFloat = 1.0
+    @State private var previewOffset: CGSize = .zero
 
     var body: some View {
         VStack(spacing: 30) {
@@ -232,49 +254,70 @@ struct OnboardingPageView: View {
                 ZStack {
                     // Subtle Glow
                     Circle()
-                        .fill(page.color.opacity(0.1))
+                        .fill((previewGlowColor ?? page.color).opacity(0.2))
                         .frame(width: 250, height: 250)
                         .blur(radius: 20)
+                        .scaleEffect(previewGlowScale)
+                        .offset(previewOffset)
 
-                // Ring
-                Circle()
-                    .stroke(page.color.opacity(0.5), lineWidth: 2)
-                    .frame(width: 200, height: 200)
+                    // Ring
+                    Circle()
+                        .stroke((previewGlowColor ?? page.color).opacity(0.5), lineWidth: 2)
+                        .frame(width: 200, height: 200)
+                        .scaleEffect(previewGlowScale)
+                        .offset(previewOffset)
 
-                if page.showControls {
                     GameBoyControlsView(
-                        onDPadPress: { _ in },
-                        onAPress: {},
-                        onBPress: {},
-                        aButtonDesc: "Log Attempt",
-                        bButtonDesc: "Stats",
+                        onDPadPress: { direction in
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                switch direction {
+                                case .up: previewOffset.height -= 15
+                                case .down: previewOffset.height += 15
+                                case .left: previewOffset.width -= 15
+                                case .right: previewOffset.width += 15
+                                }
+                            }
+                            // Reset
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                    previewOffset = .zero
+                                }
+                            }
+                        },
+                        onAPress: {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                previewGlowColor = .green
+                                previewGlowScale = 1.2
+                            }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                withAnimation {
+                                    previewGlowColor = nil
+                                    previewGlowScale = 1.0
+                                }
+                            }
+                        },
+                        onBPress: {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                previewGlowColor = .blue // Dashboard color
+                                previewGlowScale = 1.2
+                            }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                withAnimation {
+                                    previewGlowColor = nil
+                                    previewGlowScale = 1.0
+                                }
+                            }
+                        },
+                        aButtonDesc: "Preview Log Button",
+                        bButtonDesc: "Preview Stats Button",
                         aButtonLabel: "LOG",
                         bButtonLabel: "STATS"
                     )
                     .scaleEffect(0.7)
-                    .disabled(true)
-                } else {
-                    // Image
-                    if page.isSystemImage {
-                        Image(systemName: page.imageName)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 90, height: 90)
-                            .foregroundColor(page.color)
-                            .shadow(color: page.color.opacity(0.8), radius: 10)
-                            .scaleEffect(isAnimating ? 1.1 : 1.0)
-                    } else {
-                        Image(page.imageName)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 120, height: 120)
-                            .shadow(color: page.color.opacity(0.5), radius: 10)
-                            .scaleEffect(isAnimating ? 1.05 : 1.0)
-                            .offset(y: isAnimating ? -10 : 0)
-                    }
                 }
                 .padding(.bottom, 20)
-                .accessibilityHidden(true) // Controls are visual only here
+                .accessibilityLabel("Interactive Controls Preview")
+                .accessibilityHint("Try the buttons to see how they work.")
             } else {
                 // Icon with glowing circle background
                 ZStack {
@@ -300,40 +343,59 @@ struct OnboardingPageView: View {
                             .shadow(color: page.color.opacity(0.8), radius: 10)
                             .scaleEffect(isAnimating ? 1.1 : 1.0)
                     } else {
-                        Image(page.imageName)
+                        let imageName = page.additionalImages?[currentImageIndex] ?? page.imageName
+                        Image(imageName)
                             .resizable()
                             .scaledToFit()
                             .frame(width: 120, height: 120)
                             .shadow(color: page.color.opacity(0.5), radius: 10)
                             .scaleEffect(isAnimating ? 1.05 : 1.0)
                             .offset(y: isAnimating ? -10 : 0)
+                            .id(imageName) // Force redraw for transition if needed, though mostly just sprite change
+                            .animation(.easeInOut(duration: 0.3), value: currentImageIndex)
                     }
                 }
                 .accessibilityHidden(true)
                 .padding(.bottom, 20)
             }
 
-            // Title
-            Text(page.title)
-                .font(.system(size: 28, weight: .black, design: .monospaced))
-                .multilineTextAlignment(.center)
-                .foregroundColor(.white)
-                .padding(.horizontal)
-                .foregroundColor(.white)
-                .shadow(color: page.color.opacity(0.5), radius: 5)
-                .accessibilityAddTraits(.isHeader)
+            if showText {
+                VStack(spacing: 30) {
+                    // Title
+                    Text(page.title)
+                        .font(.system(size: 28, weight: .black, design: .monospaced))
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(.white)
+                        .padding(.horizontal)
+                        .foregroundColor(.white)
+                        .shadow(color: page.color.opacity(0.5), radius: 5)
+                        .accessibilityAddTraits(.isHeader)
 
-            // Markdown-enabled text description
-            Text(.init(page.description))
-                .font(.body)
-                .multilineTextAlignment(.center)
-                .foregroundColor(.white.opacity(0.8))
-                .padding(.horizontal, 40)
-                .lineSpacing(6)
+                    // Markdown-enabled text description
+                    Text(.init(page.description))
+                        .font(.body)
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(.white.opacity(0.8))
+                        .padding(.horizontal, 40)
+                        .lineSpacing(6)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else {
+                // Placeholder to keep spacing
+                VStack(spacing: 30) {
+                    Text(page.title).hidden()
+                    Text(page.description).hidden()
+                }
+            }
 
             Spacer()
         }
         .onAppear {
+            // Text Animation
+            withAnimation(.easeOut(duration: 0.8).delay(0.2)) {
+                showText = true
+            }
+
             // OPTIMIZATION: Consolidated animations to prevent conflict and glitches
             withAnimation(
                 .easeInOut(duration: 2.5)
@@ -345,21 +407,22 @@ struct OnboardingPageView: View {
         .onDisappear {
             // Stop animation when page is not visible to save resources
             isAnimating = false
+            showText = false // Reset for next appear
+            currentImageIndex = 0
         }
-    }
-}
-
-// Custom button style for retro feel
-struct OnboardingButtonStyle: ButtonStyle {
-    @Binding var isPressed: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .onChange(of: configuration.isPressed) { newValue in
-                withAnimation(.spring(response: 0.1, dampingFraction: 0.6)) {
-                    isPressed = newValue
+        // Use task for better lifecycle management than Timer
+        .task {
+            // Image Cycling for Evolution
+            if let images = page.additionalImages, !images.isEmpty {
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 1_500_000_000) // 1.5 seconds
+                    if Task.isCancelled { break }
+                    withAnimation {
+                        currentImageIndex = (currentImageIndex + 1) % images.count
+                    }
                 }
             }
+        }
     }
 }
 

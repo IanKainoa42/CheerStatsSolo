@@ -97,9 +97,9 @@ class TestLoaderPerformance(unittest.TestCase):
 
         # 4. Verify bulk save of attempts
         # We expect 4 attempts
-        self.assertTrue(self.mock_session.bulk_save_objects.called)
-        args_attempts, _ = self.mock_session.bulk_save_objects.call_args
-        attempts_list = args_attempts[0]
+        self.assertTrue(self.mock_session.bulk_insert_mappings.called)
+        args_attempts, _ = self.mock_session.bulk_insert_mappings.call_args
+        attempts_list = args_attempts[1]
         self.assertEqual(len(attempts_list), 4)
 
         # 5. Verify commit
