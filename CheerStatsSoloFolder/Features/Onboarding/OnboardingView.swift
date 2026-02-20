@@ -228,6 +228,11 @@ struct OnboardingPageView: View {
     @State private var showText = false
     @State private var timer: Timer? = nil
 
+    // Preview state for interactive controls
+    @State private var previewGlowColor: Color? = nil
+    @State private var previewGlowScale: CGFloat = 1.0
+    @State private var previewOffset: CGSize = .zero
+
     var body: some View {
         VStack(spacing: 30) {
             Spacer()
@@ -237,29 +242,70 @@ struct OnboardingPageView: View {
                 ZStack {
                     // Subtle Glow
                     Circle()
-                        .fill(page.color.opacity(0.1))
+                        .fill((previewGlowColor ?? page.color).opacity(0.2))
                         .frame(width: 250, height: 250)
                         .blur(radius: 20)
+                        .scaleEffect(previewGlowScale)
+                        .offset(previewOffset)
 
                     // Ring
                     Circle()
-                        .stroke(page.color.opacity(0.5), lineWidth: 2)
+                        .stroke((previewGlowColor ?? page.color).opacity(0.5), lineWidth: 2)
                         .frame(width: 200, height: 200)
+                        .scaleEffect(previewGlowScale)
+                        .offset(previewOffset)
 
                     GameBoyControlsView(
-                        onDPadPress: { _ in },
-                        onAPress: {},
-                        onBPress: {},
-                        aButtonDesc: "Log Attempt",
-                        bButtonDesc: "Stats",
+                        onDPadPress: { direction in
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                switch direction {
+                                case .up: previewOffset.height -= 15
+                                case .down: previewOffset.height += 15
+                                case .left: previewOffset.width -= 15
+                                case .right: previewOffset.width += 15
+                                }
+                            }
+                            // Reset
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                    previewOffset = .zero
+                                }
+                            }
+                        },
+                        onAPress: {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                previewGlowColor = .green
+                                previewGlowScale = 1.2
+                            }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                withAnimation {
+                                    previewGlowColor = nil
+                                    previewGlowScale = 1.0
+                                }
+                            }
+                        },
+                        onBPress: {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                previewGlowColor = .blue // Dashboard color
+                                previewGlowScale = 1.2
+                            }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                withAnimation {
+                                    previewGlowColor = nil
+                                    previewGlowScale = 1.0
+                                }
+                            }
+                        },
+                        aButtonDesc: "Preview Log Button",
+                        bButtonDesc: "Preview Stats Button",
                         aButtonLabel: "LOG",
                         bButtonLabel: "STATS"
                     )
                     .scaleEffect(0.7)
-                    .disabled(true)
                 }
                 .padding(.bottom, 20)
-                .accessibilityHidden(true) // Controls are visual only here
+                .accessibilityLabel("Interactive Controls Preview")
+                .accessibilityHint("Try the buttons to see how they work.")
             } else {
                 // Icon with glowing circle background
                 ZStack {
