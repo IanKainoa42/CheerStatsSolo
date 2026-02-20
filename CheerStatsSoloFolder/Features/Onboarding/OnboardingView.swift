@@ -132,7 +132,6 @@ struct OnboardingNavigationButton: View {
     let color: Color
     let action: () -> Void
     @State private var isPulsing = false
-    @State private var isPressed = false
 
     // Physical properties
     private let cornerRadius: CGFloat = 16
@@ -150,38 +149,9 @@ struct OnboardingNavigationButton: View {
                     .fontWeight(.bold)
             }
             .font(.system(.headline, design: .monospaced))
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .padding()
-            .background(
-                ZStack {
-                    // 1. Base Layer (Shadow/Depth)
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(Color(white: 0.15))
-                        .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
-                        .offset(y: isPressed ? 0 : depth)
-
-                    // 2. Button Face (Gradient)
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(
-                            LinearGradient(
-                                gradient: Gradient(colors: [color, color.opacity(0.6)]),
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: cornerRadius)
-                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
-                        )
-                }
-            )
-            .offset(y: isPressed ? depth : 0) // Move down when pressed
-            .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
-            .padding(.horizontal)
-            .scaleEffect(isLastPage && isPulsing ? 1.05 : 1.0)
         }
-        .buttonStyle(OnboardingButtonStyle(isPressed: $isPressed))
+        .buttonStyle(OnboardingButtonStyle(color: color, depth: depth, cornerRadius: cornerRadius))
+        .scaleEffect(isLastPage && isPulsing ? 1.05 : 1.0)
         .accessibilityLabel(isLastPage ? "Begin Mission" : "Next Step")
         .accessibilityHint(isLastPage ? "Completes setup and starts mission assignment" : "Proceeds to the next onboarding screen")
         .onAppear {
@@ -211,6 +181,49 @@ struct OnboardingNavigationButton: View {
     }
 }
 
+// Custom button style for retro feel - Optimized to prevent layout cycles
+struct OnboardingButtonStyle: ButtonStyle {
+    let color: Color
+    let depth: CGFloat
+    let cornerRadius: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isPressed = configuration.isPressed
+
+        configuration.label
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(
+                ZStack {
+                    // 1. Base Layer (Shadow/Depth)
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .fill(Color(white: 0.15))
+                        .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
+                        .offset(y: isPressed ? 0 : depth)
+
+                    // 2. Button Face (Gradient)
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .fill(
+                            LinearGradient(
+                                gradient: Gradient(colors: [color, color.opacity(0.6)]),
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: cornerRadius)
+                                .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                        )
+                }
+            )
+            .offset(y: isPressed ? depth : 0) // Move down when pressed
+            .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
+            .padding(.horizontal)
+            .animation(.spring(response: 0.1, dampingFraction: 0.6), value: isPressed)
+    }
+}
+
 struct OnboardingPageData {
     let title: String
     let description: String
@@ -226,7 +239,6 @@ struct OnboardingPageView: View {
     @State private var isAnimating = false
     @State private var currentImageIndex = 0
     @State private var showText = false
-    @State private var timer: Timer? = nil
 
     var body: some View {
         VStack(spacing: 30) {
@@ -345,39 +357,26 @@ struct OnboardingPageView: View {
             ) {
                 isAnimating = true
             }
-
-            // Image Cycling for Evolution
-            if let images = page.additionalImages, !images.isEmpty {
-                timer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
-                    withAnimation {
-                        currentImageIndex = (currentImageIndex + 1) % images.count
-                    }
-                }
-            }
         }
         .onDisappear {
             // Stop animation when page is not visible to save resources
             isAnimating = false
             showText = false // Reset for next appear
             currentImageIndex = 0
-
-            timer?.invalidate()
-            timer = nil
         }
-    }
-}
-
-// Custom button style for retro feel
-struct OnboardingButtonStyle: ButtonStyle {
-    @Binding var isPressed: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .onChange(of: configuration.isPressed) { newValue in
-                withAnimation(.spring(response: 0.1, dampingFraction: 0.6)) {
-                    isPressed = newValue
+        // Use task for better lifecycle management than Timer
+        .task {
+            // Image Cycling for Evolution
+            if let images = page.additionalImages, !images.isEmpty {
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 1_500_000_000) // 1.5 seconds
+                    if Task.isCancelled { break }
+                    withAnimation {
+                        currentImageIndex = (currentImageIndex + 1) % images.count
+                    }
                 }
             }
+        }
     }
 }
 
