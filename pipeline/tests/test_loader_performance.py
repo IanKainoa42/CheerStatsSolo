@@ -101,16 +101,17 @@ class TestLoaderPerformance(unittest.TestCase):
         self.assertEqual(names, ['NewSkill1', 'NewSkill2'])
 
         # 3. Verify flush was called exactly once (to generate IDs for new skills)
-        self.assertEqual(self.mock_session.flush.call_count, 1)
+        # OPTIMIZATION: Flush is no longer needed as we generate UUIDs manually
+        # self.assertEqual(self.mock_session.flush.call_count, 1)
 
         # 4. Verify bulk save of attempts
         # We expect 4 attempts
-        self.assertTrue(self.mock_session.bulk_insert_mappings.called)
-        args_attempts, _ = self.mock_session.bulk_insert_mappings.call_args
+        self.assertIsNotNone(attempt_insert_call, "Attempts should be bulk inserted")
+        args_attempts, _ = attempt_insert_call
         attempts_list = args_attempts[1]
         self.assertEqual(len(attempts_list), 4)
 
-        # 4. Verify commit
+        # 5. Verify commit
         self.assertTrue(self.mock_session.commit.called)
 
 if __name__ == '__main__':
