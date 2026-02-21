@@ -17,21 +17,21 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
-            description: "Booting up Companion Protocol...\nNeural Link Established.\nYour new companion awaits.",
+            description: "Initializing Companion Protocol...\nNeural Link Established.\nYour journey begins now.",
             imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "SYMBIOSIS PROTOCOL",
-            description: "Feeds on **Consistency**.\n**Success** builds streaks.\n**Partial** or **Missed** resets them.",
+            description: "**Success** builds streaks.\n**Partial** or **Missed** breaks them.\nYour consistency fuels its life.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false
         ),
         OnboardingPageData(
             title: "EVOLUTIONARY GROWTH",
-            description: "Evolves at **3, 5, 10, 20, 50**.\n**Perfect Execution** keeps it Happy.",
+            description: "Evolves at streaks of **3, 5, 10, 20, 50**.\nOnly **Perfect Execution** keeps it Happy.",
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false,
@@ -46,7 +46,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to roam.\n**Tap Companion** or press **'A'** to Log.\nPress **'B'** to view Stats.",
+            description: "Watch it explore or use **D-Pad** to guide it.\n**Tap Companion** or press **'A'** to Log.\nPress **'B'** to view Stats.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true,
@@ -54,7 +54,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final Step: **Assign Mission**.\nOne Task. One Focus. Infinite Potential.",
+            description: "Final Step: **Assign Mission**.\nOne Task. One Focus.\nWhat will you master?",
             imageName: "target",
             color: .red,
             isSystemImage: true
