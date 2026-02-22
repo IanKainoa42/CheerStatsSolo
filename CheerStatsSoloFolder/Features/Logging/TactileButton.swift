@@ -56,7 +56,9 @@ struct TactileButton: View {
         #endif
 
         // Sound: System click (Sound ID 1104 is standard UI click)
-        AudioServicesPlaySystemSound(1104)
+        DispatchQueue.global(qos: .userInitiated).async {
+            AudioServicesPlaySystemSound(1104)
+        }
     }
 }
 
