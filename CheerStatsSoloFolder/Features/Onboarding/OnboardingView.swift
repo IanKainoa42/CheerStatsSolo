@@ -146,7 +146,9 @@ struct OnboardingNavigationButton: View {
 
     var body: some View {
         Button(action: {
-            AudioServicesPlaySystemSound(1104)
+            DispatchQueue.global(qos: .userInitiated).async {
+                AudioServicesPlaySystemSound(1104)
+            }
             action()
         }) {
             HStack {

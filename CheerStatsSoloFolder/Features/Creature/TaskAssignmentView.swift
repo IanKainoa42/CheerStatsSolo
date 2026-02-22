@@ -129,7 +129,9 @@ struct TaskAssignmentView: View {
                 // Begin button
                 Button(action: {
                     if isValid {
-                        AudioServicesPlaySystemSound(1104)
+                        DispatchQueue.global(qos: .userInitiated).async {
+                            AudioServicesPlaySystemSound(1104)
+                        }
                     }
                     assignTask()
                 }) {
@@ -203,7 +205,9 @@ struct TaskAssignmentView: View {
 
         // Haptic feedback
         Self.feedbackGenerator.notificationOccurred(.success)
-        AudioServicesPlaySystemSound(1104)
+        DispatchQueue.global(qos: .userInitiated).async {
+            AudioServicesPlaySystemSound(1104)
+        }
 
         onComplete()
     }

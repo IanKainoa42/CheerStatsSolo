@@ -181,13 +181,16 @@ struct AttemptRepository {
 
     /// Returns the timestamp of the last attempt for a skill.
     func getLastLoggedTime(for skill: Skill) -> Date? {
-        let request: NSFetchRequest<Attempt> = Attempt.fetchRequest()
+        let request = NSFetchRequest<NSDictionary>(entityName: "Attempt")
         request.predicate = NSPredicate(format: "skill == %@", skill)
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \Attempt.date, ascending: false)]
+        request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
+        request.resultType = .dictionaryResultType
+        request.propertiesToFetch = ["date"]
         request.fetchLimit = 1
 
         do {
-            return try context.fetch(request).first?.date
+            let result = try context.fetch(request)
+            return result.first?["date"] as? Date
         } catch {
             print("Error fetching last attempt: \(error)")
             return nil
