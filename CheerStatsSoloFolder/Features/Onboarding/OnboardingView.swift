@@ -20,18 +20,20 @@ struct OnboardingView: View {
             description: "Booting up Companion Protocol...\nNeural Link Established.\nYour new companion awaits.",
             imageName: "creature_stage0_neutral",
             color: .blue,
-            isSystemImage: false
+            isSystemImage: false,
+            accessibilityLabel: "Creature in egg stage"
         ),
         OnboardingPageData(
             title: "SYMBIOSIS PROTOCOL",
-            description: "Feeds on **Consistency**.\n**Success** builds streaks.\n**Partial** or **Missed** resets them.",
+            description: "Feeds on **Consistency**.\n**Success** strengthens the bond.\n**Misses** break the chain.",
             imageName: "creature_stage2_happy",
             color: .green,
-            isSystemImage: false
+            isSystemImage: false,
+            accessibilityLabel: "Happy creature"
         ),
         OnboardingPageData(
             title: "EVOLUTIONARY GROWTH",
-            description: "Evolves at **3, 5, 10, 20, 50**.\n**Perfect Execution** keeps it Happy.",
+            description: "Unlocks forms at **3, 5, 10, 20, 50**.\n**Perfect Execution** keeps it Happy.",
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false,
@@ -42,22 +44,25 @@ struct OnboardingView: View {
                 "creature_stage3_happy",
                 "creature_stage4_happy",
                 "creature_stage5_happy"
-            ]
+            ],
+            accessibilityLabel: "Fully evolved happy creature"
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Use **D-Pad** to roam.\n**Tap Companion** or press **'A'** to Log.\nPress **'B'** to view Stats.",
+            description: "Guide with **D-Pad**.\nTap Companion or **'A'** to Log.\n**'B'** for Stats.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true,
-            showControls: true
+            showControls: true,
+            accessibilityLabel: "Game Boy style controls"
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final Step: **Assign Mission**.\nOne Task. One Focus. Infinite Potential.",
+            description: "Final Step: **Assign Mission**.\nOne Task. One Focus. Infinite Potential.\n**Data stays private.**",
             imageName: "target",
             color: .red,
-            isSystemImage: true
+            isSystemImage: true,
+            accessibilityLabel: "Begin Mission Button"
         )
     ]
 
@@ -239,6 +244,7 @@ struct OnboardingPageData {
     var isSystemImage: Bool = true
     var showControls: Bool = false
     var additionalImages: [String]? = nil
+    var accessibilityLabel: String? = nil
 }
 
 struct OnboardingPageView: View {
@@ -277,6 +283,17 @@ struct OnboardingPageView: View {
                         .frame(width: 200, height: 200)
                         .scaleEffect(previewGlowScale)
                         .offset(previewOffset)
+
+                    // Creature Preview (Interactive)
+                    Image("creature_stage0_neutral")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 80, height: 80)
+                        .offset(y: -60)
+                        .offset(previewOffset)
+                        .scaleEffect(previewGlowScale)
+                        .shadow(color: (previewGlowColor ?? page.color).opacity(0.5), radius: 10)
+                        .accessibilityHidden(true)
 
                     GameBoyControlsView(
                         onDPadPress: { direction in
@@ -325,6 +342,7 @@ struct OnboardingPageView: View {
                         bButtonLabel: "STATS"
                     )
                     .scaleEffect(0.7)
+                    .offset(y: 60)
                 }
                 .padding(.bottom, 20)
                 .accessibilityLabel("Interactive Controls Preview")
@@ -366,7 +384,8 @@ struct OnboardingPageView: View {
                             .animation(.easeInOut(duration: 0.3), value: currentImageIndex)
                     }
                 }
-                .accessibilityHidden(true)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(page.accessibilityLabel ?? "Onboarding Image")
                 .padding(.bottom, 20)
             }
 
