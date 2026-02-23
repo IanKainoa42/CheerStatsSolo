@@ -21,11 +21,11 @@ struct OnboardingView: View {
             imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false,
-            accessibilityLabel: "Creature in egg stage"
+            accessibilityLabel: "Baby creature"
         ),
         OnboardingPageData(
             title: "SYMBIOSIS PROTOCOL",
-            description: "Feeds on **Consistency**.\n**Success** strengthens the bond.\n**Misses** break the chain.",
+            description: "Feeds on **Daily Consistency**.\n**Success** strengthens the bond.\n**Misses** break the chain.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false,
@@ -33,7 +33,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "EVOLUTIONARY GROWTH",
-            description: "Unlocks forms at **3, 5, 10, 20, 50**.\n**Perfect Execution** keeps it Happy.",
+            description: "**Streaks** unlock forms at **3, 5, 10, 20, 50**.\n**Perfect Execution** keeps it Happy.",
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false,
@@ -49,7 +49,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Guide with **D-Pad**.\nTap Companion or **'A'** to Log.\n**'B'** for Stats.",
+            description: "Move with **D-Pad**.\nTap Companion or **'A'** to Log.\n**'B'** for Stats.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true,
@@ -58,11 +58,11 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final Step: **Assign Mission**.\nOne Task. One Focus. Infinite Potential.\n**Data stays private.**",
+            description: "Final Step: **Set Directive**.\nOne Task. One Focus. Infinite Potential.\n**Data stays private.**",
             imageName: "target",
             color: .red,
             isSystemImage: true,
-            accessibilityLabel: "Begin Mission Button"
+            accessibilityLabel: "Begin Mission"
         )
     ]
 
