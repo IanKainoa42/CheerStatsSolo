@@ -15,7 +15,8 @@ struct StreakEngine {
     ) -> StreakResult {
         // Filter to only "Hit" outcomes (positive logs)
         let hitAttempts = attempts.filter { $0.outcome == "Hit" }
-        let dates = hitAttempts.compactMap { $0.date }
+        // Ensure dates are sorted for the optimized calculation logic
+        let dates = hitAttempts.compactMap { $0.date }.sorted()
         return calculateStreak(from: dates, calendar: calendar)
     }
 
@@ -35,9 +36,10 @@ struct StreakEngine {
         }
         
         // Extract unique days (start of day)
-        let activeDays = extractActiveDays(from: dates, calendar: calendar)
+        // Optimization: Assume input dates are sorted, use linear scan
+        let sortedDays = extractUniqueSortedDays(from: dates, calendar: calendar)
         
-        guard !activeDays.isEmpty else {
+        guard !sortedDays.isEmpty else {
             return StreakResult(
                 currentStreak: 0,
                 bestStreak: 0,
@@ -45,9 +47,6 @@ struct StreakEngine {
                 allStreaks: []
             )
         }
-        
-        // Sort days chronologically
-        let sortedDays = activeDays.sorted()
         
         // Find all streak periods
         let allStreaks = findStreakPeriods(from: sortedDays, calendar: calendar)
@@ -69,20 +68,24 @@ struct StreakEngine {
         )
     }
     
-    /// Extract unique days (start of day) from dates
-    private static func extractActiveDays(
-        from dates: [Date],
+    /// Extract unique days (start of day) from sorted dates
+    /// Preserves sorted order without sorting again
+    private static func extractUniqueSortedDays(
+        from sortedDates: [Date],
         calendar: Calendar
-    ) -> Set<Date> {
-        var activeDays = Set<Date>()
+    ) -> [Date] {
+        var uniqueDays = [Date]()
+        var lastDay: Date?
         
-        for date in dates {
-            // Get start of day for this date in the user's timezone
+        for date in sortedDates {
             let startOfDay = calendar.startOfDay(for: date)
-            activeDays.insert(startOfDay)
+            if startOfDay != lastDay {
+                uniqueDays.append(startOfDay)
+                lastDay = startOfDay
+            }
         }
         
-        return activeDays
+        return uniqueDays
     }
     
     /// Find all continuous streak periods from sorted days

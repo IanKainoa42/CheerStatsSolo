@@ -120,6 +120,7 @@ struct TactileButtonStyle: ButtonStyle {
                             }
                         )
                 }
+                .drawingGroup() // Optimization: Rasterize complex background off-screen
             )
             .offset(y: isPressed ? depth : 0)  // Move down when pressed
             .animation(.spring(response: 0.1, dampingFraction: 0.6), value: isPressed)
