@@ -53,7 +53,6 @@ def test_vectorization_vs_apply():
 
     # Compare
     pd.testing.assert_frame_equal(df, expected_df)
-    print("Verification successful: Vectorized logic matches apply logic.")
 
 if __name__ == "__main__":
     test_vectorization_vs_apply()
