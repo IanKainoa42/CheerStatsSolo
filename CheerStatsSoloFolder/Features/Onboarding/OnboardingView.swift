@@ -49,7 +49,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Guide with **D-Pad**.\nTap Companion or **'A'** to Log.\n**'B'** for Stats.",
+            description: "Guide with **D-Pad**.\nTap Companion or **'A'** to **Log**.\n**'B'** for **Stats**.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true,
@@ -68,23 +68,8 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            // Retro/Space Background with Starfield
-            // OPTIMIZATION: Rasterize static background into a single Metal texture
-            ZStack {
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.05, green: 0.1, blue: 0.15),
-                        Color(red: 0.1, green: 0.15, blue: 0.2),
-                        Color(red: 0.05, green: 0.08, blue: 0.12),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-
-                StarfieldView()
-            }
-            .ignoresSafeArea()
-            .drawingGroup()
+            // Retro/Space Background
+            SpaceBackgroundView()
 
             VStack {
                 // Pages
@@ -157,7 +142,7 @@ struct OnboardingNavigationButton: View {
             action()
         }) {
             HStack {
-                Text(isLastPage ? "BEGIN MISSION" : "NEXT")
+                Text(isLastPage ? "INITIALIZE SYSTEM" : "NEXT")
                     .fontWeight(.bold)
                 Image(systemName: isLastPage ? "checkmark.shield.fill" : "arrow.right")
                     .fontWeight(.bold)
@@ -166,7 +151,7 @@ struct OnboardingNavigationButton: View {
         }
         .buttonStyle(OnboardingButtonStyle(color: color, depth: depth, cornerRadius: cornerRadius))
         .scaleEffect(isLastPage && isPulsing ? 1.05 : 1.0)
-        .accessibilityLabel(isLastPage ? "Begin Mission" : "Next Step")
+        .accessibilityLabel(isLastPage ? "Initialize System" : "Next Step")
         .accessibilityHint(isLastPage ? "Completes setup and starts mission assignment" : "Proceeds to the next onboarding screen")
         .onAppear {
             if isLastPage {
