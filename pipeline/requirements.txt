@@ -1,5 +1,5 @@
-pandas
-sqlalchemy
-apscheduler
-requests
-pytest
+pandas>=2.0.0
+sqlalchemy>=2.0.0
+apscheduler>=3.10.0
+requests>=2.31.0
+pytest>=7.4.0
