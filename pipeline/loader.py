@@ -83,7 +83,7 @@ class Loader:
                     if isinstance(ts, str):
                         try:
                             ts = parser.parse(ts)
-                        except:
+                        except Exception as e:
                             # If parsing fails, skip or log? For now, let's skip.
                             continue
 
