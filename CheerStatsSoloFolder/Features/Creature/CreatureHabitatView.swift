@@ -281,16 +281,8 @@ private struct CreatureBackgroundView: View {
 
     var body: some View {
         ZStack {
-            // Living Environment Background
-            LinearGradient(
-                colors: [
-                    Color(red: 0.05, green: 0.1, blue: 0.15),
-                    Color(red: 0.1, green: 0.15, blue: 0.2),
-                    Color(red: 0.05, green: 0.08, blue: 0.12),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+            // Base Space Background
+            SpaceBackgroundView()
 
             // Ground texture
             VStack {
@@ -308,11 +300,6 @@ private struct CreatureBackgroundView: View {
                     )
                     .frame(height: size.height * 0.3)
             }
-
-            // Stars / ambient particles (stable positions)
-            StarfieldView()
-                .frame(height: size.height * 0.6)
-                .position(x: size.width / 2, y: size.height * 0.3)
         }
         .drawingGroup() // OPTIMIZATION: Rasterize static background
     }
