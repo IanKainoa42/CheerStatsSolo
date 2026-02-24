@@ -22,22 +22,7 @@ struct TaskAssignmentView: View {
     var body: some View {
         ZStack {
             // Retro/Space Background
-            // OPTIMIZATION: Rasterize static background into a single Metal texture
-            ZStack {
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.05, green: 0.1, blue: 0.15),
-                        Color(red: 0.1, green: 0.15, blue: 0.2),
-                        Color(red: 0.05, green: 0.08, blue: 0.12),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-
-                StarfieldView()
-            }
-            .ignoresSafeArea()
-            .drawingGroup()
+            SpaceBackgroundView()
 
             VStack(spacing: 30) {
                 Spacer()
@@ -129,13 +114,15 @@ struct TaskAssignmentView: View {
                 // Begin button
                 Button(action: {
                     if isValid {
-                        AudioServicesPlaySystemSound(1104)
+                        DispatchQueue.global(qos: .userInitiated).async {
+                            AudioServicesPlaySystemSound(1104)
+                        }
                     }
                     assignTask()
                 }) {
                     HStack {
                         Image(systemName: "arrow.right.circle.fill")
-                        Text("BEGIN SEQUENCE")
+                        Text("CONFIRM DIRECTIVE")
                     }
                     .font(.system(.headline, design: .monospaced))
                     .foregroundColor(.white)
@@ -203,7 +190,9 @@ struct TaskAssignmentView: View {
 
         // Haptic feedback
         Self.feedbackGenerator.notificationOccurred(.success)
-        AudioServicesPlaySystemSound(1104)
+        DispatchQueue.global(qos: .userInitiated).async {
+            AudioServicesPlaySystemSound(1104)
+        }
 
         onComplete()
     }

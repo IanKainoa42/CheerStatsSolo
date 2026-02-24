@@ -34,10 +34,14 @@ struct StreakEngine {
             )
         }
         
-        // Extract unique days (start of day)
-        let activeDays = extractActiveDays(from: dates, calendar: calendar)
+        // Ensure dates are sorted to enable linear O(N) scan
+        // Sorting already-sorted arrays is very fast (O(N))
+        let sortedDates = dates.sorted()
         
-        guard !activeDays.isEmpty else {
+        // Extract unique sorted days (start of day)
+        let sortedDays = extractUniqueSortedDays(from: sortedDates, calendar: calendar)
+
+        guard !sortedDays.isEmpty else {
             return StreakResult(
                 currentStreak: 0,
                 bestStreak: 0,
@@ -45,9 +49,6 @@ struct StreakEngine {
                 allStreaks: []
             )
         }
-        
-        // Sort days chronologically
-        let sortedDays = activeDays.sorted()
         
         // Find all streak periods
         let allStreaks = findStreakPeriods(from: sortedDays, calendar: calendar)
@@ -69,20 +70,24 @@ struct StreakEngine {
         )
     }
     
-    /// Extract unique days (start of day) from dates
-    private static func extractActiveDays(
-        from dates: [Date],
+    /// Extract unique days (start of day) from sorted dates
+    /// Performs a linear O(N) scan instead of Set overhead
+    private static func extractUniqueSortedDays(
+        from sortedDates: [Date],
         calendar: Calendar
-    ) -> Set<Date> {
-        var activeDays = Set<Date>()
+    ) -> [Date] {
+        var uniqueDays: [Date] = []
+        var lastDay: Date?
         
-        for date in dates {
-            // Get start of day for this date in the user's timezone
-            let startOfDay = calendar.startOfDay(for: date)
-            activeDays.insert(startOfDay)
+        for date in sortedDates {
+            let day = calendar.startOfDay(for: date)
+            if day != lastDay {
+                uniqueDays.append(day)
+                lastDay = day
+            }
         }
         
-        return activeDays
+        return uniqueDays
     }
     
     /// Find all continuous streak periods from sorted days
