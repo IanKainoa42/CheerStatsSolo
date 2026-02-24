@@ -14,7 +14,6 @@ struct CreatureHabitatView: View {
     @State private var creaturePosition: CGPoint = CGPoint(x: 0.5, y: 0.5)
     @State private var creatureDirection: CGFloat = 1  // 1 = right, -1 = left
     @State private var isWalking: Bool = false
-    @State private var walkTimer: Timer?
     @State private var showingDashboard: Bool = false
     @State private var showingLogSheet: Bool = false
 
@@ -87,27 +86,42 @@ struct CreatureHabitatView: View {
         }
         .onAppear {
             startIdleAnimation()
-            startAutoWalk()
             updateCreatureState()
         }
-        .onDisappear {
-            stopAutoWalk()
+        .task(id: showingDashboard || showingLogSheet) {
+            // Auto-walk logic using structured concurrency
+            // Pauses when sheets are shown and automatically cancels on disappear
+            if !showingDashboard && !showingLogSheet {
+                while !Task.isCancelled {
+                    do {
+                        try await Task.sleep(nanoseconds: 3_000_000_000) // 3 seconds
+                    } catch {
+                        break // Cancelled
+                    }
+
+                    if !Task.isCancelled {
+                        let randomDirection = Int.random(in: 0...3)
+                        let directions: [DPadDirection] = [.up, .down, .left, .right]
+                        let direction = directions[randomDirection]
+
+                        await MainActor.run {
+                            moveCreature(direction: direction)
+                        }
+                    }
+                }
+            }
         }
         .onChange(of: showingDashboard) { isShowing in
             if isShowing {
-                stopAutoWalk()
                 stopIdleAnimation()
             } else {
-                startAutoWalk()
                 startIdleAnimation()
             }
         }
         .onChange(of: showingLogSheet) { isShowing in
             if isShowing {
-                stopAutoWalk()
                 stopIdleAnimation()
             } else {
-                startAutoWalk()
                 startIdleAnimation()
                 updateCreatureState()
 
@@ -158,21 +172,6 @@ struct CreatureHabitatView: View {
         // Reset animation state smoothly to stop the loop
         withAnimation(.linear(duration: 0.2)) {
             idleOffset = 0
-        }
-    }
-
-    private func stopAutoWalk() {
-        walkTimer?.invalidate()
-        walkTimer = nil
-    }
-
-    private func startAutoWalk() {
-        stopAutoWalk() // Ensure any existing timer is invalidated
-        walkTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { _ in
-            // Random walk in a direction
-            let randomDirection = Int.random(in: 0...3)
-            let directions: [DPadDirection] = [.up, .down, .left, .right]
-            moveCreature(direction: directions[randomDirection])
         }
     }
 
