@@ -58,7 +58,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final Step: **Assign Mission**.\nOne Task. One Focus. Infinite Potential.\n**Data stays private.**",
+            description: "Final Step: **Assign Directive**.\nOne Task. One Focus. Infinite Potential.\n**Data stays private.**",
             imageName: "target",
             color: .red,
             isSystemImage: true,
@@ -244,6 +244,7 @@ struct OnboardingPageView: View {
     @State private var previewGlowColor: Color? = nil
     @State private var previewGlowScale: CGFloat = 1.0
     @State private var previewOffset: CGSize = .zero
+    @State private var previewActionText: String? = nil
 
     // Interactive Demo State
     @State private var demoCreatureOffset: CGSize = .zero
@@ -270,6 +271,23 @@ struct OnboardingPageView: View {
                         .frame(width: 200, height: 200)
                         .scaleEffect(previewGlowScale)
                         .offset(previewOffset)
+
+                    // Action Text Overlay
+                    if let actionText = previewActionText {
+                        Text(actionText)
+                            .font(.system(.headline, design: .monospaced))
+                            .foregroundColor(.white)
+                            .padding(8)
+                            .background(Color.black.opacity(0.8))
+                            .cornerRadius(8)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(Color.white.opacity(0.3), lineWidth: 1)
+                            )
+                            .offset(y: -130)
+                            .transition(.scale.combined(with: .opacity))
+                            .zIndex(1)
+                    }
 
                     // Creature Preview (Interactive)
                     Image("creature_stage0_neutral")
@@ -303,11 +321,21 @@ struct OnboardingPageView: View {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                                 previewGlowColor = .green
                                 previewGlowScale = 1.2
+                                previewActionText = "LOG MODE"
                             }
+
+                            // Reset Glow fast
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                                 withAnimation {
                                     previewGlowColor = nil
                                     previewGlowScale = 1.0
+                                }
+                            }
+
+                            // Reset Text slower
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                                withAnimation {
+                                    previewActionText = nil
                                 }
                             }
                         },
@@ -315,11 +343,21 @@ struct OnboardingPageView: View {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                                 previewGlowColor = .blue // Dashboard color
                                 previewGlowScale = 1.2
+                                previewActionText = "STATS MODE"
                             }
+
+                            // Reset Glow fast
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                                 withAnimation {
                                     previewGlowColor = nil
                                     previewGlowScale = 1.0
+                                }
+                            }
+
+                            // Reset Text slower
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                                withAnimation {
+                                    previewActionText = nil
                                 }
                             }
                         },
