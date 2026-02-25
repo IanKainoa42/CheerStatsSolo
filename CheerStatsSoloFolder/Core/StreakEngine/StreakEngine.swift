@@ -13,9 +13,12 @@ struct StreakEngine {
         from attempts: [Attempt],
         calendar: Calendar = .current
     ) -> StreakResult {
-        // Filter to only "Hit" outcomes (positive logs)
-        let hitAttempts = attempts.filter { $0.outcome == "Hit" }
-        let dates = hitAttempts.compactMap { $0.date }
+        // OPTIMIZATION: Filter to only "Hit" outcomes (positive logs) and extract dates in one pass
+        // This avoids creating an intermediate [Attempt] array from filter()
+        let dates = attempts.compactMap { attempt -> Date? in
+            guard attempt.outcome == "Hit" else { return nil }
+            return attempt.date
+        }
         return calculateStreak(from: dates, calendar: calendar)
     }
 
