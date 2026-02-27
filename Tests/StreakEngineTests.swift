@@ -297,5 +297,19 @@ final class StreakEngineTests: XCTestCase {
         // Should still be 1 day (has at least one Hit)
         XCTAssertEqual(result.currentStreak, 1)
     }
-}
 
+    func testSortedOptimization() {
+        // Test that isSorted: true works correctly with sorted input
+        let date1 = calendar.startOfDay(for: Date())
+        let date2 = calendar.date(byAdding: .day, value: 1, to: date1)!
+        let date3 = calendar.date(byAdding: .day, value: 2, to: date1)!
+
+        // Sorted dates
+        let dates = [date1, date2, date3]
+
+        let result = StreakEngine.calculateStreak(from: dates, calendar: calendar, isSorted: true)
+
+        XCTAssertEqual(result.currentStreak, 3)
+        XCTAssertEqual(result.bestStreak, 3)
+    }
+}
