@@ -17,7 +17,7 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
-            description: "Booting up Companion Protocol...\nNeural Link Established.\nYour new companion awaits.",
+            description: "Booting up Companion Protocol...\nNeural Link Established.\nYour focus partner awaits.",
             imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false,
@@ -33,7 +33,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "EVOLUTIONARY GROWTH",
-            description: "Unlocks forms at **3, 5, 10, 20, 50**.\n**Perfect Execution** keeps it Happy.",
+            description: "Evolves at **3, 5, 10, 20, 50** streaks.\n**Consistent Habits** keep it Happy.",
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false,
@@ -49,7 +49,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Guide with **D-Pad**.\nTap Companion or **'A'** to **Log**.\n**'B'** for **Stats**.",
+            description: "Guide with **D-Pad**.\nTap Companion or **'A'** to **Log Activity**.\n**'B'** to view **Dashboard**.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true,
@@ -58,7 +58,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final Step: **Assign Directive**.\nOne Task. One Focus. Infinite Potential.\n**Data stays private.**",
+            description: "Final Step: **Initialize Directive**.\nOne Goal. One Routine. Infinite Potential.\n**Data stays private.**",
             imageName: "target",
             color: .red,
             isSystemImage: true,
@@ -321,7 +321,7 @@ struct OnboardingPageView: View {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                                 previewGlowColor = .green
                                 previewGlowScale = 1.2
-                                previewActionText = "LOG MODE"
+                                previewActionText = "LOG ACTIVITY"
                             }
 
                             // Reset Glow fast
@@ -343,7 +343,7 @@ struct OnboardingPageView: View {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                                 previewGlowColor = .blue // Dashboard color
                                 previewGlowScale = 1.2
-                                previewActionText = "STATS MODE"
+                                previewActionText = "VIEW DASHBOARD"
                             }
 
                             // Reset Glow fast
@@ -361,8 +361,8 @@ struct OnboardingPageView: View {
                                 }
                             }
                         },
-                        aButtonDesc: "Preview Log Button",
-                        bButtonDesc: "Preview Stats Button",
+                        aButtonDesc: "Log Activity Button",
+                        bButtonDesc: "View Dashboard Button",
                         aButtonLabel: "LOG",
                         bButtonLabel: "STATS"
                     )
