@@ -162,6 +162,7 @@ struct DPadArrowButton: View {
                     .foregroundColor(.white.opacity(0.6))
                     .rotationEffect(.degrees(rotation))
             }
+            .drawingGroup()
         }
         .accessibilityLabel(directionDescription)
         .keyboardShortcut(shortcut, modifiers: [])
@@ -287,6 +288,7 @@ struct GameBoyButtonStyle: ButtonStyle {
                 .overlay(configuration.label)
                 .offset(y: isPressed ? 3 : 0)
         }
+        .drawingGroup()
         .animation(.spring(response: 0.1, dampingFraction: 0.6), value: isPressed)
     }
 }

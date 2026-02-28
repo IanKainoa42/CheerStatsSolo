@@ -215,6 +215,7 @@ struct OnboardingButtonStyle: ButtonStyle {
                                 .stroke(Color.white.opacity(0.3), lineWidth: 1)
                         )
                 }
+                .drawingGroup()
             )
             .offset(y: isPressed ? depth : 0) // Move down when pressed
             .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
