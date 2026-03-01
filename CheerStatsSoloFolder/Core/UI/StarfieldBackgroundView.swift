@@ -16,14 +16,21 @@ struct StarfieldBackgroundView: View {
     // Pre-generated stable star positions
     // Using a static property ensures they are computed once and reused
     private static let stars: [StarParticle] = (0..<40).map { i in
-        // Use deterministic seed based on index for stable positions across app launches
-        srand48(i * 12345)
+        // Use a simple LCG for deterministic pseudo-random numbers
+        // Seed based on index to ensure stability across launches without using non-thread-safe drand48
+        var state = UInt64(i * 12345 + 1)
+
+        func nextDouble() -> Double {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            return Double(state) / Double(UInt64.max)
+        }
+
         return StarParticle(
             id: i,
-            xRatio: CGFloat(drand48()),
-            yRatio: CGFloat(drand48()),
-            size: CGFloat(1 + drand48() * 2),
-            opacity: 0.3 + drand48() * 0.4
+            xRatio: CGFloat(nextDouble()),
+            yRatio: CGFloat(nextDouble()),
+            size: CGFloat(1 + nextDouble() * 2),
+            opacity: 0.3 + nextDouble() * 0.4
         )
     }
 

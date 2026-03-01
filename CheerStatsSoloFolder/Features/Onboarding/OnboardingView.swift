@@ -215,6 +215,7 @@ struct OnboardingButtonStyle: ButtonStyle {
                                 .stroke(Color.white.opacity(0.3), lineWidth: 1)
                         )
                 }
+                .drawingGroup() // OPTIMIZATION: Rasterize gradient background to prevent frame drops
             )
             .offset(y: isPressed ? depth : 0) // Move down when pressed
             .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
@@ -245,10 +246,6 @@ struct OnboardingPageView: View {
     @State private var previewGlowScale: CGFloat = 1.0
     @State private var previewOffset: CGSize = .zero
     @State private var previewActionText: String? = nil
-
-    // Interactive Demo State
-    @State private var demoCreatureOffset: CGSize = .zero
-    @State private var demoCreatureJump: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 30) {
@@ -405,7 +402,6 @@ struct OnboardingPageView: View {
                             .shadow(color: page.color.opacity(0.5), radius: 10)
                             .scaleEffect(isAnimating ? 1.05 : 1.0)
                             .offset(y: isAnimating ? -10 : 0)
-                            .id(imageName) // Force redraw for transition if needed, though mostly just sprite change
                             .animation(.easeInOut(duration: 0.3), value: currentImageIndex)
                     }
                 }

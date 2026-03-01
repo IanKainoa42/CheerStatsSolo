@@ -301,7 +301,6 @@ private struct CreatureBackgroundView: View {
                     .frame(height: size.height * 0.3)
             }
         }
-        .drawingGroup() // OPTIMIZATION: Rasterize static background
     }
 }
 
