@@ -47,7 +47,6 @@ struct AttemptRepository {
                 try context.save()
             } catch {
                 let nsError = error as NSError
-                print("Unresolved error \(nsError), \(nsError.userInfo)")
                 context.rollback()
                 return nil
             }
@@ -93,7 +92,6 @@ struct AttemptRepository {
                     try backgroundContext.save()
                 }
             } catch {
-                print("Error logging attempt async: \(error)")
             }
 
             if let completion = completion {
@@ -192,7 +190,6 @@ struct AttemptRepository {
             let results = try context.fetch(request)
             return results.first?["date"] as? Date
         } catch {
-            print("Error fetching last attempt: \(error)")
             return nil
         }
     }
@@ -233,7 +230,6 @@ struct AttemptRepository {
             }
             return grouped
         } catch {
-            print("Error fetching history: \(error)")
             return [:]
         }
     }

@@ -163,7 +163,6 @@ struct StreakEngine {
             skill.bestStreak = Int16(result.bestStreak)
             skill.lastActiveDay = result.lastActiveDay
         } catch {
-            print("Error recalculating streak: \(error)")
         }
     }
 }

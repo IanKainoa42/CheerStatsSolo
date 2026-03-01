@@ -13,7 +13,6 @@ struct StreakRepository {
         do {
             try context.save()
         } catch {
-            print("Error saving streak recalculation: \(error)")
             context.rollback()
         }
     }
@@ -31,7 +30,6 @@ struct StreakRepository {
         do {
             try context.save()
         } catch {
-            print("Error saving all streak recalculations: \(error)")
             context.rollback()
         }
     }

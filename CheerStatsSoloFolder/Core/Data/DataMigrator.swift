@@ -35,7 +35,6 @@ struct DataMigrator {
             return
         }
         
-        print("Starting consolidated data migration...")
         
         // Perform the migration on the context's queue (background or main depending on context)
         context.perform {
@@ -44,7 +43,6 @@ struct DataMigrator {
                 let skills = try context.fetch(fetchRequest)
                 
                 if skills.isEmpty {
-                    print("No skills found to migrate. Marking migrations as complete.")
                     self.markMigrationsComplete(counters: needsSkillCounters, today: needsTodayAttempts)
                     return
                 }
@@ -89,10 +87,8 @@ struct DataMigrator {
                 }
                 
                 self.markMigrationsComplete(counters: needsSkillCounters, today: needsTodayAttempts)
-                print("Successfully migrated \(skills.count) skills.")
                 
             } catch {
-                print("Failed to perform data migration. Error: \(error.localizedDescription)")
             }
         }
     }
@@ -125,7 +121,6 @@ struct DataMigrator {
             }
             return map
         } catch {
-            print("Error fetching grouped counts: \(error)")
             return [:]
         }
     }

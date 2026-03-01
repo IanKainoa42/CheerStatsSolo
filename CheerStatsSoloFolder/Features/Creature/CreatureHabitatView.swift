@@ -223,7 +223,6 @@ struct CreatureHabitatView: View {
                     }
                 }
             } catch {
-                print("Error fetching skill: \(error)")
             }
         }
     }

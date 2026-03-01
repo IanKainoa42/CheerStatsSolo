@@ -310,13 +310,10 @@ private extension View {
 
         GameBoyControlsView(
             onDPadPress: { direction in
-                print("D-Pad: \(direction)")
             },
             onAPress: {
-                print("A pressed")
             },
             onBPress: {
-                print("B pressed")
             }
         )
     }

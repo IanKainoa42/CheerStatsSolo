@@ -126,7 +126,6 @@ struct LogAttemptSheet: View {
                     dismiss()
                 }
             } catch {
-                print("Error logging outcome: \(error)")
                 DispatchQueue.main.async {
                     isSaving = false
                 }
