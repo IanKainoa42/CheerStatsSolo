@@ -122,7 +122,7 @@ struct TaskAssignmentView: View {
                 }) {
                     HStack {
                         Image(systemName: "arrow.right.circle.fill")
-                        Text("CONFIRM DIRECTIVE")
+                        Text("BEGIN SEQUENCE")
                     }
                     .font(.system(.headline, design: .monospaced))
                     .foregroundColor(.white)

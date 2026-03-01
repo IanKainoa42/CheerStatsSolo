@@ -17,7 +17,7 @@ struct OnboardingView: View {
     let pages = [
         OnboardingPageData(
             title: "INITIALIZE HABITAT",
-            description: "Booting up Companion Protocol...\nNeural Link Established.\nYour new companion awaits.",
+            description: "Booting up Companion Protocol...\nNeural Link Established.\nYour new Focus Partner awaits.",
             imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false,
@@ -33,7 +33,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "EVOLUTIONARY GROWTH",
-            description: "Unlocks forms at **3, 5, 10, 20, 50**.\n**Perfect Execution** keeps it Happy.",
+            description: "Unlocks forms at **3, 5, 10, 20, 50**.\n**Consistent Habits** keeps the creature happy.",
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false,
@@ -49,7 +49,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Guide with **D-Pad**.\nTap Companion or **'A'** to **Log**.\n**'B'** for **Stats**.",
+            description: "Guide with **D-Pad**.\nTap Companion or **'A'** to **Log Activity**.\n**'B'** to view **Dashboard**.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true,
@@ -58,7 +58,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final Step: **Assign Directive**.\nOne Task. One Focus. Infinite Potential.\n**Data stays private.**",
+            description: "Final Step: **Initialize Directive**.\nOne Task. One Focus. Infinite Potential.\n**Data stays private.**",
             imageName: "target",
             color: .red,
             isSystemImage: true,
