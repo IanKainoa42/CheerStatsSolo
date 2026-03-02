@@ -25,7 +25,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "SYMBIOSIS PROTOCOL",
-            description: "Feeds on **Consistency**.\n**Success** strengthens the bond.\n**Misses** break the chain.",
+            description: "Feeds on **Consistency**.\n**SUCCESS** builds your streak.\n**Partial** or **Missed** resets it.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false,
@@ -49,7 +49,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Guide with **D-Pad**.\nTap Companion or **'A'** to **Log**.\n**'B'** for **Stats**.",
+            description: "Move with **D-Pad**.\nTap Companion or **'A'** to **Log**.\n**'B'** to open **Dashboard**.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true,
@@ -321,7 +321,7 @@ struct OnboardingPageView: View {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                                 previewGlowColor = .green
                                 previewGlowScale = 1.2
-                                previewActionText = "LOG MODE"
+                                previewActionText = "LOG ATTEMPT"
                             }
 
                             // Reset Glow fast
@@ -343,7 +343,7 @@ struct OnboardingPageView: View {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                                 previewGlowColor = .blue // Dashboard color
                                 previewGlowScale = 1.2
-                                previewActionText = "STATS MODE"
+                                previewActionText = "DASHBOARD"
                             }
 
                             // Reset Glow fast
