@@ -162,6 +162,7 @@ struct DPadArrowButton: View {
                     .foregroundColor(.white.opacity(0.6))
                     .rotationEffect(.degrees(rotation))
             }
+            .drawingGroup() // OPTIMIZATION: Cache complex gradient and shadows
         }
         .accessibilityLabel(directionDescription)
         .keyboardShortcut(shortcut, modifiers: [])

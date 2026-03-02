@@ -154,6 +154,7 @@ struct TaskAssignmentView: View {
                                         .stroke(Color.white.opacity(0.2), lineWidth: 1)
                                 )
                         }
+                        .drawingGroup() // OPTIMIZATION: Cache complex gradient and shadows
                     )
                     .offset(y: isPressed ? 6 : 0)
                     .shadow(color: !isValid ? .clear : .green.opacity(0.4), radius: 8, x: 0, y: 4)

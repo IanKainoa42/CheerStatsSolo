@@ -120,6 +120,7 @@ struct TactileButtonStyle: ButtonStyle {
                             }
                         )
                 }
+                .drawingGroup() // OPTIMIZATION: Cache complex gradient and shadows
             )
             .offset(y: isPressed ? depth : 0)  // Move down when pressed
             .animation(.spring(response: 0.1, dampingFraction: 0.6), value: isPressed)
