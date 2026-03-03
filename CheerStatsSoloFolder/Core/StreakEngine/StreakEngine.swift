@@ -26,7 +26,8 @@ struct StreakEngine {
     /// Optimized to work directly with dates to avoid fetching full objects
     static func calculateStreak(
         from dates: [Date],
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        isSorted: Bool = false
     ) -> StreakResult {
         guard !dates.isEmpty else {
             return StreakResult(
@@ -39,7 +40,8 @@ struct StreakEngine {
         
         // Ensure dates are sorted to enable linear O(N) scan
         // Sorting already-sorted arrays is very fast (O(N))
-        let sortedDates = dates.sorted()
+        // OPTIMIZATION: Skip sorting if caller guarantees order (e.g., Core Data fetch with sort descriptor)
+        let sortedDates = isSorted ? dates : dates.sorted()
         
         // Extract unique sorted days (start of day)
         let sortedDays = extractUniqueSortedDays(from: sortedDates, calendar: calendar)
@@ -160,7 +162,8 @@ struct StreakEngine {
             let results = try context.fetch(request)
             let dates = results.compactMap { $0["date"] as? Date }
 
-            let result = calculateStreak(from: dates, calendar: calendar)
+            // Pass isSorted: true because the fetch request includes a sort descriptor
+            let result = calculateStreak(from: dates, calendar: calendar, isSorted: true)
 
             skill.currentStreak = Int16(result.currentStreak)
             skill.bestStreak = Int16(result.bestStreak)

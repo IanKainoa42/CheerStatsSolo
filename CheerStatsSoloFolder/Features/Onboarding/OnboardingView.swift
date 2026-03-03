@@ -24,8 +24,8 @@ struct OnboardingView: View {
             accessibilityLabel: "Creature in egg stage"
         ),
         OnboardingPageData(
-            title: "STREAK TRACKING",
-            description: "Build your **Streaks**.\n**Hit** adds to your streak.\n**Misses** and **Bobbles** break the chain.",
+            title: "SYMBIOSIS PROTOCOL",
+            description: "Feeds on **Consistency**.\n**Success** strengthens the bond.\n**Anything else** breaks the chain.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false,
@@ -57,8 +57,8 @@ struct OnboardingView: View {
             accessibilityLabel: "Game Boy style controls"
         ),
         OnboardingPageData(
-            title: "GET STARTED",
-            description: "Final Step: **Create Your First Skill**.\nTrack anything. Infinite Potential.\n**Data stays private.**",
+            title: "MISSION BRIEFING",
+            description: "Final Step: **Establish Directive**.\nOne Task. One Focus. Infinite Potential.\n**Data stays private.**",
             imageName: "target",
             color: .red,
             isSystemImage: true,
@@ -215,6 +215,7 @@ struct OnboardingButtonStyle: ButtonStyle {
                                 .stroke(Color.white.opacity(0.3), lineWidth: 1)
                         )
                 }
+                .drawingGroup() // OPTIMIZATION: Cache background rendering
             )
             .offset(y: isPressed ? depth : 0) // Move down when pressed
             .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
@@ -405,7 +406,6 @@ struct OnboardingPageView: View {
                             .shadow(color: page.color.opacity(0.5), radius: 10)
                             .scaleEffect(isAnimating ? 1.05 : 1.0)
                             .offset(y: isAnimating ? -10 : 0)
-                            .id(imageName) // Force redraw for transition if needed, though mostly just sprite change
                             .animation(.easeInOut(duration: 0.3), value: currentImageIndex)
                     }
                 }
