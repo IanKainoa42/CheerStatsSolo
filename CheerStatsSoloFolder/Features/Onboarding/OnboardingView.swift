@@ -322,7 +322,7 @@ struct OnboardingPageView: View {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                                 previewGlowColor = .green
                                 previewGlowScale = 1.2
-                                previewActionText = "LOG MODE"
+                                previewActionText = "LOG ACTIVITY"
                             }
 
                             // Reset Glow fast
@@ -344,7 +344,7 @@ struct OnboardingPageView: View {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                                 previewGlowColor = .blue // Dashboard color
                                 previewGlowScale = 1.2
-                                previewActionText = "STATS MODE"
+                                previewActionText = "VIEW DASHBOARD"
                             }
 
                             // Reset Glow fast
@@ -362,8 +362,8 @@ struct OnboardingPageView: View {
                                 }
                             }
                         },
-                        aButtonDesc: "Preview Log Button",
-                        bButtonDesc: "Preview Stats Button",
+                        aButtonDesc: "Log Activity Button",
+                        bButtonDesc: "View Dashboard Button",
                         aButtonLabel: "LOG",
                         bButtonLabel: "STATS"
                     )
