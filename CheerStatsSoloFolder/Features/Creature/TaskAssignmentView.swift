@@ -1,13 +1,14 @@
 import AudioToolbox
+import CoreData
 import SwiftUI
 import UIKit
 
 /// First-launch view to assign a task to the creature
 struct TaskAssignmentView: View {
+    @Environment(\.managedObjectContext) private var viewContext
     @AppStorage("assignedTaskName") private var assignedTaskName: String = ""
     @State private var taskInput: String = ""
     @State private var showError: Bool = false
-    @State private var isPressed: Bool = false
     @FocusState private var isTextFieldFocused: Bool
 
     // Optimize haptic latency
@@ -44,12 +45,12 @@ struct TaskAssignmentView: View {
 
                 // Welcome text
                 VStack(spacing: 12) {
-                    Text("COMPANION DETECTED")
+                    Text("CREATE FIRST SKILL")
                         .font(.system(size: 24, weight: .black, design: .monospaced))
                         .foregroundColor(.white)
                         .shadow(color: .green.opacity(0.5), radius: 5)
 
-                    Text("This little creature's life depends on you.")
+                    Text("What skill do you want to track first?")
                         .font(.subheadline)
                         .foregroundColor(.white.opacity(0.7))
                         .multilineTextAlignment(.center)
@@ -57,7 +58,7 @@ struct TaskAssignmentView: View {
 
                 // Task input
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("PRIMARY DIRECTIVE:")
+                    Text("SKILL NAME:")
                         .font(.system(.headline, design: .monospaced))
                         .foregroundColor(.white.opacity(0.9))
 
@@ -101,7 +102,7 @@ struct TaskAssignmentView: View {
 
                 // Helper text
                 Text(
-                    "Feed it by completing your task consistently.\nNeglect it and it will suffer."
+                    "You can add more skills later."
                 )
                 .font(.caption)
                 .foregroundColor(.white.opacity(0.5))
@@ -122,7 +123,7 @@ struct TaskAssignmentView: View {
                 }) {
                     HStack {
                         Image(systemName: "arrow.right.circle.fill")
-                        Text("CONFIRM DIRECTIVE")
+                        Text("CREATE SKILL")
                     }
                     .font(.system(.headline, design: .monospaced))
                     .foregroundColor(.white)
@@ -154,11 +155,12 @@ struct TaskAssignmentView: View {
                                         .stroke(Color.white.opacity(0.2), lineWidth: 1)
                                 )
                         }
+                        .drawingGroup() // OPTIMIZATION: Cache complex gradient and shadows
                     )
                     .offset(y: isPressed ? 6 : 0)
                     .shadow(color: !isValid ? .clear : .green.opacity(0.4), radius: 8, x: 0, y: 4)
                 }
-                .buttonStyle(TaskButtonStyle(isPressed: $isPressed))
+                .buttonStyle(TaskButtonStyle(isValid: isValid))
                 .disabled(!isValid)
                 .accessibilityHint(!isValid ? "Enter a task name to enable this button" : "Starts tracking your new skill")
                 .padding(.horizontal, 30)
@@ -188,6 +190,20 @@ struct TaskAssignmentView: View {
         // Save the task name
         assignedTaskName = String(trimmed.prefix(100))  // Limit to 100 chars
 
+        let newSkill = Skill(context: viewContext)
+        newSkill.id = UUID()
+        newSkill.name = assignedTaskName
+        newSkill.category = "Skill"
+        newSkill.currentStreak = 0
+        newSkill.bestStreak = 0
+        newSkill.level = 0
+
+        do {
+            try viewContext.save()
+        } catch {
+            print("Failed to save first skill: \(error)")
+        }
+
         // Haptic feedback
         Self.feedbackGenerator.notificationOccurred(.success)
         DispatchQueue.global(qos: .userInitiated).async {
@@ -199,15 +215,44 @@ struct TaskAssignmentView: View {
 }
 
 struct TaskButtonStyle: ButtonStyle {
-    @Binding var isPressed: Bool
+    let isValid: Bool
 
     func makeBody(configuration: Configuration) -> some View {
+        let isPressed = configuration.isPressed
         configuration.label
-            .onChange(of: configuration.isPressed) { newValue in
-                withAnimation(.spring(response: 0.1, dampingFraction: 0.6)) {
-                    isPressed = newValue
+            .opacity(isValid ? 1.0 : 0.6)
+            .grayscale(isValid ? 0.0 : 1.0)
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(
+                ZStack {
+                    // Base Layer
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(Color(white: 0.15))
+                        .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
+                        .offset(y: isPressed ? 0 : 6)
+
+                    // Face Layer
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(
+                            LinearGradient(
+                                colors: !isValid
+                                    ? [Color.gray.opacity(0.5), Color.gray.opacity(0.3)]
+                                    : [Color.green, Color.green.opacity(0.7)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Color.white.opacity(0.2), lineWidth: 1)
+                        )
                 }
-            }
+                .drawingGroup()
+            )
+            .offset(y: isPressed ? 6 : 0)
+            .shadow(color: !isValid ? .clear : .green.opacity(0.4), radius: 8, x: 0, y: 4)
+            .animation(.spring(response: 0.1, dampingFraction: 0.6), value: isPressed)
     }
 }
 
