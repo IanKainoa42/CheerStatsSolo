@@ -247,10 +247,6 @@ struct OnboardingPageView: View {
     @State private var previewOffset: CGSize = .zero
     @State private var previewActionText: String? = nil
 
-    // Interactive Demo State
-    @State private var demoCreatureOffset: CGSize = .zero
-    @State private var demoCreatureJump: CGFloat = 0
-
     var body: some View {
         VStack(spacing: 30) {
             Spacer()
