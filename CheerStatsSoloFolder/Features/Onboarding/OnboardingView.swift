@@ -16,8 +16,8 @@ struct OnboardingView: View {
 
     let pages = [
         OnboardingPageData(
-            title: "INITIALIZE HABITAT",
-            description: "Booting up Companion Protocol...\nNeural Link Established.\nYour focus partner awaits.",
+            title: "WELCOME TO CHEERSTATS",
+            description: "Welcome to CheerStats Solo!\nTrack your skills.\nBuild your consistency.",
             imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false,
@@ -32,8 +32,8 @@ struct OnboardingView: View {
             accessibilityLabel: "Happy creature"
         ),
         OnboardingPageData(
-            title: "EVOLUTIONARY GROWTH",
-            description: "Evolves at **3, 5, 10, 20, 50** streaks.\n**Consistent Habits** keep it Happy.",
+            title: "LEVEL UP",
+            description: "Watch your stats grow.\nConsistency unlocks new tiers.",
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false,
@@ -49,7 +49,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Guide with **D-Pad**.\nTap Companion or **'A'** to **Log Activity**.\n**'B'** to view **Dashboard**.",
+            description: "Use the controls below to navigate.\nTap to **Log** attempts.\nView your **Stats** anytime.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true,
