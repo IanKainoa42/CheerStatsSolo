@@ -16,8 +16,8 @@ struct OnboardingView: View {
 
     let pages = [
         OnboardingPageData(
-            title: "INITIALIZE HABITAT",
-            description: "Booting up Companion Protocol...\nNeural Link Established.\nYour new companion awaits.",
+            title: "WELCOME TO CHEERSTATS",
+            description: "Welcome to CheerStats Solo!\nTrack your skills.\nBuild your consistency.",
             imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false,
@@ -32,8 +32,8 @@ struct OnboardingView: View {
             accessibilityLabel: "Happy creature"
         ),
         OnboardingPageData(
-            title: "EVOLUTIONARY GROWTH",
-            description: "Unlocks forms at **3, 5, 10, 20, 50**.\n**Perfect Execution** keeps it Happy.",
+            title: "LEVEL UP",
+            description: "Watch your stats grow.\nConsistency unlocks new tiers.",
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false,
@@ -49,7 +49,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Guide with **D-Pad**.\nTap Companion or **'A'** to **Log**.\n**'B'** for **Stats**.",
+            description: "Use the controls below to navigate.\nTap to **Log** attempts.\nView your **Stats** anytime.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true,
@@ -322,7 +322,7 @@ struct OnboardingPageView: View {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                                 previewGlowColor = .green
                                 previewGlowScale = 1.2
-                                previewActionText = "LOG MODE"
+                                previewActionText = "LOG ACTIVITY"
                             }
 
                             // Reset Glow fast
@@ -344,7 +344,7 @@ struct OnboardingPageView: View {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                                 previewGlowColor = .blue // Dashboard color
                                 previewGlowScale = 1.2
-                                previewActionText = "STATS MODE"
+                                previewActionText = "VIEW DASHBOARD"
                             }
 
                             // Reset Glow fast
@@ -362,8 +362,8 @@ struct OnboardingPageView: View {
                                 }
                             }
                         },
-                        aButtonDesc: "Preview Log Button",
-                        bButtonDesc: "Preview Stats Button",
+                        aButtonDesc: "Log Activity Button",
+                        bButtonDesc: "View Dashboard Button",
                         aButtonLabel: "LOG",
                         bButtonLabel: "STATS"
                     )
