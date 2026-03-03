@@ -1,9 +1,11 @@
 import AudioToolbox
+import CoreData
 import SwiftUI
 import UIKit
 
 /// First-launch view to assign a task to the creature
 struct TaskAssignmentView: View {
+    @Environment(\.managedObjectContext) private var viewContext
     @AppStorage("assignedTaskName") private var assignedTaskName: String = ""
     @State private var taskInput: String = ""
     @State private var showError: Bool = false
@@ -44,12 +46,12 @@ struct TaskAssignmentView: View {
 
                 // Welcome text
                 VStack(spacing: 12) {
-                    Text("COMPANION DETECTED")
+                    Text("CREATE FIRST SKILL")
                         .font(.system(size: 24, weight: .black, design: .monospaced))
                         .foregroundColor(.white)
                         .shadow(color: .green.opacity(0.5), radius: 5)
 
-                    Text("This little creature's life depends on you.")
+                    Text("What skill do you want to track first?")
                         .font(.subheadline)
                         .foregroundColor(.white.opacity(0.7))
                         .multilineTextAlignment(.center)
@@ -57,7 +59,7 @@ struct TaskAssignmentView: View {
 
                 // Task input
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("PRIMARY DIRECTIVE:")
+                    Text("SKILL NAME:")
                         .font(.system(.headline, design: .monospaced))
                         .foregroundColor(.white.opacity(0.9))
 
@@ -101,7 +103,7 @@ struct TaskAssignmentView: View {
 
                 // Helper text
                 Text(
-                    "Feed it by completing your task consistently.\nNeglect it and it will suffer."
+                    "You can add more skills later."
                 )
                 .font(.caption)
                 .foregroundColor(.white.opacity(0.5))
@@ -122,7 +124,7 @@ struct TaskAssignmentView: View {
                 }) {
                     HStack {
                         Image(systemName: "arrow.right.circle.fill")
-                        Text("CONFIRM DIRECTIVE")
+                        Text("CREATE SKILL")
                     }
                     .font(.system(.headline, design: .monospaced))
                     .foregroundColor(.white)
@@ -187,6 +189,20 @@ struct TaskAssignmentView: View {
 
         // Save the task name
         assignedTaskName = String(trimmed.prefix(100))  // Limit to 100 chars
+
+        let newSkill = Skill(context: viewContext)
+        newSkill.id = UUID()
+        newSkill.name = assignedTaskName
+        newSkill.category = "Skill"
+        newSkill.currentStreak = 0
+        newSkill.bestStreak = 0
+        newSkill.level = 0
+
+        do {
+            try viewContext.save()
+        } catch {
+            print("Failed to save first skill: \(error)")
+        }
 
         // Haptic feedback
         Self.feedbackGenerator.notificationOccurred(.success)

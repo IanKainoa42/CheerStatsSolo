@@ -16,24 +16,24 @@ struct OnboardingView: View {
 
     let pages = [
         OnboardingPageData(
-            title: "INITIALIZE HABITAT",
-            description: "Booting up Companion Protocol...\nNeural Link Established.\nYour new companion awaits.",
+            title: "WELCOME TO CHEERSTATS",
+            description: "Welcome to CheerStats Solo!\nTrack your skills.\nBuild your consistency.",
             imageName: "creature_stage0_neutral",
             color: .blue,
             isSystemImage: false,
             accessibilityLabel: "Creature in egg stage"
         ),
         OnboardingPageData(
-            title: "SYMBIOSIS PROTOCOL",
-            description: "Feeds on **Consistency**.\n**Success** strengthens the bond.\n**Misses** break the chain.",
+            title: "STREAK TRACKING",
+            description: "Build your **Streaks**.\n**Hit** adds to your streak.\n**Misses** and **Bobbles** break the chain.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false,
             accessibilityLabel: "Happy creature"
         ),
         OnboardingPageData(
-            title: "EVOLUTIONARY GROWTH",
-            description: "Unlocks forms at **3, 5, 10, 20, 50**.\n**Perfect Execution** keeps it Happy.",
+            title: "LEVEL UP",
+            description: "Watch your stats grow.\nConsistency unlocks new tiers.",
             imageName: "creature_stage5_happy",
             color: .pink,
             isSystemImage: false,
@@ -49,7 +49,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MANUAL CONTROLS",
-            description: "Guide with **D-Pad**.\nTap Companion or **'A'** to **Log**.\n**'B'** for **Stats**.",
+            description: "Use the controls below to navigate.\nTap to **Log** attempts.\nView your **Stats** anytime.",
             imageName: "gamecontroller.fill",
             color: .purple,
             isSystemImage: true,
@@ -57,8 +57,8 @@ struct OnboardingView: View {
             accessibilityLabel: "Game Boy style controls"
         ),
         OnboardingPageData(
-            title: "MISSION BRIEFING",
-            description: "Final Step: **Assign Directive**.\nOne Task. One Focus. Infinite Potential.\n**Data stays private.**",
+            title: "GET STARTED",
+            description: "Final Step: **Create Your First Skill**.\nTrack anything. Infinite Potential.\n**Data stays private.**",
             imageName: "target",
             color: .red,
             isSystemImage: true,
