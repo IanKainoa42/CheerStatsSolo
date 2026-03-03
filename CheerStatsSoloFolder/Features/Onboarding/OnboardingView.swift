@@ -405,7 +405,6 @@ struct OnboardingPageView: View {
                             .shadow(color: page.color.opacity(0.5), radius: 10)
                             .scaleEffect(isAnimating ? 1.05 : 1.0)
                             .offset(y: isAnimating ? -10 : 0)
-                            .id(imageName) // Force redraw for transition if needed, though mostly just sprite change
                             .animation(.easeInOut(duration: 0.3), value: currentImageIndex)
                     }
                 }
