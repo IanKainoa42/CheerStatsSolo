@@ -17,7 +17,7 @@ struct StarfieldBackgroundView: View {
     // Using a static property ensures they are computed once and reused
     private static let stars: [StarParticle] = (0..<40).map { i in
         // Use a simple LCG for deterministic pseudo-random numbers
-        // Seed based on index to ensure stability across launches without using non-thread-safe drand48
+        // Seed based on index to ensure stability across launches without using deprecated drand48
         var state = UInt64(i * 12345 + 1)
 
         func nextDouble() -> Double {

@@ -25,7 +25,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "SYMBIOSIS PROTOCOL",
-            description: "Feeds on **Consistency**.\n**Success** strengthens the bond.\n**Misses** break the chain.",
+            description: "Feeds on **Consistency**.\n**Success** strengthens the bond.\n**Anything else** breaks the chain.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false,
@@ -58,7 +58,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final Step: **Assign Directive**.\nOne Task. One Focus. Infinite Potential.\n**Data stays private.**",
+            description: "Final Step: **Establish Directive**.\nOne Task. One Focus. Infinite Potential.\n**Data stays private.**",
             imageName: "target",
             color: .red,
             isSystemImage: true,
@@ -215,7 +215,7 @@ struct OnboardingButtonStyle: ButtonStyle {
                                 .stroke(Color.white.opacity(0.3), lineWidth: 1)
                         )
                 }
-                .drawingGroup() // OPTIMIZATION: Rasterize gradient background to prevent frame drops
+                .drawingGroup() // OPTIMIZATION: Cache background rendering
             )
             .offset(y: isPressed ? depth : 0) // Move down when pressed
             .shadow(color: color.opacity(0.5), radius: 8, x: 0, y: 4)
