@@ -1,8 +1,10 @@
 import Foundation
 import CoreData
+import os.log
 
 /// `DataMigrator` is responsible for handling data migrations, such as backfilling new columns.
 struct DataMigrator {
+    private static let logger = Logger(subsystem: "com.IanRichardson.CheerStatsSoloFolder", category: "DataMigrator")
     private let context: NSManagedObjectContext
     private let userDefaults: UserDefaults
     
@@ -35,7 +37,7 @@ struct DataMigrator {
             return
         }
         
-        print("Starting consolidated data migration...")
+        Self.logger.info("Starting consolidated data migration...")
         
         // Perform the migration on the context's queue (background or main depending on context)
         context.perform {
@@ -44,7 +46,7 @@ struct DataMigrator {
                 let skills = try context.fetch(fetchRequest)
                 
                 if skills.isEmpty {
-                    print("No skills found to migrate. Marking migrations as complete.")
+                    Self.logger.info("No skills found to migrate. Marking migrations as complete.")
                     self.markMigrationsComplete(counters: needsSkillCounters, today: needsTodayAttempts)
                     return
                 }
@@ -89,10 +91,10 @@ struct DataMigrator {
                 }
                 
                 self.markMigrationsComplete(counters: needsSkillCounters, today: needsTodayAttempts)
-                print("Successfully migrated \(skills.count) skills.")
+                Self.logger.info("Successfully migrated \(skills.count) skills.")
                 
             } catch {
-                print("Failed to perform data migration. Error: \(error.localizedDescription)")
+                Self.logger.error("Failed to perform data migration: \(error.localizedDescription, privacy: .public)")
             }
         }
     }
@@ -125,7 +127,7 @@ struct DataMigrator {
             }
             return map
         } catch {
-            print("Error fetching grouped counts: \(error)")
+            Self.logger.error("Error fetching grouped counts: \(error.localizedDescription, privacy: .public)")
             return [:]
         }
     }

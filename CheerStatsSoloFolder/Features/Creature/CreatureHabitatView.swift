@@ -1,6 +1,7 @@
 import CoreData
 import SwiftUI
 import UIKit
+import os.log
 
 /// The main creature habitat view - shows the creature in its living environment
 struct CreatureHabitatView: View {
@@ -223,7 +224,7 @@ struct CreatureHabitatView: View {
                     }
                 }
             } catch {
-                print("Error fetching skill: \(error)")
+                Logger(subsystem: "com.IanRichardson.CheerStatsSoloFolder", category: "CreatureHabitat").error("Error fetching skill: \(error.localizedDescription, privacy: .public)")
             }
         }
     }

@@ -1,5 +1,6 @@
 import Foundation
 import CoreData
+import os.log
 
 /// Pure functions for calculating streaks from attempt logs
 /// Handles timezone-aware day calculations, DST transitions, and edge cases
@@ -169,7 +170,7 @@ struct StreakEngine {
             skill.bestStreak = Int16(result.bestStreak)
             skill.lastActiveDay = result.lastActiveDay
         } catch {
-            print("Error recalculating streak: \(error)")
+            Logger(subsystem: "com.IanRichardson.CheerStatsSoloFolder", category: "StreakEngine").error("Error recalculating streak: \(error.localizedDescription, privacy: .public)")
         }
     }
 }
