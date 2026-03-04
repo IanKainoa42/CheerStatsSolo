@@ -62,7 +62,7 @@ struct TaskAssignmentView: View {
                         .font(.system(.headline, design: .monospaced))
                         .foregroundColor(.white.opacity(0.9))
 
-                    TextField("e.g. Practice piano, Study Spanish...", text: $taskInput)
+                    TextField("e.g. Back Handspring, Full Twist...", text: $taskInput)
                         .textFieldStyle(.plain)
                         .padding()
                         .background(
@@ -123,7 +123,7 @@ struct TaskAssignmentView: View {
                 }) {
                     HStack {
                         Image(systemName: "arrow.right.circle.fill")
-                        Text("CREATE SKILL")
+                        Text("BEGIN SEQUENCE")
                     }
                     .font(.system(.headline, design: .monospaced))
                     .foregroundColor(.white)
