@@ -80,9 +80,9 @@ struct TaskAssignmentView: View {
                         .accessibilityLabel("Task Name")
                         .accessibilityHint("Enter the name of the skill you want to track")
                         .submitLabel(.done)
-                        .onChange(of: taskInput) { newValue in
-                            if newValue.count > 100 {
-                                taskInput = String(newValue.prefix(100))
+                        .onChange(of: taskInput) {
+                            if taskInput.count > 100 {
+                                taskInput = String(taskInput.prefix(100))
                                 Self.feedbackGenerator.notificationOccurred(.warning)
                             }
                         }

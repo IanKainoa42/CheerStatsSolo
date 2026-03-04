@@ -163,8 +163,8 @@ struct OnboardingNavigationButton: View {
                 }
             }
         }
-        .onChange(of: isLastPage) { isLast in
-            if isLast {
+        .onChange(of: isLastPage) {
+            if isLastPage {
                 withAnimation(
                     .easeInOut(duration: 1.0)
                     .repeatForever(autoreverses: true)

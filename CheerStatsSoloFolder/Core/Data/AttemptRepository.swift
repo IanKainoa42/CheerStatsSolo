@@ -82,7 +82,7 @@ struct AttemptRepository {
 
             do {
                 if let skill = try backgroundContext.existingObject(with: skillObjectID) as? Skill {
-                    Self.performLogLogic(
+                    _ = Self.performLogLogic(
                         context: backgroundContext,
                         skill: skill,
                         outcome: outcome,
