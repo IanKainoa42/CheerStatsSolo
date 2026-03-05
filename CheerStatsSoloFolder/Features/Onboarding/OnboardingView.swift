@@ -24,8 +24,8 @@ struct OnboardingView: View {
             accessibilityLabel: "Creature in egg stage"
         ),
         OnboardingPageData(
-            title: "SYMBIOSIS PROTOCOL",
-            description: "Feeds on **Consistency**.\n**Success** strengthens the bond.\n**Anything else** breaks the chain.",
+            title: "STREAK TRACKING",
+            description: "Build your **Streaks**.\n**Hit** adds to your streak.\n**Misses** and **Bobbles** break the chain.",
             imageName: "creature_stage2_happy",
             color: .green,
             isSystemImage: false,
@@ -58,7 +58,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "MISSION BRIEFING",
-            description: "Final Step: **Establish Directive**.\nOne Task. One Focus. Infinite Potential.\n**Data stays private.**",
+            description: "Final Step: **Establish Directive**.\nCreate Your First Skill.\n**Data stays private.**",
             imageName: "target",
             color: .red,
             isSystemImage: true,
@@ -318,7 +318,7 @@ struct OnboardingPageView: View {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                                 previewGlowColor = .green
                                 previewGlowScale = 1.2
-                                previewActionText = "LOG ACTIVITY"
+                                previewActionText = "LOG ATTEMPT"
                             }
 
                             // Reset Glow fast
@@ -340,7 +340,7 @@ struct OnboardingPageView: View {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
                                 previewGlowColor = .blue // Dashboard color
                                 previewGlowScale = 1.2
-                                previewActionText = "VIEW DASHBOARD"
+                                previewActionText = "DASHBOARD"
                             }
 
                             // Reset Glow fast
