@@ -25,7 +25,7 @@ struct LogAttemptSheet: View {
                 // Outcome buttons
                 VStack(spacing: 16) {
                     TactileButton(
-                        title: "HIT",
+                        title: "SUCCESS",
                         icon: "checkmark.circle.fill",
                         color: .green,
                         accessibilityHint: "Maintains and builds your streak."
@@ -35,7 +35,7 @@ struct LogAttemptSheet: View {
 
                     HStack(spacing: 16) {
                         TactileButton(
-                            title: "BOBBLE",
+                            title: "Partial",
                             icon: "exclamationmark.triangle.fill",
                             color: .yellow,
                             accessibilityHint: "Resets your current streak to zero."
@@ -44,7 +44,7 @@ struct LogAttemptSheet: View {
                         }
 
                         TactileButton(
-                            title: "MISS",
+                            title: "Missed",
                             icon: "xmark.circle.fill",
                             color: .red,
                             accessibilityHint: "Resets your current streak to zero."
@@ -63,7 +63,7 @@ struct LogAttemptSheet: View {
                         }
                     }
                 )
-                .animation(.default, value: isSaving)
+                .animation(.easeInOut(duration: 0.2), value: isSaving)
 
                 Spacer()
             }
@@ -85,9 +85,7 @@ struct LogAttemptSheet: View {
     }
 
     private func logOutcome(_ outcome: String) {
-        withAnimation {
-            isSaving = true
-        }
+        isSaving = true
         let currentTaskName = taskName
 
         // Use background task to prevent main thread blocking during save

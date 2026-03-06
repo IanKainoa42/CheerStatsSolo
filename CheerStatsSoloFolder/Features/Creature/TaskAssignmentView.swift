@@ -9,6 +9,7 @@ struct TaskAssignmentView: View {
     @AppStorage("assignedTaskName") private var assignedTaskName: String = ""
     @State private var taskInput: String = ""
     @State private var showError: Bool = false
+    @State private var isSaving: Bool = false
     @FocusState private var isTextFieldFocused: Bool
 
     // Optimize haptic latency
@@ -62,7 +63,7 @@ struct TaskAssignmentView: View {
                         .font(.system(.headline, design: .monospaced))
                         .foregroundColor(.white.opacity(0.9))
 
-                    TextField("e.g. Back Handspring, Full Twist...", text: $taskInput)
+                    TextField("e.g. Practice piano, Study Spanish...", text: $taskInput)
                         .textFieldStyle(.plain)
                         .padding()
                         .background(
@@ -114,21 +115,26 @@ struct TaskAssignmentView: View {
 
                 // Begin button
                 Button(action: {
-                    if isValid {
+                    if isValid && !isSaving {
                         DispatchQueue.global(qos: .userInitiated).async {
                             AudioServicesPlaySystemSound(1104)
                         }
+                        assignTask()
                     }
-                    assignTask()
                 }) {
                     HStack {
-                        Image(systemName: "arrow.right.circle.fill")
-                        Text("BEGIN SEQUENCE")
+                        if isSaving {
+                            ProgressView()
+                                .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        } else {
+                            Image(systemName: "arrow.right.circle.fill")
+                            Text("CREATE SKILL")
+                        }
                     }
                     .font(.system(.headline, design: .monospaced))
                     .foregroundColor(.white)
-                    .opacity(isValid ? 1.0 : 0.6)
-                    .grayscale(isValid ? 0.0 : 1.0)
+                    .opacity(isValid && !isSaving ? 1.0 : 0.6)
+                    .grayscale(isValid && !isSaving ? 0.0 : 1.0)
                     .frame(maxWidth: .infinity)
                     .padding()
                     .background(
@@ -160,8 +166,8 @@ struct TaskAssignmentView: View {
                     .offset(y: isPressed ? 6 : 0)
                     .shadow(color: !isValid ? .clear : .green.opacity(0.4), radius: 8, x: 0, y: 4)
                 }
-                .buttonStyle(TaskButtonStyle(isValid: isValid))
-                .disabled(!isValid)
+                .buttonStyle(TaskButtonStyle(isValid: isValid && !isSaving))
+                .disabled(!isValid || isSaving)
                 .accessibilityHint(!isValid ? "Enter a task name to enable this button" : "Starts tracking your new skill")
                 .padding(.horizontal, 30)
                 .padding(.bottom, 40)
@@ -187,12 +193,13 @@ struct TaskAssignmentView: View {
             return
         }
 
-        // Save the task name
-        assignedTaskName = String(trimmed.prefix(100))  // Limit to 100 chars
+        let taskName = String(trimmed.prefix(100))
+
+        isSaving = true
 
         let newSkill = Skill(context: viewContext)
         newSkill.id = UUID()
-        newSkill.name = assignedTaskName
+        newSkill.name = taskName
         newSkill.category = "Skill"
         newSkill.currentStreak = 0
         newSkill.bestStreak = 0
@@ -204,13 +211,19 @@ struct TaskAssignmentView: View {
             print("Failed to save first skill: \(error)")
         }
 
-        // Haptic feedback
-        Self.feedbackGenerator.notificationOccurred(.success)
-        DispatchQueue.global(qos: .userInitiated).async {
-            AudioServicesPlaySystemSound(1104)
-        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            isSaving = false
+            // Save the task name to AppStorage *after* saving to CoreData
+            assignedTaskName = taskName
 
-        onComplete()
+            // Haptic feedback
+            Self.feedbackGenerator.notificationOccurred(.success)
+            DispatchQueue.global(qos: .userInitiated).async {
+                AudioServicesPlaySystemSound(1104)
+            }
+
+            onComplete()
+        }
     }
 }
 
