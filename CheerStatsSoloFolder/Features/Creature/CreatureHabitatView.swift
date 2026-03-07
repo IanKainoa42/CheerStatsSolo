@@ -1,6 +1,9 @@
 import CoreData
+import OSLog
 import SwiftUI
 import UIKit
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.cheerstatssolo", category: "CreatureHabitatView")
 
 /// The main creature habitat view - shows the creature in its living environment
 struct CreatureHabitatView: View {
@@ -223,7 +226,7 @@ struct CreatureHabitatView: View {
                     }
                 }
             } catch {
-                print("Error fetching skill: \(error)")
+                logger.error("Error fetching skill: \(error.localizedDescription)")
             }
         }
     }

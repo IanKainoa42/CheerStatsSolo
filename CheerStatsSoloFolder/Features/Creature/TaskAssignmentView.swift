@@ -1,7 +1,10 @@
 import AudioToolbox
 import CoreData
+import OSLog
 import SwiftUI
 import UIKit
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.cheerstatssolo", category: "TaskAssignmentView")
 
 /// First-launch view to assign a task to the creature
 struct TaskAssignmentView: View {
@@ -208,7 +211,7 @@ struct TaskAssignmentView: View {
         do {
             try viewContext.save()
         } catch {
-            print("Failed to save first skill: \(error)")
+            logger.error("Failed to save first skill: \(error.localizedDescription)")
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {

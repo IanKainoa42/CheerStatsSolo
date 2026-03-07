@@ -311,15 +311,9 @@ private extension View {
         Color.black.ignoresSafeArea()
 
         GameBoyControlsView(
-            onDPadPress: { direction in
-                print("D-Pad: \(direction)")
-            },
-            onAPress: {
-                print("A pressed")
-            },
-            onBPress: {
-                print("B pressed")
-            }
+            onDPadPress: { _ in },
+            onAPress: {},
+            onBPress: {}
         )
     }
 }
