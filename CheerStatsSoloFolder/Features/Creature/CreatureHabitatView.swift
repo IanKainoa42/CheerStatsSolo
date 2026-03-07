@@ -57,7 +57,7 @@ struct CreatureHabitatView: View {
                         )
                         .accessibilityLabel("Creature")
                         .accessibilityValue("\(mood) mood, evolution stage \(evolutionStage)")
-                        .accessibilityHint("Double tap to Log Attempt.")
+                        .accessibilityHint("Single tap to Log Attempt.")
                         .onTapGesture { showingLogSheet = true }
                         .accessibilityAction(named: "Log Attempt") { showingLogSheet = true }
                         .accessibilityAction(named: "Show Stats") { showingDashboard = true }
