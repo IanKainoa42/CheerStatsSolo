@@ -57,8 +57,13 @@ struct LogAttemptSheet: View {
                 .disabled(isSaving)
                 .opacity(isSaving ? 0.6 : 1.0)
                 .overlay(
-                    isSaving ? ProgressView().scaleEffect(1.5) : nil
+                    Group {
+                        if isSaving {
+                            ProgressView().scaleEffect(1.5)
+                        }
+                    }
                 )
+                .animation(.default, value: isSaving)
 
                 Spacer()
             }
@@ -80,7 +85,9 @@ struct LogAttemptSheet: View {
     }
 
     private func logOutcome(_ outcome: String) {
-        isSaving = true
+        withAnimation {
+            isSaving = true
+        }
         let currentTaskName = taskName
 
         // Use background task to prevent main thread blocking during save
