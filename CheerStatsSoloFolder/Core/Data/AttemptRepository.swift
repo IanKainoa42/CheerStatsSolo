@@ -1,5 +1,8 @@
 import CoreData
 import Foundation
+import OSLog
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.cheerstatssolo", category: "AttemptRepository")
 
 /// A repository for managing `Attempt` entities and their related `Skill` updates.
 /// This class ensures data integrity by handling counting and streak logic in one place.
@@ -47,7 +50,7 @@ struct AttemptRepository {
                 try context.save()
             } catch {
                 let nsError = error as NSError
-                print("Unresolved error \(nsError), \(nsError.userInfo)")
+                logger.error("Unresolved error \(nsError), \(nsError.userInfo)")
                 context.rollback()
                 return nil
             }
@@ -93,7 +96,7 @@ struct AttemptRepository {
                     try backgroundContext.save()
                 }
             } catch {
-                print("Error logging attempt async: \(error)")
+                logger.error("Error logging attempt async: \(error.localizedDescription)")
             }
 
             if let completion = completion {
@@ -192,7 +195,7 @@ struct AttemptRepository {
             let results = try context.fetch(request)
             return results.first?["date"] as? Date
         } catch {
-            print("Error fetching last attempt: \(error)")
+            logger.error("Error fetching last attempt: \(error.localizedDescription)")
             return nil
         }
     }
@@ -233,7 +236,7 @@ struct AttemptRepository {
             }
             return grouped
         } catch {
-            print("Error fetching history: \(error)")
+            logger.error("Error fetching history: \(error.localizedDescription)")
             return [:]
         }
     }

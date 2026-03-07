@@ -1,5 +1,8 @@
 import Foundation
 import CoreData
+import OSLog
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.cheerstatssolo", category: "StreakRepository")
 
 /// Repository for streak calculation coordination
 struct StreakRepository {
@@ -13,7 +16,7 @@ struct StreakRepository {
         do {
             try context.save()
         } catch {
-            print("Error saving streak recalculation: \(error)")
+            logger.error("Error saving streak recalculation: \(error.localizedDescription)")
             context.rollback()
         }
     }
@@ -31,7 +34,7 @@ struct StreakRepository {
         do {
             try context.save()
         } catch {
-            print("Error saving all streak recalculations: \(error)")
+            logger.error("Error saving all streak recalculations: \(error.localizedDescription)")
             context.rollback()
         }
     }

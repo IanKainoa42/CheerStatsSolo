@@ -1,5 +1,8 @@
 import Foundation
 import CoreData
+import OSLog
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.cheerstatssolo", category: "StreakEngine")
 
 /// Pure functions for calculating streaks from attempt logs
 /// Handles timezone-aware day calculations, DST transitions, and edge cases
@@ -169,7 +172,7 @@ struct StreakEngine {
             skill.bestStreak = Int16(result.bestStreak)
             skill.lastActiveDay = result.lastActiveDay
         } catch {
-            print("Error recalculating streak: \(error)")
+            logger.error("Error recalculating streak: \(error.localizedDescription)")
         }
     }
 }
