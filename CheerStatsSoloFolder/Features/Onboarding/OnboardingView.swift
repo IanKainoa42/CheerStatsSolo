@@ -48,16 +48,15 @@ struct OnboardingView: View {
             accessibilityLabel: "Fully evolved happy creature"
         ),
         OnboardingPageData(
-            title: "MANUAL CONTROLS",
-            description: "Use the controls below to navigate.\nTap to **Log** attempts.\nView your **Stats** anytime.",
-            imageName: "gamecontroller.fill",
+            title: "FAST LOGGING",
+            description: "Use gesture-based logging.\nTap to **Log**.\nSwipe for **History**.\nLong-press for **Options**.",
+            imageName: "hand.tap.fill",
             color: .purple,
             isSystemImage: true,
-            showControls: true,
-            accessibilityLabel: "Game Boy style controls"
+            accessibilityLabel: "Gesture-based logging instructions"
         ),
         OnboardingPageData(
-            title: "MISSION BRIEFING",
+            title: "GET STARTED",
             description: "Final Step: **Establish Directive**.\nTrack multiple skills. Build your arsenal.\n**Data stays private.**",
             imageName: "target",
             color: .red,
@@ -230,7 +229,6 @@ struct OnboardingPageData {
     let imageName: String
     let color: Color
     var isSystemImage: Bool = true
-    var showControls: Bool = false
     var additionalImages: [String]? = nil
     var accessibilityLabel: String? = nil
 }
@@ -241,174 +239,48 @@ struct OnboardingPageView: View {
     @State private var currentImageIndex = 0
     @State private var showText = false
 
-    // Preview state for interactive controls
-    @State private var previewGlowColor: Color? = nil
-    @State private var previewGlowScale: CGFloat = 1.0
-    @State private var previewOffset: CGSize = .zero
-    @State private var previewActionText: String? = nil
-
     var body: some View {
         VStack(spacing: 30) {
             Spacer()
 
-            if page.showControls {
-                // Game Boy Controls Preview
-                ZStack {
-                    // Subtle Glow
-                    Circle()
-                        .fill((previewGlowColor ?? page.color).opacity(0.2))
-                        .frame(width: 250, height: 250)
-                        .blur(radius: 20)
-                        .scaleEffect(previewGlowScale)
-                        .offset(previewOffset)
+            // Icon with glowing circle background
+            ZStack {
+                // Glow
+                Circle()
+                    .fill(page.color.opacity(0.2)) // Increased opacity for dark mode
+                    .frame(width: 200, height: 200)
+                    .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
+                    .scaleEffect(isAnimating ? 1.05 : 1.0) // Gentle pulse
 
-                    // Ring
-                    Circle()
-                        .stroke((previewGlowColor ?? page.color).opacity(0.5), lineWidth: 2)
-                        .frame(width: 200, height: 200)
-                        .scaleEffect(previewGlowScale)
-                        .offset(previewOffset)
+                // Ring
+                Circle()
+                    .stroke(page.color.opacity(0.5), lineWidth: 2)
+                    .frame(width: 200, height: 200)
 
-                    // Action Text Overlay
-                    if let actionText = previewActionText {
-                        Text(actionText)
-                            .font(.system(.headline, design: .monospaced))
-                            .foregroundColor(.white)
-                            .padding(8)
-                            .background(Color.black.opacity(0.8))
-                            .cornerRadius(8)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(Color.white.opacity(0.3), lineWidth: 1)
-                            )
-                            .offset(y: -130)
-                            .transition(.scale.combined(with: .opacity))
-                            .zIndex(1)
-                    }
-
-                    // Creature Preview (Interactive)
-                    Image("creature_stage0_neutral")
+                // Image
+                if page.isSystemImage {
+                    Image(systemName: page.imageName)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 80, height: 80)
-                        .offset(y: -60)
-                        .offset(previewOffset)
-                        .scaleEffect(previewGlowScale)
-                        .shadow(color: (previewGlowColor ?? page.color).opacity(0.5), radius: 10)
-                        .accessibilityHidden(true)
-
-                    GameBoyControlsView(
-                        onDPadPress: { direction in
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                switch direction {
-                                case .up: previewOffset.height -= 15
-                                case .down: previewOffset.height += 15
-                                case .left: previewOffset.width -= 15
-                                case .right: previewOffset.width += 15
-                                }
-                            }
-                            // Reset
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                    previewOffset = .zero
-                                }
-                            }
-                        },
-                        onAPress: {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                previewGlowColor = .green
-                                previewGlowScale = 1.2
-                                previewActionText = "LOG ATTEMPT"
-                            }
-
-                            // Reset Glow fast
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                withAnimation {
-                                    previewGlowColor = nil
-                                    previewGlowScale = 1.0
-                                }
-                            }
-
-                            // Reset Text slower
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                                withAnimation {
-                                    previewActionText = nil
-                                }
-                            }
-                        },
-                        onBPress: {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                previewGlowColor = .blue // Dashboard color
-                                previewGlowScale = 1.2
-                                previewActionText = "DASHBOARD"
-                            }
-
-                            // Reset Glow fast
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                withAnimation {
-                                    previewGlowColor = nil
-                                    previewGlowScale = 1.0
-                                }
-                            }
-
-                            // Reset Text slower
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                                withAnimation {
-                                    previewActionText = nil
-                                }
-                            }
-                        },
-                        aButtonDesc: "Log Activity Button",
-                        bButtonDesc: "View Dashboard Button",
-                        aButtonLabel: "LOG",
-                        bButtonLabel: "STATS"
-                    )
-                    .scaleEffect(0.7)
-                    .offset(y: 60)
+                        .frame(width: 90, height: 90)
+                        .foregroundColor(page.color)
+                        .shadow(color: page.color.opacity(0.8), radius: 10)
+                        .scaleEffect(isAnimating ? 1.1 : 1.0)
+                } else {
+                    let imageName = page.additionalImages?[currentImageIndex] ?? page.imageName
+                    Image(imageName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 120, height: 120)
+                        .shadow(color: page.color.opacity(0.5), radius: 10)
+                        .scaleEffect(isAnimating ? 1.05 : 1.0)
+                        .offset(y: isAnimating ? -10 : 0)
+                        .animation(.easeInOut(duration: 0.3), value: currentImageIndex)
                 }
-                .padding(.bottom, 20)
-                .accessibilityLabel("Interactive Controls Preview")
-                .accessibilityHint("Try the buttons to see how they work.")
-            } else {
-                // Icon with glowing circle background
-                ZStack {
-                    // Glow
-                    Circle()
-                        .fill(page.color.opacity(0.2)) // Increased opacity for dark mode
-                        .frame(width: 200, height: 200)
-                        .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
-                        .scaleEffect(isAnimating ? 1.05 : 1.0) // Gentle pulse
-
-                    // Ring
-                    Circle()
-                        .stroke(page.color.opacity(0.5), lineWidth: 2)
-                        .frame(width: 200, height: 200)
-
-                    // Image
-                    if page.isSystemImage {
-                        Image(systemName: page.imageName)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 90, height: 90)
-                            .foregroundColor(page.color)
-                            .shadow(color: page.color.opacity(0.8), radius: 10)
-                            .scaleEffect(isAnimating ? 1.1 : 1.0)
-                    } else {
-                        let imageName = page.additionalImages?[currentImageIndex] ?? page.imageName
-                        Image(imageName)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 120, height: 120)
-                            .shadow(color: page.color.opacity(0.5), radius: 10)
-                            .scaleEffect(isAnimating ? 1.05 : 1.0)
-                            .offset(y: isAnimating ? -10 : 0)
-                            .animation(.easeInOut(duration: 0.3), value: currentImageIndex)
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(page.accessibilityLabel ?? "Onboarding Image")
-                .padding(.bottom, 20)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(page.accessibilityLabel ?? "Onboarding Image")
+            .padding(.bottom, 20)
 
             if showText {
                 VStack(spacing: 30) {
