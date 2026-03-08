@@ -128,7 +128,10 @@ struct LogAttemptSheet: View {
                     // Haptic feedback
                     Self.notificationGenerator.notificationOccurred(outcome == "Hit" ? .success : .warning)
 
-                    dismiss()
+                    // Delay dismiss slightly to allow tactile animation/haptics to complete cleanly without UI flash
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        dismiss()
+                    }
                 }
             } catch {
                 print("Error logging outcome: \(error)")

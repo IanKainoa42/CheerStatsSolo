@@ -109,8 +109,11 @@ struct OnboardingView: View {
     }
 
     private func completeOnboarding() {
-        withAnimation {
-            hasSeenOnboarding = true
+        // Defer root transition slightly to allow button animations and haptics to finish cleanly
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            withAnimation {
+                hasSeenOnboarding = true
+            }
         }
     }
 
