@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select, func, and_
+from sqlalchemy.exc import SQLAlchemyError
 from pipeline.models import Skill, Attempt, DailyAggregate, IngestionAudit
 import logging
 import uuid
@@ -83,8 +84,9 @@ class Loader:
                     if isinstance(ts, str):
                         try:
                             ts = parser.parse(ts)
-                        except Exception as e:
-                            # If parsing fails, skip or log? For now, let's skip.
+                        except (ValueError, OverflowError) as e:
+                            # Skip rows with unparseable timestamps
+                            logger.warning(f"Skipping row with invalid timestamp: {redact_text(str(e))}")
                             continue
 
                     attempts_to_check.append({
@@ -137,9 +139,9 @@ class Loader:
 
             session.commit()
 
-        except Exception as e:
+        except SQLAlchemyError as e:
             session.rollback()
-            logger.error(f"Error loading data: {redact_text(str(e))}")
+            logger.error(f"Database error loading data: {redact_text(str(e))}")
             raise
         finally:
             session.close()
@@ -186,7 +188,7 @@ class Loader:
             logger.info(f"Updated aggregates for {date_str}")
             return agg
 
-        except Exception as e:
+        except (SQLAlchemyError, ValueError) as e:
             session.rollback()
             logger.error(f"Error updating aggregates: {redact_text(str(e))}")
             raise
@@ -210,7 +212,7 @@ class Loader:
             )
             session.add(audit)
             session.commit()
-        except Exception as e:
+        except SQLAlchemyError as e:
             logger.error(f"Failed to write audit log: {redact_text(str(e))}")
             session.rollback()
         finally:

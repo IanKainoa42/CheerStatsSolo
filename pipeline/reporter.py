@@ -1,5 +1,6 @@
 import logging
 from sqlalchemy import select, func, desc
+from sqlalchemy.exc import SQLAlchemyError
 from pipeline.models import IngestionAudit, DailyAggregate
 from datetime import datetime, timezone
 from pipeline.security import redact_text
