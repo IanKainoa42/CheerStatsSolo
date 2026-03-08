@@ -1,7 +1,10 @@
 import AudioToolbox
 import CoreData
+import OSLog
 import SwiftUI
 import UIKit
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "CheerStatsSolo", category: "TaskAssignmentView")
 
 /// First-launch view to assign a task to the creature
 struct TaskAssignmentView: View {
@@ -133,38 +136,6 @@ struct TaskAssignmentView: View {
                     }
                     .font(.system(.headline, design: .monospaced))
                     .foregroundColor(.white)
-                    .opacity(isValid && !isSaving ? 1.0 : 0.6)
-                    .grayscale(isValid && !isSaving ? 0.0 : 1.0)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(
-                        ZStack {
-                            // Base Layer
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(Color(white: 0.15))
-                                .shadow(color: .black.opacity(0.5), radius: 4, x: 0, y: 4)
-                                .offset(y: isPressed ? 0 : 6)
-
-                            // Face Layer
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(
-                                    LinearGradient(
-                                        colors: !isValid
-                                            ? [Color.gray.opacity(0.5), Color.gray.opacity(0.3)]
-                                            : [Color.green, Color.green.opacity(0.7)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .stroke(Color.white.opacity(0.2), lineWidth: 1)
-                                )
-                        }
-                        .drawingGroup() // OPTIMIZATION: Cache complex gradient and shadows
-                    )
-                    .offset(y: isPressed ? 6 : 0)
-                    .shadow(color: !isValid ? .clear : .green.opacity(0.4), radius: 8, x: 0, y: 4)
                 }
                 .buttonStyle(TaskButtonStyle(isValid: isValid && !isSaving))
                 .disabled(!isValid || isSaving)
@@ -208,7 +179,7 @@ struct TaskAssignmentView: View {
         do {
             try viewContext.save()
         } catch {
-            print("Failed to save first skill: \(error)")
+            logger.error("Failed to save first skill: \(error.localizedDescription, privacy: .public)")
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {

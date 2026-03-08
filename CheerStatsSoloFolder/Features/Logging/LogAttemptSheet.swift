@@ -1,6 +1,9 @@
 import SwiftUI
 import CoreData
+import OSLog
 import UIKit
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "CheerStatsSolo", category: "LogAttemptSheet")
 
 // MARK: - Log Attempt Sheet (simplified for single task)
 struct LogAttemptSheet: View {
@@ -131,7 +134,7 @@ struct LogAttemptSheet: View {
                     dismiss()
                 }
             } catch {
-                print("Error logging outcome: \(error)")
+                logger.error("Error logging outcome: \(error.localizedDescription, privacy: .public)")
                 DispatchQueue.main.async {
                     isSaving = false
                 }

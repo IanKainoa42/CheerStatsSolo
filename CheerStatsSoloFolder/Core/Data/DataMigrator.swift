@@ -1,5 +1,8 @@
 import Foundation
 import CoreData
+import OSLog
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "CheerStatsSolo", category: "DataMigrator")
 
 /// `DataMigrator` is responsible for handling data migrations, such as backfilling new columns.
 struct DataMigrator {
@@ -35,7 +38,7 @@ struct DataMigrator {
             return
         }
         
-        print("Starting consolidated data migration...")
+        logger.info("Starting consolidated data migration...")
         
         // Perform the migration on the context's queue (background or main depending on context)
         context.perform {
@@ -44,7 +47,7 @@ struct DataMigrator {
                 let skills = try context.fetch(fetchRequest)
                 
                 if skills.isEmpty {
-                    print("No skills found to migrate. Marking migrations as complete.")
+                    logger.info("No skills found to migrate. Marking migrations as complete.")
                     self.markMigrationsComplete(counters: needsSkillCounters, today: needsTodayAttempts)
                     return
                 }
@@ -89,10 +92,10 @@ struct DataMigrator {
                 }
                 
                 self.markMigrationsComplete(counters: needsSkillCounters, today: needsTodayAttempts)
-                print("Successfully migrated \(skills.count) skills.")
+                logger.info("Successfully migrated \(skills.count, privacy: .public) skills.")
                 
             } catch {
-                print("Failed to perform data migration. Error: \(error.localizedDescription)")
+                logger.error("Failed to perform data migration: \(error.localizedDescription, privacy: .public)")
             }
         }
     }
@@ -125,7 +128,7 @@ struct DataMigrator {
             }
             return map
         } catch {
-            print("Error fetching grouped counts: \(error)")
+            logger.error("Error fetching grouped counts: \(error.localizedDescription, privacy: .public)")
             return [:]
         }
     }

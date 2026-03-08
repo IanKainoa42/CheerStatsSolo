@@ -1,6 +1,9 @@
 import AudioToolbox
+import OSLog
 import SwiftUI
 import UIKit
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "CheerStatsSolo", category: "GameBoyControlsView")
 
 /// Direction for D-pad controls
 enum DPadDirection {
@@ -312,13 +315,13 @@ private extension View {
 
         GameBoyControlsView(
             onDPadPress: { direction in
-                print("D-Pad: \(direction)")
+                logger.debug("D-Pad: \(String(describing: direction))")
             },
             onAPress: {
-                print("A pressed")
+                logger.debug("A pressed")
             },
             onBPress: {
-                print("B pressed")
+                logger.debug("B pressed")
             }
         )
     }
