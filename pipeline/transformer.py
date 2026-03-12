@@ -55,8 +55,9 @@ class Transformer:
         # We process 'outcome' before mapping score, but valid outcomes (HIT, MISS, etc.)
         # don't start with dangerous chars so they are unaffected.
 
-        # Get all object columns (strings)
-        object_cols = df.select_dtypes(include=['object']).columns
+        # Get all object/string columns (text data that needs sanitization)
+        # Note: Explicitly include both 'object' and 'string' for pandas 2/3 compatibility
+        object_cols = df.select_dtypes(include=['object', 'string']).columns
 
         # OPTIMIZATION: Vectorized CSV injection sanitization
         # Iterating with .apply() is O(N) per column. Vectorized .str ops are significantly faster.
