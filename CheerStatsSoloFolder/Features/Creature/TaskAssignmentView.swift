@@ -197,32 +197,35 @@ struct TaskAssignmentView: View {
 
         isSaving = true
 
-        let newSkill = Skill(context: viewContext)
-        newSkill.id = UUID()
-        newSkill.name = taskName
-        newSkill.category = "Skill"
-        newSkill.currentStreak = 0
-        newSkill.bestStreak = 0
-        newSkill.level = 0
+        // Yield main thread to allow UI to update and show loading indicator
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            let newSkill = Skill(context: viewContext)
+            newSkill.id = UUID()
+            newSkill.name = taskName
+            newSkill.category = "Skill"
+            newSkill.currentStreak = 0
+            newSkill.bestStreak = 0
+            newSkill.level = 0
 
-        do {
-            try viewContext.save()
-        } catch {
-            print("Failed to save first skill: \(error)")
-        }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            isSaving = false
-            // Save the task name to AppStorage *after* saving to CoreData
-            assignedTaskName = taskName
-
-            // Haptic feedback
-            Self.feedbackGenerator.notificationOccurred(.success)
-            DispatchQueue.global(qos: .userInitiated).async {
-                AudioServicesPlaySystemSound(1104)
+            do {
+                try viewContext.save()
+            } catch {
+                print("Failed to save first skill: \(error)")
             }
 
-            onComplete()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                isSaving = false
+                // Save the task name to AppStorage *after* saving to CoreData
+                assignedTaskName = taskName
+
+                // Haptic feedback
+                Self.feedbackGenerator.notificationOccurred(.success)
+                DispatchQueue.global(qos: .userInitiated).async {
+                    AudioServicesPlaySystemSound(1104)
+                }
+
+                onComplete()
+            }
         }
     }
 }
