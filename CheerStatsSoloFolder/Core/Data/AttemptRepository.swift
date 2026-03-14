@@ -172,8 +172,7 @@ struct AttemptRepository {
     /// Returns the number of attempts for a skill today.
     func getTodayAttemptCount(for skill: Skill) -> Int {
         // OPTIMIZATION: Use cached counters to avoid expensive Core Data fetch
-        let calendar = Calendar.current
-        if let lastActiveDay = skill.lastActiveDay, calendar.isDateInToday(lastActiveDay) {
+        if let lastActiveDay = skill.lastActiveDay, Calendar.current.isDateInToday(lastActiveDay) {
             return Int(skill.todayAttempts)
         }
         return 0
