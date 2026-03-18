@@ -197,6 +197,7 @@ struct TaskAssignmentView: View {
 
         isSaving = true
 
+        // Yield main thread to allow UI to update and show loading indicator
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
             let newSkill = Skill(context: viewContext)
             newSkill.id = UUID()
@@ -212,17 +213,19 @@ struct TaskAssignmentView: View {
                 print("Failed to save first skill: \(error)")
             }
 
-            isSaving = false
-            // Save the task name to AppStorage *after* saving to CoreData
-            assignedTaskName = taskName
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                isSaving = false
+                // Save the task name to AppStorage *after* saving to CoreData
+                assignedTaskName = taskName
 
-            // Haptic feedback
-            Self.feedbackGenerator.notificationOccurred(.success)
-            DispatchQueue.global(qos: .userInitiated).async {
-                AudioServicesPlaySystemSound(1104)
+                // Haptic feedback
+                Self.feedbackGenerator.notificationOccurred(.success)
+                DispatchQueue.global(qos: .userInitiated).async {
+                    AudioServicesPlaySystemSound(1104)
+                }
+
+                onComplete()
             }
-
-            onComplete()
         }
     }
 }
