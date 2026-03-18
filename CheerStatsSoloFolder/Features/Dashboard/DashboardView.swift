@@ -75,7 +75,7 @@ struct DashboardView: View {
                                 .accessibilityAddTraits(.isHeader)
                             
                             ScrollView(.horizontal, showsIndicators: false) {
-                                HStack {
+                                LazyHStack {
                                     ForEach(topStreakSkills) { skill in
                                         VStack {
                                             Text("\(skill.currentStreak)")
@@ -105,7 +105,7 @@ struct DashboardView: View {
                             .padding(.horizontal)
                             .accessibilityAddTraits(.isHeader)
                         
-                        VStack {
+                        LazyVStack {
                             ForEach(recentAttempts) { attempt in
                                 HStack {
                                     VStack(alignment: .leading) {

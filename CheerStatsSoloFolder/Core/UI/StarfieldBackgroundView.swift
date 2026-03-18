@@ -15,24 +15,27 @@ struct StarfieldBackgroundView: View {
 
     // Pre-generated stable star positions
     // Using a static property ensures they are computed once and reused
-    private static let stars: [StarParticle] = (0..<40).map { i in
-        // Use a simple LCG for deterministic pseudo-random numbers
-        // Seed based on index to ensure stability across launches without using deprecated drand48
-        var state = UInt64(i * 12345 + 1)
+    private static let stars: [StarParticle] = {
+        let maxDouble = Double(UInt64.max)
+        return (0..<40).map { i in
+            // Use a simple LCG for deterministic pseudo-random numbers
+            // Seed based on index to ensure stability across launches without using deprecated drand48
+            var state = UInt64(i * 12345 + 1)
 
-        func nextDouble() -> Double {
-            state = state &* 6364136223846793005 &+ 1442695040888963407
-            return Double(state) / Double(UInt64.max)
+            func nextDouble() -> Double {
+                state = state &* 6364136223846793005 &+ 1442695040888963407
+                return Double(state) / maxDouble
+            }
+
+            return StarParticle(
+                id: i,
+                xRatio: CGFloat(nextDouble()),
+                yRatio: CGFloat(nextDouble()),
+                size: CGFloat(1 + nextDouble() * 2),
+                opacity: 0.3 + nextDouble() * 0.4
+            )
         }
-
-        return StarParticle(
-            id: i,
-            xRatio: CGFloat(nextDouble()),
-            yRatio: CGFloat(nextDouble()),
-            size: CGFloat(1 + nextDouble() * 2),
-            opacity: 0.3 + nextDouble() * 0.4
-        )
-    }
+    }()
 
     var body: some View {
         GeometryReader { geometry in

@@ -49,7 +49,7 @@ struct OnboardingView: View {
         ),
         OnboardingPageData(
             title: "FAST LOGGING",
-            description: "Tap to **Log**, Swipe for **History**,\nLong-press for **Options**.",
+            description: "**Tap** to Log.\n**Swipe** for History.\n**Long-press** for Options.",
             imageName: "hand.tap.fill",
             color: .purple,
             isSystemImage: true,
@@ -245,38 +245,38 @@ struct OnboardingPageView: View {
 
             // Icon with glowing circle background
             ZStack {
-                // Glow
-                Circle()
-                    .fill(page.color.opacity(0.2)) // Increased opacity for dark mode
-                    .frame(width: 200, height: 200)
-                    .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
-                    .scaleEffect(isAnimating ? 1.05 : 1.0) // Gentle pulse
+                    // Glow
+                    Circle()
+                        .fill(page.color.opacity(0.2)) // Increased opacity for dark mode
+                        .frame(width: 200, height: 200)
+                        .shadow(color: page.color.opacity(0.3), radius: 10, x: 0, y: 5)
+                        .scaleEffect(isAnimating ? 1.05 : 1.0) // Gentle pulse
 
-                // Ring
-                Circle()
-                    .stroke(page.color.opacity(0.5), lineWidth: 2)
-                    .frame(width: 200, height: 200)
+                    // Ring
+                    Circle()
+                        .stroke(page.color.opacity(0.5), lineWidth: 2)
+                        .frame(width: 200, height: 200)
 
-                // Image
-                if page.isSystemImage {
-                    Image(systemName: page.imageName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 90, height: 90)
-                        .foregroundColor(page.color)
-                        .shadow(color: page.color.opacity(0.8), radius: 10)
-                        .scaleEffect(isAnimating ? 1.1 : 1.0)
-                } else {
-                    let imageName = page.additionalImages?[currentImageIndex] ?? page.imageName
-                    Image(imageName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 120, height: 120)
-                        .shadow(color: page.color.opacity(0.5), radius: 10)
-                        .scaleEffect(isAnimating ? 1.05 : 1.0)
-                        .offset(y: isAnimating ? -10 : 0)
-                        .animation(.easeInOut(duration: 0.3), value: currentImageIndex)
-                }
+                    // Image
+                    if page.isSystemImage {
+                        Image(systemName: page.imageName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 90, height: 90)
+                            .foregroundColor(page.color)
+                            .shadow(color: page.color.opacity(0.8), radius: 10)
+                            .scaleEffect(isAnimating ? 1.1 : 1.0)
+                    } else {
+                        let imageName = page.additionalImages?[currentImageIndex] ?? page.imageName
+                        Image(imageName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 120, height: 120)
+                            .shadow(color: page.color.opacity(0.5), radius: 10)
+                            .scaleEffect(isAnimating ? 1.05 : 1.0)
+                            .offset(y: isAnimating ? -10 : 0)
+                            .animation(.easeInOut(duration: 0.3), value: currentImageIndex)
+                    }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(page.accessibilityLabel ?? "Onboarding Image")
